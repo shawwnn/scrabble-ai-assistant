@@ -1,0 +1,14 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": null,
+  "words": [],
+  "occupied_tiles": {},
+  "rack": ["I", "O", "G", "I", "C", "E", "E"],
+  "user_suggested_best_move": {
+    "type": "tile_swap",
+    "tiles": ["I", "O", "G", "I", "C"]
+  }
+}
