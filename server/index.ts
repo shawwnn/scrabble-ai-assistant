@@ -8,6 +8,7 @@ import gamesRouter from "./routes/games";
 import validateMoveRouter from "./routes/validateMove";
 import { loadDictionary } from "./lib/dictionary";
 import { handleGeminiHealth } from "./routes/gemini-health";
+import { handleFixture, handleFixtures } from "./routes/fixtures";
 
 export function createServer() {
   const app = express();
@@ -27,6 +28,8 @@ export function createServer() {
   app.post("/api/analyze", handleAnalyze);
   app.post("/api/analyze-image", handleImageAnalyze);
   app.get("/api/gemini-health", handleGeminiHealth);
+  app.get("/api/fixtures", handleFixtures);
+  app.get("/api/fixtures/:name", handleFixture);
   app.use("/api/games", gamesRouter);
   app.use("/api/validate-move", validateMoveRouter);
 
