@@ -1,0 +1,57 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": {
+    "word": "RANGE",
+    "direction": "across",
+    "points": 24,
+    "tiles": [
+      { "coord": "H6", "letter": "R" },
+      { "coord": "I6", "letter": "A" },
+      { "coord": "J6", "letter": "N" },
+      { "coord": "K6", "letter": "G" },
+      { "coord": "L6", "letter": "E" }
+    ]
+  },
+  "words": [],
+  "occupied_tiles": {
+    "H4": "V",
+    "J4": "Q",
+    "K4": "I",
+    "L4": "S",
+    "D5": "A",
+    "E5": "N",
+    "F5": "I",
+    "G5": "M",
+    "H5": "A",
+    "I5": "T",
+    "J5": "I",
+    "H6": "R",
+    "I6": "A",
+    "J6": "N",
+    "K6": "G",
+    "L6": "E",
+    "H7": "V",
+    "H8": "E"
+  },
+  "rack": ["B", "L", "E", "D", "R", "A", "X"],
+  "user_suggested_best_word": {
+    "word": "RADIX",
+    "direction": "down",
+    "score": 31,
+    "tiles": [
+      { "coord": "F2", "letter": "R", "placed": true },
+      { "coord": "F3", "letter": "A", "placed": true },
+      { "coord": "F4", "letter": "D", "placed": true },
+      { "coord": "F5", "letter": "I", "placed": false, "overlaps": "ANIMATI" },
+      { "coord": "F6", "letter": "X", "placed": true }
+    ],
+    "hook": {
+      "word": "ANIMATI",
+      "letter": "I",
+      "coord": "F5"
+    }
+  }
+}
