@@ -1,0 +1,55 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": {
+    "word": "ANIMATI",
+    "direction": "across",
+    "points": 18,
+    "tiles": [
+      { "coord": "D5", "letter": "A" },
+      { "coord": "E5", "letter": "N" },
+      { "coord": "F5", "letter": "I" },
+      { "coord": "G5", "letter": "M" },
+      { "coord": "H5", "letter": "A" },
+      { "coord": "I5", "letter": "T" },
+      { "coord": "J5", "letter": "I" }
+    ],
+    "hook": {
+      "word": "VARVE",
+      "letter": "A",
+      "coord": "H5"
+    }
+  },
+  "words": [],
+  "occupied_tiles": {
+    "H4": "V",
+    "D5": "A",
+    "E5": "N",
+    "F5": "I",
+    "G5": "M",
+    "H5": "A",
+    "I5": "T",
+    "J5": "I",
+    "H6": "R",
+    "H7": "V",
+    "H8": "E"
+  },
+  "rack": ["E", "Q", "A", "L", "I", "R", "S"],
+  "user_suggested_best_word": {
+    "word": "QIS",
+    "direction": "across",
+    "score": 35,
+    "tiles": [
+      { "coord": "J4", "letter": "Q", "placed": true },
+      { "coord": "K4", "letter": "I", "placed": true },
+      { "coord": "L4", "letter": "S", "placed": true }
+    ],
+    "hook": {
+      "word": "ANIMATI",
+      "letter": "I",
+      "coord": "J5"
+    }
+  }
+}
