@@ -1,0 +1,26 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": null,
+  "words": [],
+  "occupied_tiles": {},
+  "rack": ["V", "E", "A", "R", "V", "E", "S"],
+  "user_suggested_best_word": {
+    "word": "VARVE",
+    "direction": "down",
+    "score": 30,
+    "tiles": [
+      { "coord": "H4", "letter": "V", "placed": true },
+      { "coord": "H5", "letter": "A", "placed": true },
+      { "coord": "H6", "letter": "R", "placed": true },
+      { "coord": "H7", "letter": "V", "placed": true },
+      { "coord": "H8", "letter": "E", "placed": true }
+    ],
+    "premium_notes": [
+      { "coord": "H4", "premium": "double_letter", "letter": "V" },
+      { "coord": "H8", "premium": "center_star", "letter": "E" }
+    ]
+  }
+}
