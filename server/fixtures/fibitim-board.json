@@ -7,10 +7,22 @@
     "word": "GOEY",
     "direction": "down",
     "tiles": [
-      { "coord": "E2", "letter": "G" },
-      { "coord": "E3", "letter": "O" },
-      { "coord": "E4", "letter": "E" },
-      { "coord": "E5", "letter": "Y" }
+      {
+        "coord": "E2",
+        "letter": "G"
+      },
+      {
+        "coord": "E3",
+        "letter": "O"
+      },
+      {
+        "coord": "E4",
+        "letter": "E"
+      },
+      {
+        "coord": "E5",
+        "letter": "Y"
+      }
     ]
   },
   "words": [],
@@ -25,7 +37,6 @@
     "D5": "M",
     "H5": "O",
     "I5": "F",
-    "J5": "S",
     "D6": "U",
     "H6": "I",
     "I6": "T",
@@ -51,7 +62,15 @@
     "D12": "S",
     "J12": "E"
   },
-  "rack": ["F", "I", "B", "I", "T", "I", "M"],
+  "rack": [
+    "F",
+    "I",
+    "B",
+    "I",
+    "T",
+    "I",
+    "M"
+  ],
   "user_suggested_best_word": {
     "word": "FIB",
     "hooks": [
@@ -61,7 +80,10 @@
       },
       {
         "word": "JO",
-        "coords": ["H4", "I4"]
+        "coords": [
+          "H4",
+          "I4"
+        ]
       }
     ]
   }

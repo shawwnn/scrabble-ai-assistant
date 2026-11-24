@@ -35,17 +35,38 @@
     "I11": "E",
     "J11": "N",
     "K11": "V",
-    "L11": "Y"
+    "L11": "Y",
+    "F8": "G"
   },
-  "rack": ["N", "I", "D", "I", "O", "E", "E"],
+  "rack": [
+    "N",
+    "I",
+    "D",
+    "I",
+    "O",
+    "E",
+    "E"
+  ],
   "user_suggested_best_word": {
     "word": "DIEB",
     "direction": "down",
     "score": 28,
     "tiles": [
-      { "coord": "G4", "letter": "D", "placed": true },
-      { "coord": "G5", "letter": "I", "placed": true },
-      { "coord": "G6", "letter": "E", "placed": true },
+      {
+        "coord": "G4",
+        "letter": "D",
+        "placed": true
+      },
+      {
+        "coord": "G5",
+        "letter": "I",
+        "placed": true
+      },
+      {
+        "coord": "G6",
+        "letter": "E",
+        "placed": true
+      },
       {
         "coord": "G7",
         "letter": "B",
@@ -53,6 +74,9 @@
         "overlaps": "INEDIBLE"
       }
     ],
-    "hooks": ["ZX", "IO"]
+    "hooks": [
+      "ZX",
+      "IO"
+    ]
   }
 }

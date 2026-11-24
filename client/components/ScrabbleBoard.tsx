@@ -17,6 +17,7 @@ type Props = {
   onCellClick?: (row: number, col: number) => void;
   onCellDrop?: (row: number, col: number) => void;
   onPendingDragStart?: (key: string) => void;
+  onBoardTileDragStart?: (key: string) => void;
   validationStatus?: "unchanged" | "valid" | "invalid";
   affectedKeys?: string[];
   moveScore?: number;
@@ -28,6 +29,7 @@ export default function ScrabbleBoard({
   onCellClick,
   onCellDrop,
   onPendingDragStart,
+  onBoardTileDragStart,
   validationStatus = "unchanged",
   affectedKeys = [],
   moveScore = 0,
@@ -53,8 +55,8 @@ export default function ScrabbleBoard({
               key={key}
               aria-label={tile ? `${tile.letter} at row ${row + 1}, column ${col + 1}${isPending ? ", pending" : ""}` : `Empty board square at row ${row + 1}, column ${col + 1}`}
               onClick={() => onCellClick?.(row, col)}
-              draggable={isPending}
-              onDragStart={() => { if (isPending) onPendingDragStart?.(key); }}
+              draggable={isPending || Boolean(tile && onBoardTileDragStart)}
+              onDragStart={() => { if (isPending) onPendingDragStart?.(key); else if (tile) onBoardTileDragStart?.(key); }}
               onDragOver={(event) => { if (onCellDrop) event.preventDefault(); }}
               onDrop={(event) => { event.preventDefault(); onCellDrop?.(row, col); }}
               className={`board-cell relative min-h-0 min-w-0 border border-board-edge/70 text-[clamp(6px,1.45vw,11px)] font-black ${premium ? premiumStyles[premium] : "bg-board"} ${isAffected && validationStatus === "valid" ? "ring-2 ring-inset ring-emerald-400" : ""} ${isAffected && validationStatus === "invalid" ? "ring-2 ring-inset ring-rose-500" : ""} ${isPending && validationStatus === "unchanged" ? "ring-2 ring-inset ring-amber-300" : ""} ${onCellClick ? "cursor-pointer hover:brightness-110 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-white" : "cursor-default"}`}

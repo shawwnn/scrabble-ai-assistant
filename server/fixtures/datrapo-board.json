@@ -1,24 +1,39 @@
 {
-  "board": { "cols": "A-O", "rows": "1-15" },
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
   "occupied_tiles": {
-    "H4": "T",
-    "G5": "J",
+    "H4": "J",
+    "I4": "O",
     "H5": "O",
-    "G6": "O",
-    "H6": "F",
-    "G7": "I",
-    "H7": "T",
-    "G8": "N",
-    "G9": "S"
+    "I5": "F",
+    "H6": "I",
+    "I6": "T",
+    "H7": "N",
+    "H8": "S",
+    "I3": "T"
   },
   "last_active_word": {
     "word": "TOFT",
-    "direction": "down",
+    "direction": "across",
     "tiles": [
-      { "coord": "H4", "letter": "T" },
-      { "coord": "H5", "letter": "O" },
-      { "coord": "H6", "letter": "F" },
-      { "coord": "H7", "letter": "T" }
+      {
+        "coord": "G5",
+        "letter": "T"
+      },
+      {
+        "coord": "H5",
+        "letter": "O"
+      },
+      {
+        "coord": "I5",
+        "letter": "F"
+      },
+      {
+        "coord": "J5",
+        "letter": "T"
+      }
     ]
   },
   "words": [
@@ -27,51 +42,108 @@
       "direction": "down",
       "is_last_active": true,
       "tiles": [
-        { "coord": "H4", "letter": "T" },
-        { "coord": "H5", "letter": "O" },
-        { "coord": "H6", "letter": "F" },
-        { "coord": "H7", "letter": "T" }
+        {
+          "coord": "H4",
+          "letter": "T"
+        },
+        {
+          "coord": "H5",
+          "letter": "O"
+        },
+        {
+          "coord": "H6",
+          "letter": "F"
+        },
+        {
+          "coord": "H7",
+          "letter": "T"
+        }
       ]
     },
     {
       "word": "JOINS",
       "direction": "down",
       "tiles": [
-        { "coord": "G5", "letter": "J" },
-        { "coord": "G6", "letter": "O" },
-        { "coord": "G7", "letter": "I" },
-        { "coord": "G8", "letter": "N" },
-        { "coord": "G9", "letter": "S" }
+        {
+          "coord": "H4",
+          "letter": "J"
+        },
+        {
+          "coord": "H5",
+          "letter": "O"
+        },
+        {
+          "coord": "H6",
+          "letter": "I"
+        },
+        {
+          "coord": "H7",
+          "letter": "N"
+        },
+        {
+          "coord": "H8",
+          "letter": "S"
+        }
       ]
     },
     {
       "word": "JO",
       "direction": "across",
       "tiles": [
-        { "coord": "G5", "letter": "J" },
-        { "coord": "H5", "letter": "O" }
+        {
+          "coord": "H4",
+          "letter": "J"
+        },
+        {
+          "coord": "I4",
+          "letter": "O"
+        }
       ]
     },
     {
       "word": "OF",
       "direction": "across",
       "tiles": [
-        { "coord": "G6", "letter": "O" },
-        { "coord": "H6", "letter": "F" }
+        {
+          "coord": "H5",
+          "letter": "O"
+        },
+        {
+          "coord": "I5",
+          "letter": "F"
+        }
       ]
     },
     {
       "word": "IT",
       "direction": "across",
       "tiles": [
-        { "coord": "G7", "letter": "I" },
-        { "coord": "H7", "letter": "T" }
+        {
+          "coord": "H6",
+          "letter": "I"
+        },
+        {
+          "coord": "I6",
+          "letter": "T"
+        }
       ]
     }
   ],
-  "rack": ["D", "A", "T", "R", "A", "P", "O"],
+  "rack": [
+    "D",
+    "A",
+    "T",
+    "R",
+    "A",
+    "P",
+    "O"
+  ],
   "user_suggested_best_word": {
     "word": "ADAPTORS",
-    "hook": { "letter": "S", "coord": "G9", "from_word": "JOINS" }
+    "hook": {
+      "letter": "S",
+      "coord": "H8",
+      "from_word": "JOINS"
+    }
   }
 }

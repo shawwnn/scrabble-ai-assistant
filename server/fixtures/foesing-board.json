@@ -8,19 +8,39 @@
     "direction": "across",
     "points": 70,
     "tiles": [
-      { "coord": "C12", "letter": "T" },
-      { "coord": "D12", "letter": "A" },
-      { "coord": "E12", "letter": "L" },
-      { "coord": "F12", "letter": "A" },
-      { "coord": "G12", "letter": "U" },
-      { "coord": "H12", "letter": "N" },
-      { "coord": "I12", "letter": "T" }
+      {
+        "coord": "C12",
+        "letter": "T"
+      },
+      {
+        "coord": "D12",
+        "letter": "A"
+      },
+      {
+        "coord": "E12",
+        "letter": "L"
+      },
+      {
+        "coord": "F12",
+        "letter": "A"
+      },
+      {
+        "coord": "G12",
+        "letter": "U"
+      },
+      {
+        "coord": "H12",
+        "letter": "N"
+      },
+      {
+        "coord": "I12",
+        "letter": "T"
+      }
     ]
   },
   "words": [],
   "occupied_tiles": {
     "G4": "D",
-    "E5": "G",
     "H5": "O",
     "G5": "I",
     "H6": "X",
@@ -63,9 +83,20 @@
     "direction": "across",
     "score": 25,
     "tiles": [
-      { "coord": "A9", "letter": "O", "placed": true },
-      { "coord": "B9", "letter": "F", "placed": true }
+      {
+        "coord": "A9",
+        "letter": "O",
+        "placed": true
+      },
+      {
+        "coord": "B9",
+        "letter": "F",
+        "placed": true
+      }
     ],
     "reason": "The remaining tiles are bingo tiles, so I am fishing for a bingo next turn."
-  }
+  },
+  "rack": [
+    "G"
+  ]
 }
