@@ -1,0 +1,80 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": {
+    "word": "TASTEFUL",
+    "direction": "down",
+    "points": 74,
+    "tiles": [
+      { "coord": "D4", "letter": "T" },
+      { "coord": "D5", "letter": "A" },
+      { "coord": "D6", "letter": "S" },
+      { "coord": "D7", "letter": "T" },
+      { "coord": "D8", "letter": "E" },
+      { "coord": "D9", "letter": "F" },
+      { "coord": "D10", "letter": "U" },
+      { "coord": "D11", "letter": "L" }
+    ]
+  },
+  "words": [],
+  "occupied_tiles": {
+    "F2": "R",
+    "F3": "A",
+    "F4": "D",
+    "D4": "T",
+    "H4": "V",
+    "J4": "Q",
+    "K4": "I",
+    "L4": "S",
+    "D5": "A",
+    "E5": "N",
+    "F5": "I",
+    "G5": "M",
+    "H5": "A",
+    "I5": "T",
+    "J5": "I",
+    "D6": "S",
+    "F6": "X",
+    "H6": "R",
+    "I6": "A",
+    "J6": "N",
+    "K6": "G",
+    "L6": "E",
+    "D7": "T",
+    "H7": "V",
+    "D8": "E",
+    "H8": "E",
+    "D9": "F",
+    "D10": "U",
+    "D11": "L"
+  },
+  "rack": ["B", "L", "E", "F", "I", "?", "A"],
+  "user_suggested_best_word": {
+    "word": "LIFTABLE",
+    "direction": "across",
+    "score": 98,
+    "tiles": [
+      {
+        "coord": "D11",
+        "letter": "L",
+        "placed": false,
+        "overlaps": "TASTEFUL"
+      },
+      { "coord": "E11", "letter": "I", "placed": true },
+      { "coord": "F11", "letter": "F", "placed": true },
+      { "coord": "G11", "letter": "T", "placed": true, "wildcard": true },
+      { "coord": "H11", "letter": "A", "placed": true },
+      { "coord": "I11", "letter": "B", "placed": true },
+      { "coord": "J11", "letter": "L", "placed": true },
+      { "coord": "K11", "letter": "E", "placed": true }
+    ],
+    "hook": {
+      "word": "TASTEFUL",
+      "letter": "L",
+      "coord": "D11"
+    },
+    "reason": "Bingo plus two double-word multipliers."
+  }
+}
