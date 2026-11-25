@@ -1,0 +1,55 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": {
+    "word": "INOS",
+    "direction": "across",
+    "points": 23,
+    "tiles": [
+      { "coord": "I4", "letter": "I" },
+      { "coord": "J4", "letter": "N" },
+      { "coord": "K4", "letter": "O" },
+      { "coord": "L4", "letter": "S" }
+    ]
+  },
+  "words": [],
+  "occupied_tiles": {
+    "H3": "A",
+    "H4": "V",
+    "I4": "I",
+    "J4": "N",
+    "K4": "O",
+    "L4": "S",
+    "D5": "U",
+    "E5": "N",
+    "F5": "R",
+    "G5": "E",
+    "H5": "I",
+    "I5": "N",
+    "J5": "E",
+    "K5": "D",
+    "H6": "A",
+    "H7": "T",
+    "H8": "E"
+  },
+  "rack": ["T", "E", "P", "E", "M", "E", "G"],
+  "user_suggested_best_word": {
+    "word": "PEAG",
+    "direction": "across",
+    "score": 16,
+    "tiles": [
+      { "coord": "F3", "letter": "P", "placed": true },
+      { "coord": "G3", "letter": "E", "placed": true },
+      { "coord": "H3", "letter": "A", "placed": false, "overlaps": "AVIATE" },
+      { "coord": "I3", "letter": "G", "placed": true }
+    ],
+    "hook": {
+      "word": "AVIATE",
+      "letter": "A",
+      "coord": "H3"
+    },
+    "reason": "Disposes of G and leaves M T E E for the next play."
+  }
+}
