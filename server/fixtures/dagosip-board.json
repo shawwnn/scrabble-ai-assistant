@@ -1,0 +1,83 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": {
+    "word": "AWETO",
+    "direction": "down",
+    "points": 24,
+    "tiles": [
+      { "coord": "O11", "letter": "A" },
+      { "coord": "O12", "letter": "W" },
+      { "coord": "O13", "letter": "E" },
+      { "coord": "O14", "letter": "T" },
+      { "coord": "O15", "letter": "O" }
+    ]
+  },
+  "words": [],
+  "occupied_tiles": {
+    "H5": "O",
+    "H6": "X",
+    "B6": "K",
+    "C6": "U",
+    "D6": "E",
+    "F6": "Z",
+    "G6": "E",
+    "B7": "I",
+    "C7": "N",
+    "D7": "E",
+    "E7": "D",
+    "F7": "I",
+    "G7": "B",
+    "H7": "L",
+    "I7": "E",
+    "F8": "G",
+    "H8": "I",
+    "H9": "P",
+    "D10": "R",
+    "E10": "E",
+    "F10": "H",
+    "G10": "A",
+    "H10": "S",
+    "I10": "H",
+    "I11": "E",
+    "J11": "N",
+    "K11": "V",
+    "L11": "Y",
+    "O11": "A",
+    "C12": "T",
+    "D12": "A",
+    "E12": "L",
+    "F12": "A",
+    "G12": "U",
+    "H12": "N",
+    "I12": "T",
+    "J12": "E",
+    "K12": "N",
+    "L12": "O",
+    "M12": "W",
+    "O12": "W",
+    "J13": "S",
+    "K13": "C",
+    "L13": "U",
+    "M13": "T",
+    "N13": "A",
+    "O13": "E",
+    "O14": "T",
+    "O15": "O"
+  },
+  "rack": ["D", "A", "G", "O", "S", "I", "P"],
+  "user_suggested_best_word": {
+    "word": "GEEP",
+    "direction": "down",
+    "score": 10,
+    "tiles": [
+      { "coord": "D5", "letter": "G", "placed": true },
+      { "coord": "D6", "letter": "E", "placed": false, "overlaps": "KUE" },
+      { "coord": "D7", "letter": "E", "placed": false, "overlaps": "INEDIBLE" },
+      { "coord": "D8", "letter": "P", "placed": true }
+    ],
+    "reason": "Preparing to receive the Q still in the tile bag."
+  }
+}
