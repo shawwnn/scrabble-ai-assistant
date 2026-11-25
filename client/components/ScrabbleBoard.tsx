@@ -38,7 +38,7 @@ export default function ScrabbleBoard({
 
   return (
     <div className="board-shell mx-auto w-full min-w-0 max-w-[720px] rounded-2xl p-2 shadow-xl sm:p-3">
-      <div className="grid aspect-square w-full min-w-0 grid-cols-15 overflow-visible rounded-xl border-2 border-board-edge bg-board-deep">
+      <div className="[container-type:inline-size] grid aspect-square w-full min-w-0 grid-cols-15 overflow-visible rounded-xl border-2 border-board-edge bg-board-deep">
         {Array.from({ length: 225 }, (_, index) => {
           const row = Math.floor(index / 15);
           const col = index % 15;
@@ -63,9 +63,9 @@ export default function ScrabbleBoard({
             >
               {premium && !tile && <span className="absolute inset-0 grid place-items-center tracking-tight opacity-90">{premiumLabels[premium]}</span>}
               {tile && (
-                <span className={`absolute inset-[10%] grid place-items-center rounded-[18%] border text-[clamp(11px,3.7vw,24px)] leading-none shadow-[0_2px_3px_rgba(15,23,42,.3)] ${isAffected && validationStatus === "valid" ? "border-emerald-400 bg-tile text-slate-900" : isAffected && validationStatus === "invalid" ? "border-rose-500 bg-tile text-slate-900" : isPending ? "border-amber-300 bg-tile text-slate-900" : "border-[#d6bc82] bg-tile text-slate-900"}`}>
+                <span className={`absolute inset-[10%] grid place-items-center rounded-[18%] border text-[clamp(8px,3cqw,24px)] leading-none shadow-[0_2px_3px_rgba(15,23,42,.3)] ${isAffected && validationStatus === "valid" ? "border-emerald-400 bg-tile text-slate-900" : isAffected && validationStatus === "invalid" ? "border-rose-500 bg-tile text-slate-900" : isPending ? "border-amber-300 bg-tile text-slate-900" : "border-[#d6bc82] bg-tile text-slate-900"}`}>
                   {tile.letter}
-                  <small className="absolute bottom-[7%] right-[8%] text-[clamp(5px,1.35vw,10px)] font-bold">{tile.points}</small>
+                  <small className="absolute bottom-[7%] right-[8%] text-[clamp(5px,1.2cqw,10px)] font-bold">{tile.points}</small>
                 </span>
               )}
               {isPending && scoreAnchor && validationStatus === "valid" && moveScore > 0 && <span className="pointer-events-none absolute left-[62%] top-[92%] z-20 whitespace-nowrap rounded-full bg-emerald-500 px-1 py-0.5 text-[8px] font-extrabold text-white shadow">+{moveScore}</span>}
