@@ -1,0 +1,64 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": {
+    "word": "OUZO",
+    "direction": "down",
+    "points": 26,
+    "tiles": [
+      { "coord": "B2", "letter": "O" },
+      { "coord": "B3", "letter": "U" },
+      { "coord": "B4", "letter": "Z" },
+      { "coord": "B5", "letter": "O" }
+    ]
+  },
+  "words": [],
+  "occupied_tiles": {
+    "B2": "O",
+    "B3": "U",
+    "F3": "P",
+    "G3": "E",
+    "H3": "A",
+    "I3": "G",
+    "A4": "Z",
+    "B4": "Z",
+    "C4": "G",
+    "H4": "V",
+    "I4": "I",
+    "J4": "N",
+    "K4": "O",
+    "L4": "S",
+    "B5": "O",
+    "D5": "U",
+    "E5": "N",
+    "F5": "R",
+    "G5": "E",
+    "H5": "I",
+    "I5": "N",
+    "J5": "E",
+    "K5": "D",
+    "F6": "E",
+    "H6": "A",
+    "F7": "M",
+    "F8": "O",
+    "F9": "T",
+    "F10": "E",
+    "F11": "S",
+    "F12": "T"
+  },
+  "rack": ["L", "I", "B", "K", "A", "X", "Y"],
+  "user_suggested_best_word": {
+    "word": "KYLIX",
+    "direction": "down",
+    "score": 63,
+    "tiles": [
+      { "coord": "A5", "letter": "K", "placed": true },
+      { "coord": "A6", "letter": "Y", "placed": true },
+      { "coord": "A7", "letter": "L", "placed": true },
+      { "coord": "A8", "letter": "I", "placed": true },
+      { "coord": "A9", "letter": "X", "placed": true }
+    ]
+  }
+}
