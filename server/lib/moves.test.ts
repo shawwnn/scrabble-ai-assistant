@@ -16,10 +16,15 @@ function place(word: string, row: number, col: number, horizontal: boolean): Boa
 function move(overrides: Partial<Move>): Move {
   return {
     word: "AB",
+    wordLength: 2,
     row: 7,
     col: 7,
     direction: "horizontal",
+    firstTile: null,
     tiles: [],
+    rackTilesUsed: 0,
+    leftoverRack: [],
+    hooks: [],
     bingo: false,
     bingoBonus: 0,
     score: 0,
@@ -49,6 +54,13 @@ describe("ordinary move detection", () => {
     expect(recommendation.word).toBe("PAINT");
     expect(recommendation.tiles).toHaveLength(5);
     expect(recommendation.bingo).toBe(false);
+  });
+
+  it("returns move metadata for the results table", () => {
+    const { suggestions } = analyzeBoard([], ["C", "A", "T", "X", "Y", "Z", "Q"], createDictionary(["CAT"]));
+    const move = suggestions[0];
+    expect(move).toMatchObject({ word: "CAT", wordLength: 3, rackTilesUsed: 3, leftoverRack: ["X", "Y", "Z", "Q"], hooks: [] });
+    expect(move.firstTile).toMatchObject({ letter: "C" });
   });
 
   it("returns no recommendation when no legal play exists", () => {

@@ -36,12 +36,23 @@ export interface PlacedTile {
   letter: string;
 }
 
+export interface MoveHook {
+  row: number;
+  col: number;
+  letter: string;
+}
+
 export interface Move {
   word: string;
+  wordLength: number;
   row: number;
   col: number;
   direction: Direction;
+  firstTile: PlacedTile | null;
   tiles: PlacedTile[];
+  rackTilesUsed: number;
+  leftoverRack: string[];
+  hooks: MoveHook[];
   bingo: boolean;
   bingoBonus: number;
   score: number;

@@ -1,4 +1,4 @@
-import type { Direction, Move, PlacedTile } from "@shared/api";
+import type { Direction, Move, MoveHook, PlacedTile } from "@shared/api";
 import { BOARD_SIZE, CENTER, inBounds, type Grid } from "./board";
 import type { Dictionary, TrieNode } from "./dictionary";
 import { RACK_SIZE, scoreMove } from "./score";
@@ -16,7 +16,7 @@ export function generateMoves(grid: Grid, dictionary: Dictionary, rack: string[]
   const boardHasTiles = grid.some((cells) => cells.some(Boolean));
   const moves: Move[] = [];
   for (const direction of ["horizontal", "vertical"] as const) {
-    searchDirection(grid, dictionary, rackCounts, direction, boardHasTiles, moves);
+    searchDirection(grid, dictionary, rackCounts, rack, direction, boardHasTiles, moves);
   }
   return moves;
 }
@@ -25,6 +25,7 @@ function searchDirection(
   grid: Grid,
   dictionary: Dictionary,
   rackCounts: number[],
+  rack: string[],
   direction: Direction,
   boardHasTiles: boolean,
   moves: Move[],
@@ -40,12 +41,31 @@ function searchDirection(
     if (!boardHasTiles && !coversCenter) return;
     if (boardHasTiles && !connectsToBoard(grid, placed, word.length, dr, dc)) return;
     const { score, crosswords, bingoBonus } = scoreMove(grid, placed, direction, startRow, startCol);
+    const hooks: MoveHook[] = [];
+    for (let index = 0; index < word.length; index += 1) {
+      const row = startRow + dr * index;
+      const col = startCol + dc * index;
+      const key = `${row},${col}`;
+      if (grid[row][col] && !placed.some((tile) => `${tile.row},${tile.col}` === key)) {
+        hooks.push({ row, col, letter: grid[row][col].letter });
+      }
+    }
+    const leftoverRack = rack.slice();
+    for (const tile of placed) {
+      const index = leftoverRack.indexOf(tile.letter);
+      if (index >= 0) leftoverRack.splice(index, 1);
+    }
     moves.push({
       word,
+      wordLength: word.length,
       row: startRow,
       col: startCol,
       direction,
+      firstTile: placed[0] ? { ...placed[0] } : null,
       tiles: placed.map((tile) => ({ ...tile })),
+      rackTilesUsed: placed.length,
+      leftoverRack,
+      hooks,
       bingo: placed.length === RACK_SIZE,
       bingoBonus,
       score,
