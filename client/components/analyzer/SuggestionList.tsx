@@ -1,21 +1,36 @@
-import type { Move } from "@shared/api";
-import SuggestionCard from "@/components/analyzer/SuggestionCard";
+import { useMemo, useState } from "react";
+import type { DictionaryAnalysis, Move } from "@shared/api";
+import { formatCoordinate } from "@shared/coordinates";
 
-interface SuggestionListProps {
-  moves: Move[];
+type Props = { analyses: DictionaryAnalysis[]; onSelect?: (move: Move) => void; onExpand?: () => void; expanding?: boolean };
+
+function hooks(move: Move): string {
+  return move.hooks.length ? move.hooks.map((hook) => `${hook.letter} (${formatCoordinate(hook.row, hook.col)})`).join(", ") : "—";
 }
 
-export default function SuggestionList({ moves }: SuggestionListProps) {
-  return (
-    <div className="space-y-2">
-      {moves.map((move, index) => (
-        <SuggestionCard
-          key={`${move.word}-${move.row}-${move.col}-${move.direction}`}
-          move={move}
-          rank={index + 1}
-          highlighted={index === 0}
-        />
-      ))}
-    </div>
-  );
+function groups(moves: Move[]): Array<[number, Move[]]> {
+  const grouped = new Map<number, Move[]>();
+  moves.forEach((move) => grouped.set(move.wordLength, [...(grouped.get(move.wordLength) ?? []), move]));
+  return [...grouped.entries()].sort(([a], [b]) => b - a);
+}
+
+export default function SuggestionList({ analyses, onSelect, onExpand, expanding = false }: Props) {
+  const [scoreFilter, setScoreFilter] = useState(false);
+  const wordDictionaries = useMemo(() => {
+    const result = new Map<string, number>();
+    analyses.forEach((analysis) => new Set(analysis.suggestions.map((move) => move.word)).forEach((word) => result.set(word, (result.get(word) ?? 0) + 1)));
+    return result;
+  }, [analyses]);
+  const hasMore = analyses.some((analysis) => Object.entries(analysis.suggestionCountsByLength).some(([length, count]) => count > analysis.suggestions.filter((move) => move.wordLength === Number(length)).length));
+  return <div className="space-y-5">
+    <div className="flex items-center justify-between gap-3"><p className="text-sm font-semibold">Move options</p><label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={scoreFilter} onChange={(event) => setScoreFilter(event.target.checked)} /> 30+ points</label></div>
+    {analyses.map((analysis) => <section key={analysis.dictionary} className="overflow-hidden rounded-xl border border-border">
+      <div className="border-b border-border bg-muted/40 px-3 py-2 text-sm font-bold">{analysis.dictionary}</div>
+      {groups(analysis.suggestions).map(([length, moves]) => {
+        const visible = scoreFilter ? moves.filter((move) => move.score >= 30) : moves;
+        return <div key={`${analysis.dictionary}-${length}`} className="border-b border-border last:border-b-0"><h3 className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{length} letters</h3><div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="text-xs text-muted-foreground"><tr><th className="px-3 py-2">Rank</th><th className="px-3 py-2">Letters</th><th className="px-3 py-2">Move</th><th className="px-3 py-2">Points</th><th className="px-3 py-2">Direction</th><th className="px-3 py-2">Hooks</th><th className="px-3 py-2">Location</th></tr></thead><tbody>{visible.map((move, index) => <tr key={`${move.word}-${move.row}-${move.col}-${move.direction}`} onClick={() => onSelect?.(move)} className="cursor-pointer border-t border-border hover:bg-primary/5"><td className="px-3 py-2 font-semibold">{index + 1}</td><td className="px-3 py-2">{move.wordLength}</td><td className="px-3 py-2 font-bold">{move.word}{(wordDictionaries.get(move.word) ?? 0) < analyses.length && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">{analysis.dictionary} only</span>}</td><td className="px-3 py-2 font-bold text-primary">{move.score}</td><td className="px-3 py-2 capitalize">{move.direction === "horizontal" ? "Across" : "Down"}</td><td className="px-3 py-2">{hooks(move)}</td><td className="px-3 py-2">{formatCoordinate(move.row, move.col)}</td></tr>)}</tbody></table></div></div>;
+      })}
+    </section>)}
+    {hasMore && <button type="button" onClick={onExpand} disabled={expanding} className="w-full rounded-lg border border-primary/30 px-3 py-2 text-sm font-semibold text-primary disabled:opacity-60">{expanding ? "Loading more…" : "Show more moves"}</button>}
+  </div>;
 }

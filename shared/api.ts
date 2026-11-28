@@ -73,6 +73,8 @@ export interface DictionaryAnalysis {
 }
 
 export interface AnalyzeResponse extends DictionaryAnalysis {
+  board: BoardTileInput[];
+  rack: string[];
   comparisons: DictionaryAnalysis[];
 }
 

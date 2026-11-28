@@ -1,9 +1,33 @@
 import ProcessingSpinner from "@/components/analyzer/ProcessingSpinner";
+import ScrabbleBoard from "@/components/ScrabbleBoard";
 import SuggestionList from "@/components/analyzer/SuggestionList";
 import { useAnalyzerSuggestions } from "@/hooks/useAnalyzerSuggestions";
+import { requestAnalysis } from "@/lib/analyze-api";
+import { setAnalysisResult } from "@/lib/analyzer-upload-store";
+import { tilePoints } from "@shared/tiles";
+import type { Move } from "@shared/api";
+import { useEffect, useMemo, useState } from "react";
 
 export default function AnalyzerResults() {
   const { data, error, isLoading } = useAnalyzerSuggestions();
+  const [selected, setSelected] = useState<Move | null>(null);
+  const [expanding, setExpanding] = useState(false);
+
+  useEffect(() => setSelected(data?.recommendation ?? null), [data]);
+
+  const board = useMemo(() => Object.fromEntries((data?.board ?? []).map((tile) => [`${tile.row},${tile.col}`, { letter: tile.letter, points: tile.blank ? 0 : tilePoints[tile.letter] ?? 0, ...(tile.blank ? { wildcard: true } : {}) }])), [data]);
+  const pending = useMemo(() => Object.fromEntries((selected?.tiles ?? []).map((tile) => [`${tile.row},${tile.col}`, { letter: tile.letter, points: tilePoints[tile.letter] ?? 0 }])), [selected]);
+
+  async function expandResults() {
+    if (!data) return;
+    setExpanding(true);
+    try {
+      const result = await requestAnalysis({ board: data.board, rack: data.rack, dictionaries: data.comparisons.map((analysis) => analysis.dictionary), limitPerWordLength: 100 });
+      setAnalysisResult(result);
+    } finally {
+      setExpanding(false);
+    }
+  }
 
   return (
     <section className="space-y-6">
@@ -27,12 +51,7 @@ export default function AnalyzerResults() {
         </div>
       )}
 
-      {data &&
-        (data.suggestions.length > 0 ? (
-          <SuggestionList moves={data.suggestions} />
-        ) : (
-          <p className="text-sm text-muted-foreground">No legal moves were found for this rack.</p>
-        ))}
+      {data && (data.suggestions.length > 0 ? <div className="grid gap-6 xl:grid-cols-[minmax(0,560px)_minmax(0,1fr)] xl:items-start"><div className="space-y-3"><ScrabbleBoard board={board} pending={pending} validationStatus={selected ? "valid" : "unchanged"} moveScore={selected?.score ?? 0} /><p className="text-sm text-muted-foreground">Rack: <strong className="tracking-[.2em]">{data.rack.join(" ")}</strong></p></div><SuggestionList analyses={data.comparisons.length ? data.comparisons : [data]} onSelect={setSelected} onExpand={expandResults} expanding={expanding} /></div> : <p className="text-sm text-muted-foreground">No legal moves were found for this rack.</p>)}
     </section>
   );
 }

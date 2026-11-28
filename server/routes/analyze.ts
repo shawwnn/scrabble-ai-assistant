@@ -145,7 +145,7 @@ export const handleAnalyze: RequestHandler = (req, res) => {
     res.status(400).json({ error: "At least one dictionary is required." });
     return;
   }
-  const body: AnalyzeResponse = { ...primary, comparisons: analyses };
+  const body: AnalyzeResponse = { ...primary, board, rack, comparisons: analyses };
   res.json(body);
 };
 
@@ -165,7 +165,7 @@ export const handleImageAnalyze: RequestHandler = async (req, res) => {
       return;
     }
     const comparison: DictionaryAnalysis = { dictionary: dictionaryName, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength };
-    const body: AnalyzeResponse = { ...comparison, comparisons: [comparison] };
+    const body: AnalyzeResponse = { ...comparison, board, rack, comparisons: [comparison] };
     res.json(body);
   } catch (error) {
     const failure = error instanceof ImageAnalyzeFailure
