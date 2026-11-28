@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import type { BoardTile } from "@/lib/game-data";
 import { tilePoints } from "@shared/tiles";
+import { formatCoordinate, parseCoordinate } from "@shared/coordinates";
 import { useSearchParams } from "react-router-dom";
 
 type Fixture = {
@@ -21,9 +22,8 @@ function toBoard(occupied: Record<string, string> = {}): Record<string, BoardTil
 }
 
 function coordinateToKey(coordinate: string): string {
-  const match = coordinate.toUpperCase().match(/^([A-O])(1[0-5]|[1-9])$/);
-  if (!match) return coordinate;
-  return `${Number(match[2]) - 1},${match[1].charCodeAt(0) - 65}`;
+  const parsed = parseCoordinate(coordinate);
+  return parsed ? `${parsed.row},${parsed.col}` : coordinate;
 }
 
 export default function AnalyzerFixtures() {
@@ -111,7 +111,7 @@ export default function AnalyzerFixtures() {
   async function captureCorrection() {
     const occupied_tiles = Object.fromEntries(Object.entries(editedBoard).map(([key, tile]) => {
       const [row, col] = key.split(",").map(Number);
-      return [`${String.fromCharCode(65 + col)}${row + 1}`, tile.letter];
+      return [formatCoordinate(row, col), tile.letter];
     }));
     const rack = editedRack.toUpperCase().replace(/[^A-Z?]/g, "").split("");
     setSaveState("saving");
