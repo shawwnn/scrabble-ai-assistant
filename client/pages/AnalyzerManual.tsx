@@ -1,4 +1,5 @@
 import { useState } from "react";
+import BlankTileDialog from "@/components/BlankTileDialog";
 import { useNavigate } from "react-router-dom";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
@@ -11,13 +12,16 @@ export default function AnalyzerManual() {
   const editor = useBoardEditor();
   const [error, setError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
-  const [blankLetter, setBlankLetter] = useState("A");
 
   async function analyzeCurrentBoard() {
     const rack = editor.rack.toUpperCase().replace(/[^A-Z?]/g, "").split("");
+    if (Object.values(editor.board).some((tile) => tile.wildcard && tile.letter === "?")) {
+      setError("Choose a letter for each blank tile before analyzing.");
+      return;
+    }
     const board = Object.entries(editor.board).map(([key, tile]) => {
       const [row, col] = key.split(",").map(Number);
-      return { row, col, letter: tile.wildcard ? blankLetter : tile.letter, ...(tile.wildcard ? { blank: true } : {}) };
+      return { row, col, letter: tile.letter, ...(tile.wildcard ? { blank: true } : {}) };
     });
     if (!rack.length) { setError("Enter your rack before analyzing."); return; }
     setError("");
@@ -40,10 +44,11 @@ export default function AnalyzerManual() {
       <aside className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
         <label className="block text-sm font-semibold">Current rack<input value={editor.rack} onChange={(event) => editor.setRack(event.target.value.toUpperCase().replace(/[^A-Z?]/g, "").slice(0, 7))} placeholder="ABCDEFG" maxLength={7} className="mt-2 h-10 w-full rounded-lg border border-input bg-background px-3 font-mono tracking-[.25em]" /></label>
         <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rack tiles</p><div className="mt-2 flex flex-wrap gap-2">{[...editor.rack].map((letter, index) => <button type="button" key={`${letter}-${index}`} draggable onClick={() => editor.setSelectedRackIndex(index)} onDragStart={() => editor.setDraggedRackIndex(index)} onDragEnd={() => editor.setDraggedRackIndex(null)} className={`relative grid h-11 w-9 place-items-center rounded-lg border text-lg font-extrabold text-slate-800 shadow-sm ${editor.selectedRackIndex === index ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}>{letter}<small className="absolute bottom-1 right-1 text-[9px]">{letter === "?" ? 0 : tilePoints[letter] ?? 0}</small></button>)}</div></div>
-        <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Letter palette</p><div className="mt-2 flex flex-wrap gap-1">{[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => <button type="button" key={letter} onClick={() => { editor.setSelectedLetter(letter); editor.setSelectedRackIndex(null); }} className={`grid h-8 w-8 place-items-center rounded-md border text-xs font-bold ${editor.selectedLetter === letter && editor.selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{letter}</button>)}</div>{editor.selectedLetter === "?" && <label className="mt-2 block text-xs font-semibold">Blank represents<input value={blankLetter} onChange={(event) => setBlankLetter(event.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 1))} maxLength={1} className="ml-2 h-8 w-10 rounded border border-input bg-background text-center" /></label>}</div>
+        <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Letter palette</p><div className="mt-2 flex flex-wrap gap-1">{[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => <button type="button" key={letter} onClick={() => { editor.setSelectedLetter(letter); editor.setSelectedRackIndex(null); }} className={`grid h-8 w-8 place-items-center rounded-md border text-xs font-bold ${editor.selectedLetter === letter && editor.selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{letter}</button>)}</div></div>
         <button type="button" onClick={analyzeCurrentBoard} disabled={analyzing} className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">{analyzing ? "Analyzing…" : "Analyze current board"}</button>
         {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
       </aside>
     </div>
+    <BlankTileDialog open={Boolean(editor.wildcardKey)} onOpenChange={(open) => { if (!open) editor.setWildcardKey(null); }} onSelect={editor.chooseWildcardLetter} />
   </section>;
 }

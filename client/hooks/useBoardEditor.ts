@@ -9,6 +9,7 @@ export function useBoardEditor() {
   const [selectedRackIndex, setSelectedRackIndex] = useState<number | null>(null);
   const [draggedRackIndex, setDraggedRackIndex] = useState<number | null>(null);
   const [draggedBoardKey, setDraggedBoardKey] = useState<string | null>(null);
+  const [wildcardKey, setWildcardKey] = useState<string | null>(null);
 
   function load(nextBoard: Record<string, BoardTile>, nextRack: string): void {
     setBoard(nextBoard);
@@ -16,6 +17,7 @@ export function useBoardEditor() {
     setSelectedRackIndex(null);
     setDraggedRackIndex(null);
     setDraggedBoardKey(null);
+    setWildcardKey(null);
   }
 
   function placeRackTile(row: number, col: number): void {
@@ -27,6 +29,7 @@ export function useBoardEditor() {
     setRack((current) => `${current.slice(0, rackIndex)}${current.slice(rackIndex + 1)}`);
     setDraggedRackIndex(null);
     setSelectedRackIndex(null);
+    if (letter === "?") setWildcardKey(`${row},${col}`);
   }
 
   function dropTile(row: number, col: number): void {
@@ -34,6 +37,7 @@ export function useBoardEditor() {
       const tile = board[draggedBoardKey];
       if (!tile) return;
       setBoard((current) => { const next = { ...current }; delete next[draggedBoardKey]; next[`${row},${col}`] = tile; return next; });
+      if (wildcardKey === draggedBoardKey) setWildcardKey(`${row},${col}`);
       setDraggedBoardKey(null);
       return;
     }
@@ -43,8 +47,12 @@ export function useBoardEditor() {
   function clickCell(row: number, col: number): void {
     const key = `${row},${col}`;
     if (board[key]) {
+      if (board[key].wildcard && board[key].letter === "?") {
+        setWildcardKey(key);
+        return;
+      }
       setBoard((current) => { const next = { ...current }; delete next[key]; return next; });
-      setRack((current) => `${current}${board[key].letter}`.slice(0, 7));
+      setRack((current) => `${current}${board[key].wildcard ? "?" : board[key].letter}`.slice(0, 7));
       return;
     }
     if (selectedRackIndex !== null) {
@@ -52,7 +60,18 @@ export function useBoardEditor() {
       return;
     }
     setBoard((current) => ({ ...current, [key]: { letter: selectedLetter, points: tilePoints[selectedLetter] ?? 0, ...(selectedLetter === "?" ? { wildcard: true } : {}) } }));
+    if (selectedLetter === "?") setWildcardKey(key);
   }
 
-  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, load, clickCell, dropTile };
+  function chooseWildcardLetter(letter: string): void {
+    if (!wildcardKey) return;
+    setBoard((current) => {
+      const tile = current[wildcardKey];
+      if (!tile) return current;
+      return { ...current, [wildcardKey]: { ...tile, letter, points: 0, wildcard: true } };
+    });
+    setWildcardKey(null);
+  }
+
+  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, load, clickCell, dropTile };
 }
