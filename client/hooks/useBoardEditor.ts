@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { BoardTile } from "@/lib/game-data";
 import { tilePoints } from "@shared/tiles";
 
@@ -10,6 +10,23 @@ export function useBoardEditor() {
   const [draggedRackIndex, setDraggedRackIndex] = useState<number | null>(null);
   const [draggedBoardKey, setDraggedBoardKey] = useState<string | null>(null);
   const [wildcardKey, setWildcardKey] = useState<string | null>(null);
+  const [keyboardHotkeysEnabled, setKeyboardHotkeysEnabled] = useState(true);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (!keyboardHotkeysEnabled || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.matches("input, textarea, select, [contenteditable=\"true\"]")) return;
+      if (target?.tagName === "BUTTON" && target.dataset.boardCell !== "true") return;
+      const key = event.key.toUpperCase();
+      if (!/^[A-Z?]$/.test(key)) return;
+      setSelectedLetter(key);
+      setSelectedRackIndex(null);
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [keyboardHotkeysEnabled]);
 
   function load(nextBoard: Record<string, BoardTile>, nextRack: string): void {
     setBoard(nextBoard);
@@ -73,5 +90,5 @@ export function useBoardEditor() {
     setWildcardKey(null);
   }
 
-  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, load, clickCell, dropTile };
+  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, setKeyboardHotkeysEnabled, load, clickCell, dropTile };
 }

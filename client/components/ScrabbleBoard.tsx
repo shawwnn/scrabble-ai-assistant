@@ -66,6 +66,7 @@ export default function ScrabbleBoard({
                 type="button"
                 key={key}
                 data-coordinate={coordinate}
+                data-board-cell="true"
                 aria-label={tile ? `${tile.letter} at ${coordinate} (zero-based row ${row}, column ${col})${isPending ? ", pending" : ""}` : `Empty board square ${coordinate} (zero-based row ${row}, column ${col})`}
                 onClick={() => onCellClick?.(row, col)}
                 draggable={isPending || Boolean(tile && onBoardTileDragStart)}
