@@ -27,6 +27,7 @@ export interface AnalyzeRequest {
   board: BoardTileInput[];
   rack: string[];
   dictionary?: DictionaryName;
+  dictionaries?: DictionaryName[];
   limitPerWordLength?: number;
 }
 
@@ -64,11 +65,15 @@ export interface MoveRecommendation extends Move {
   explanation: string;
 }
 
-export interface AnalyzeResponse {
+export interface DictionaryAnalysis {
   dictionary: DictionaryName;
   recommendation: MoveRecommendation | null;
   suggestions: Move[];
   suggestionCountsByLength: Record<string, number>;
+}
+
+export interface AnalyzeResponse extends DictionaryAnalysis {
+  comparisons: DictionaryAnalysis[];
 }
 
 export interface AnalyzeErrorResponse {

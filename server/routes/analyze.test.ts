@@ -14,6 +14,7 @@ let baseUrl: string;
 beforeAll(async () => {
   const directory = mkdtempSync(path.join(tmpdir(), "analyze-route-"));
   writeFileSync(path.join(directory, "CSW2024.txt"), "('RE', 2, 1.0)\n('REPAINTED', 9, 1.0)\n");
+  writeFileSync(path.join(directory, "NWL2023.txt"), "RE\nREPAINTED\n");
   vi.stubEnv("DICTIONARY_DIR", directory);
   server = createServer().listen(0);
   await once(server, "listening");
@@ -54,6 +55,17 @@ describe("POST /api/analyze", () => {
     expect(response.status).toBe(400);
     const body = (await response.json()) as AnalyzeErrorResponse;
     expect(body.issues?.length).toBeGreaterThan(0);
+  });
+
+  it("returns side-by-side results when both dictionaries are requested", async () => {
+    const response = await post({
+      board: [],
+      rack: ["R", "E", "P", "A", "I", "N", "T"],
+      dictionaries: ["CSW2024", "NWL2023"],
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as AnalyzeResponse;
+    expect(body.comparisons.map(({ dictionary }) => dictionary)).toEqual(["CSW2024", "NWL2023"]);
   });
 
   it("reports a missing word list as unavailable", async () => {

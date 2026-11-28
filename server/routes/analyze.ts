@@ -1,6 +1,6 @@
 import { RequestHandler } from "express";
 import { z } from "zod";
-import type { AnalyzeErrorResponse, AnalyzeRequest, AnalyzeResponse, BoardTileInput, ImageAnalyzeRequest, ImageAnalyzeErrorCode } from "@shared/api";
+import type { AnalyzeErrorResponse, AnalyzeRequest, AnalyzeResponse, BoardTileInput, DictionaryAnalysis, ImageAnalyzeRequest, ImageAnalyzeErrorCode } from "@shared/api";
 // Relative path: vite.config.ts loads the server before path aliases are available.
 import { DICTIONARY_NAMES } from "../../shared/api";
 import { analyzeBoard } from "../lib/analyze";
@@ -20,6 +20,7 @@ const analyzeRequest = z.object({
   ),
   rack: z.array(letter).min(1).max(RACK_SIZE),
   dictionary: z.enum(DICTIONARY_NAMES).default("CSW2024"),
+  dictionaries: z.array(z.enum(DICTIONARY_NAMES)).min(1).max(2).optional(),
   limitPerWordLength: z.number().int().min(1).max(1000).default(5),
 });
 
@@ -116,27 +117,35 @@ export const handleAnalyze: RequestHandler = (req, res) => {
   }
 
   // Zod infers keys as optional when strictNullChecks is off, so the parsed shape is asserted.
-  const { board, rack, dictionary: dictionaryName, limitPerWordLength } = parsed.data as AnalyzeRequest;
-  let dictionary;
-  try {
-    dictionary = loadDictionary(dictionaryName);
-  } catch (error) {
-    if (error instanceof DictionaryUnavailableError) {
-      const body: AnalyzeErrorResponse = { error: error.message };
-      res.status(503).json(body);
+  const { board, rack, dictionary: dictionaryName, dictionaries, limitPerWordLength } = parsed.data as AnalyzeRequest;
+  const dictionaryNames = [...new Set(dictionaries ?? [dictionaryName])];
+  const analyses: DictionaryAnalysis[] = [];
+  for (const name of dictionaryNames) {
+    let dictionary;
+    try {
+      dictionary = loadDictionary(name);
+    } catch (error) {
+      if (error instanceof DictionaryUnavailableError) {
+        const body: AnalyzeErrorResponse = { error: error.message };
+        res.status(503).json(body);
+        return;
+      }
+      throw error;
+    }
+    const result = analyzeBoard(board, rack, dictionary, { limitPerWordLength });
+    if (result.issues.length > 0) {
+      const body: AnalyzeErrorResponse = { error: "Board cannot be analyzed", issues: result.issues };
+      res.status(400).json(body);
       return;
     }
-    throw error;
+    analyses.push({ dictionary: name, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength });
   }
-
-  const result = analyzeBoard(board, rack, dictionary, { limitPerWordLength });
-  if (result.issues.length > 0) {
-    const body: AnalyzeErrorResponse = { error: "Board cannot be analyzed", issues: result.issues };
-    res.status(400).json(body);
+  const primary = analyses.find((analysis) => analysis.dictionary === dictionaryName) ?? analyses[0];
+  if (!primary) {
+    res.status(400).json({ error: "At least one dictionary is required." });
     return;
   }
-
-  const body: AnalyzeResponse = { dictionary: dictionaryName, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength };
+  const body: AnalyzeResponse = { ...primary, comparisons: analyses };
   res.json(body);
 };
 
@@ -155,7 +164,8 @@ export const handleImageAnalyze: RequestHandler = async (req, res) => {
       res.status(422).json({ error: "Recognized board cannot be analyzed", issues: result.issues });
       return;
     }
-    const body: AnalyzeResponse = { dictionary: dictionaryName, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength };
+    const comparison: DictionaryAnalysis = { dictionary: dictionaryName, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength };
+    const body: AnalyzeResponse = { ...comparison, comparisons: [comparison] };
     res.json(body);
   } catch (error) {
     const failure = error instanceof ImageAnalyzeFailure
