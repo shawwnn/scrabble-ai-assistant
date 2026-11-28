@@ -5,6 +5,7 @@ const analyzerNav = [
   { to: "/analyzer", label: "Home", end: true },
   { to: "/analyzer/upload", label: "Upload", end: false },
   { to: "/analyzer/fixtures", label: "Fixtures", end: false },
+  { to: "/analyzer/manual", label: "Manual board", end: false },
   { to: "/analyzer/processing", label: "Processing", end: false },
   { to: "/analyzer/results", label: "Results", end: false },
   { to: "/analyzer/error", label: "Error (temp)", end: false },
