@@ -40,7 +40,7 @@ export default function ScrabbleBoard({
   const rows = Array.from({ length: 15 }, (_, index) => index + 1);
 
   return (
-    <div className="board-shell mx-auto w-full min-w-0 max-w-[720px] rounded-2xl p-2 shadow-xl sm:p-3">
+    <div className="board-shell mx-auto w-full min-w-0 max-w-[720px] rounded-2xl p-1 shadow-xl sm:p-2">
       <div className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-1">
         <span aria-hidden="true" />
         <div className="grid grid-cols-15 text-center text-[clamp(7px,1.5vw,12px)] font-bold text-white/75" aria-label="Board columns A through O">
