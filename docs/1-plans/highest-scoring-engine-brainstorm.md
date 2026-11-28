@@ -148,7 +148,8 @@ Current board + board coordinates
 
 - The board is 15 × 15.
 - Internal coordinates are zero-based: `row: 0–14`, `col: 0–14`.
-- Fixture notation such as `K5` is converted at the boundary to `{ row: 4, col: 10 }`.
+- Human and fixture notation follows professional Scrabble annotation: columns `A–O` left-to-right and rows `1–15` top-to-bottom. The center square is `H8`.
+- Fixture notation such as `K5` is converted at the boundary to `{ row: 4, col: 10 }`; the UI converts engine coordinates back to labels such as `H8` for people.
 - Existing board letters can act as hooks or crossing letters.
 - A move must be legal horizontally or vertically.
 - All main words and cross-words created by a move must be valid.
