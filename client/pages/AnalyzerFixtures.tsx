@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import type { BoardTile } from "@/lib/game-data";
 import { tilePoints } from "@shared/tiles";
 import { formatCoordinate, parseCoordinate } from "@shared/coordinates";
+import { useBoardEditor } from "@/hooks/useBoardEditor";
 import { useSearchParams } from "react-router-dom";
 
 type Fixture = {
@@ -31,12 +32,8 @@ export default function AnalyzerFixtures() {
   const [selected, setSelected] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
   const [fixture, setFixture] = useState<Fixture | null>(null);
-  const [editedBoard, setEditedBoard] = useState<Record<string, BoardTile>>({});
-  const [editedRack, setEditedRack] = useState("");
-  const [selectedLetter, setSelectedLetter] = useState("S");
-  const [selectedRackIndex, setSelectedRackIndex] = useState<number | null>(null);
-  const [draggedRackIndex, setDraggedRackIndex] = useState<number | null>(null);
-  const [draggedBoardKey, setDraggedBoardKey] = useState<string | null>(null);
+  const editor = useBoardEditor();
+  const { board: editedBoard, rack: editedRack, setRack: setEditedRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, load: loadEditor, clickCell, dropTile } = editor;
   const [captured, setCaptured] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -61,52 +58,15 @@ export default function AnalyzerFixtures() {
       .then((response) => response.json() as Promise<FixtureResponse>)
       .then(({ fixture: nextFixture }) => {
         setFixture(nextFixture);
-        setEditedBoard(toBoard(nextFixture.occupied_tiles));
-        setEditedRack((nextFixture.rack ?? []).join(""));
+        loadEditor(toBoard(nextFixture.occupied_tiles), (nextFixture.rack ?? []).join(""));
         setCaptured(null);
         setSaveState("idle");
       })
       .catch(() => setError("Unable to load the selected fixture."));
   }, [selected]);
 
-  const board = useMemo(() => Object.keys(editedBoard).length ? editedBoard : toBoard(fixture?.occupied_tiles), [editedBoard, fixture]);
+  const board = editedBoard;
   const suggestion = fixture?.user_suggested_best_word;
-
-  function dropRackTile(row: number, col: number) {
-    if (draggedBoardKey) {
-      const letter = editedBoard[draggedBoardKey]?.letter;
-      if (!letter) return;
-      setEditedBoard((current) => { const next = { ...current }; delete next[draggedBoardKey]; next[`${row},${col}`] = current[draggedBoardKey]; return next; });
-      setDraggedBoardKey(null);
-      setCaptured(null);
-      return;
-    }
-    const rackIndex = draggedRackIndex ?? selectedRackIndex;
-    if (rackIndex === null) return;
-    const letter = editedRack[rackIndex];
-    if (!letter) return;
-    setEditedBoard((current) => ({ ...current, [`${row},${col}`]: { letter, points: tilePoints[letter] ?? 0, ...(letter === "?" ? { wildcard: true } : {}) } }));
-    setEditedRack((current) => [...current.slice(0, rackIndex), ...current.slice(rackIndex + 1)].join(""));
-    setDraggedRackIndex(null);
-    setSelectedRackIndex(null);
-    setCaptured(null);
-  }
-
-  function clickCell(row: number, col: number) {
-    const key = `${row},${col}`;
-    if (editedBoard[key]) {
-      setEditedBoard((current) => { const next = { ...current }; delete next[key]; return next; });
-      setEditedRack((current) => `${current}${editedBoard[key].letter}`.slice(0, 7));
-      setCaptured(null);
-      return;
-    }
-    if (selectedRackIndex !== null) {
-      dropRackTile(row, col);
-      return;
-    }
-    setEditedBoard((current) => ({ ...current, [key]: { letter: selectedLetter, points: tilePoints[selectedLetter] ?? 0, ...(selectedLetter === "?" ? { wildcard: true } : {}) } }));
-    setCaptured(null);
-  }
 
   async function captureCorrection() {
     const occupied_tiles = Object.fromEntries(Object.entries(editedBoard).map(([key, tile]) => {
@@ -124,8 +84,7 @@ export default function AnalyzerFixtures() {
       if (!response.ok) throw new Error("Fixture save failed");
       const result = await response.json() as FixtureResponse;
       setFixture(result.fixture);
-      setEditedBoard(toBoard(result.fixture.occupied_tiles));
-      setEditedRack((result.fixture.rack ?? []).join(""));
+      loadEditor(toBoard(result.fixture.occupied_tiles), (result.fixture.rack ?? []).join(""));
       setCaptured(JSON.stringify(result.fixture, null, 2));
       setSaveState("saved");
     } catch {
@@ -140,8 +99,7 @@ export default function AnalyzerFixtures() {
       .then((response) => response.json() as Promise<FixtureResponse>)
       .then(({ fixture: nextFixture }) => {
         setFixture(nextFixture);
-        setEditedBoard(toBoard(nextFixture.occupied_tiles));
-        setEditedRack((nextFixture.rack ?? []).join(""));
+        loadEditor(toBoard(nextFixture.occupied_tiles), (nextFixture.rack ?? []).join(""));
         setCaptured(null);
       })
       .catch(() => setSaveState("error"));
@@ -156,7 +114,7 @@ export default function AnalyzerFixtures() {
       </div>
       <div className="grid min-h-[calc(100vh-12rem)] gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-start xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-h-[min(62vh,560px)] items-center justify-center md:min-h-[min(72vh,560px)]">
-          <div className="w-[min(62vh,560px)] max-w-full md:w-[min(72vh,680px)]"><ScrabbleBoard board={board} onCellClick={clickCell} onCellDrop={dropRackTile} onBoardTileDragStart={setDraggedBoardKey} /></div>
+          <div className="w-[min(62vh,560px)] max-w-full md:w-[min(72vh,680px)]"><ScrabbleBoard board={board} onCellClick={(row, col) => { clickCell(row, col); setCaptured(null); }} onCellDrop={(row, col) => { dropTile(row, col); setCaptured(null); }} onBoardTileDragStart={setDraggedBoardKey} /></div>
         </div>
         <section className="min-w-0 space-y-4 overflow-x-hidden rounded-2xl border border-border bg-card p-4 shadow-sm md:sticky md:top-24 md:max-h-[calc(100vh-7rem)] md:overflow-y-auto">
           <label className="block text-sm font-semibold">Fixture<select value={selected} onChange={(event) => { const next = event.target.value; setSelected(next); setSearchParams({ fixture: next }); }} className="mt-2 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" disabled={!names.length}>
