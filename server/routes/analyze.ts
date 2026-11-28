@@ -7,18 +7,19 @@ import { analyzeBoard } from "../lib/analyze";
 import { DictionaryUnavailableError, loadDictionary } from "../lib/dictionary";
 import { RACK_SIZE } from "../lib/score";
 
-const letter = z.string().regex(/^[A-Za-z]$/);
+const boardLetter = z.string().regex(/^[A-Za-z]$/);
+const rackLetter = z.string().regex(/^[A-Za-z?]$/);
 
 const analyzeRequest = z.object({
   board: z.array(
     z.object({
       row: z.number().int(),
       col: z.number().int(),
-      letter,
+      letter: boardLetter,
       blank: z.boolean().optional(),
     }),
   ),
-  rack: z.array(letter).min(1).max(RACK_SIZE),
+  rack: z.array(rackLetter).min(1).max(RACK_SIZE),
   dictionary: z.enum(DICTIONARY_NAMES).default("CSW2024"),
   dictionaries: z.array(z.enum(DICTIONARY_NAMES)).min(1).max(2).optional(),
   limitPerWordLength: z.number().int().min(1).max(1000).default(5),
@@ -33,8 +34,8 @@ const imageAnalyzeRequest = z.object({
 });
 
 const ocrResponse = z.object({
-  board: z.array(z.object({ row: z.number().int().min(0).max(14), col: z.number().int().min(0).max(14), letter: letter.transform((value) => value.toUpperCase()), blank: z.boolean().optional() })),
-  rack: z.array(letter.transform((value) => value.toUpperCase())).max(RACK_SIZE),
+  board: z.array(z.object({ row: z.number().int().min(0).max(14), col: z.number().int().min(0).max(14), letter: boardLetter.transform((value) => value.toUpperCase()), blank: z.boolean().optional() })),
+  rack: z.array(rackLetter.transform((value) => value.toUpperCase())).max(RACK_SIZE),
 });
 
 class ImageAnalyzeFailure extends Error {

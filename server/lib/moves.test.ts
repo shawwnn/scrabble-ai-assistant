@@ -63,6 +63,14 @@ describe("ordinary move detection", () => {
     expect(move.firstTile).toMatchObject({ letter: "C" });
   });
 
+  it("uses blank rack tiles as zero-point represented letters", () => {
+    const { suggestions } = analyzeBoard([], ["?", "A"], createDictionary(["QA"]));
+    const blankMove = suggestions.find((move) => move.word === "QA" && move.tiles.some((tile) => tile.blank));
+    expect(blankMove).toBeDefined();
+    expect(blankMove?.tiles.find((tile) => tile.blank)?.letter).toBe("Q");
+    expect(blankMove?.leftoverRack).toEqual([]);
+  });
+
   it("returns no recommendation when no legal play exists", () => {
     const { issues, recommendation, suggestions } = analyzeBoard([], ["Q"], createDictionary(["CAT"]));
     expect(issues).toEqual([]);

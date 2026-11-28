@@ -12,11 +12,15 @@ const STEPS: Record<Direction, [number, number]> = {
 
 export function generateMoves(grid: Grid, dictionary: Dictionary, rack: string[]): Move[] {
   const rackCounts = Array<number>(LETTERS.length).fill(0);
-  for (const letter of rack) rackCounts[LETTERS.indexOf(letter)] += 1;
+  let blankCount = 0;
+  for (const letter of rack) {
+    if (letter === "?") blankCount += 1;
+    else rackCounts[LETTERS.indexOf(letter)] += 1;
+  }
   const boardHasTiles = grid.some((cells) => cells.some(Boolean));
   const moves: Move[] = [];
   for (const direction of ["horizontal", "vertical"] as const) {
-    searchDirection(grid, dictionary, rackCounts, rack, direction, boardHasTiles, moves);
+    searchDirection(grid, dictionary, rackCounts, blankCount, rack, direction, boardHasTiles, moves);
   }
   return moves;
 }
@@ -25,6 +29,7 @@ function searchDirection(
   grid: Grid,
   dictionary: Dictionary,
   rackCounts: number[],
+  blankCount: number,
   rack: string[],
   direction: Direction,
   boardHasTiles: boolean,
@@ -52,7 +57,7 @@ function searchDirection(
     }
     const leftoverRack = rack.slice();
     for (const tile of placed) {
-      const index = leftoverRack.indexOf(tile.letter);
+      const index = leftoverRack.indexOf(tile.blank ? "?" : tile.letter);
       if (index >= 0) leftoverRack.splice(index, 1);
     }
     moves.push({
@@ -84,17 +89,25 @@ function searchDirection(
     if (!inBounds(row, col)) return;
     const mask = crossMasks[row][col];
     for (let i = 0; i < LETTERS.length; i += 1) {
-      if (rackCounts[i] === 0 || (mask & (1 << i)) === 0) continue;
+      if ((rackCounts[i] === 0 && blankCount === 0) || (mask & (1 << i)) === 0) continue;
       const letter = LETTERS[i];
       const child = node.children.get(letter);
       if (!child) continue;
-      rackCounts[i] -= 1;
-      grid[row][col] = { letter, blank: false };
-      placed.push({ row, col, letter });
-      extend(row + dr, col + dc, child, word + letter);
-      placed.pop();
-      grid[row][col] = null;
-      rackCounts[i] += 1;
+      const uses = [
+        ...(rackCounts[i] > 0 ? [false] : []),
+        ...(blankCount > 0 ? [true] : []),
+      ];
+      for (const useBlank of uses) {
+        if (useBlank) blankCount -= 1;
+        else rackCounts[i] -= 1;
+        grid[row][col] = { letter, blank: useBlank };
+        placed.push({ row, col, letter, ...(useBlank ? { blank: true } : {}) });
+        extend(row + dr, col + dc, child, word + letter);
+        placed.pop();
+        grid[row][col] = null;
+        if (useBlank) blankCount += 1;
+        else rackCounts[i] += 1;
+      }
     }
   };
 

@@ -445,3 +445,23 @@ Estimated code: split into separate phases when defined.
 - Long-term equity or opponent modeling.
 
 These remain informational or out of scope until a measurable rule and test data exist.
+
+## Automated completion status
+
+Implemented checkpoints:
+
+- Shared zero-based coordinate boundary.
+- Move metadata for table presentation.
+- Score-first word-length grouping and per-group limits.
+- Side-by-side dictionary response support.
+- Reusable board/rack editor.
+- Manual Board input and analysis action.
+- Grouped results table and responsive results panel.
+- Reviewed-fixture filtering and completeness validation.
+- Blank rack tiles with represented letters and zero-point scoring.
+
+Remaining work that requires manual/browser verification:
+
+- Confirm the Manual Board interaction visually.
+- Confirm mobile panel gestures and desktop layout visually.
+- Review fixture recommendations with human judgment.
