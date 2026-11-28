@@ -1,0 +1,38 @@
+# Full Gameplay Reference
+
+This directory stores move-by-move gameplay records extracted from the reference UI sessions used to guide the end product's UI, turn flow, and review experience.
+
+Keep this collection separate from `server/fixtures`: fixtures are executable test data, while these files preserve the played sequence and UI state for a full game from start to finish. Reference photos remain in the conversation unless explicitly requested to be copied into the repository.
+
+## Suggested layout
+
+```text
+gameplay-reference/
+├── full-game-001/
+│   └── game-record.md
+└── README.md
+```
+
+## Conventions
+
+- Use one folder per captured game, named `full-game-###`.
+- Number moves in chronological turn order, starting at `1`.
+- Record the actual played move as the primary entry; do not treat recommendation rows as played moves.
+- Record the visible UI state alongside each move: screen title, player/opponent scores, bag count, rack, board placement, move score, rank, and displayed alternatives.
+- Put good-play branches or either/or routes under the relevant move as analysis branches, clearly marked as not played.
+- Keep uncertainty and questions in a short note under the move instead of guessing.
+
+## UI-first move-record format
+
+Use a compact record for each screenshot:
+
+```text
+GAME REVIEW · Turn 1 · You · JOINS · 40 pts
+Score: You 40 — Opponent 0
+Bag: 86
+Board: JOINS placed vertically through the center
+Visible rack: N I D J O S P
+Displayed suggestions: Joins 40 (rank 1), Joins 40 (rank 2), Djins 30 (rank 3)
+```
+
+Classical expert notation can be added as a secondary layer, but the played move sequence is the primary reference.
