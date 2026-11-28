@@ -5,28 +5,29 @@ import { tilePoints } from "@shared/tiles";
 export function useBoardEditor() {
   const [board, setBoard] = useState<Record<string, BoardTile>>({});
   const [rack, setRack] = useState("");
-  const [selectedLetter, setSelectedLetter] = useState("S");
+  const [selectedLetter, setSelectedLetter] = useState("");
   const [selectedRackIndex, setSelectedRackIndex] = useState<number | null>(null);
   const [draggedRackIndex, setDraggedRackIndex] = useState<number | null>(null);
   const [draggedBoardKey, setDraggedBoardKey] = useState<string | null>(null);
   const [wildcardKey, setWildcardKey] = useState<string | null>(null);
   const [keyboardHotkeysEnabled, setKeyboardHotkeysEnabled] = useState(true);
+  const [keyboardBoardArmed, setKeyboardBoardArmed] = useState(false);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
-      if (!keyboardHotkeysEnabled || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      if (!keyboardHotkeysEnabled || !keyboardBoardArmed || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
       const target = event.target as HTMLElement | null;
       if (target?.matches("input, textarea, select, [contenteditable=\"true\"]")) return;
       if (target?.tagName === "BUTTON" && target.dataset.boardCell !== "true") return;
       const key = event.key.toUpperCase();
       if (!/^[A-Z?]$/.test(key)) return;
-      setSelectedLetter(key);
+      setSelectedLetter((current) => current === key ? "" : key);
       setSelectedRackIndex(null);
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [keyboardHotkeysEnabled]);
+  }, [keyboardBoardArmed, keyboardHotkeysEnabled]);
 
   function load(nextBoard: Record<string, BoardTile>, nextRack: string): void {
     setBoard(nextBoard);
@@ -35,6 +36,8 @@ export function useBoardEditor() {
     setDraggedRackIndex(null);
     setDraggedBoardKey(null);
     setWildcardKey(null);
+    setSelectedLetter("");
+    setKeyboardBoardArmed(false);
   }
 
   function placeRackTile(row: number, col: number): void {
@@ -62,6 +65,7 @@ export function useBoardEditor() {
   }
 
   function clickCell(row: number, col: number): void {
+    setKeyboardBoardArmed(true);
     const key = `${row},${col}`;
     if (board[key]) {
       if (board[key].wildcard && board[key].letter === "?") {
@@ -76,6 +80,7 @@ export function useBoardEditor() {
       placeRackTile(row, col);
       return;
     }
+    if (!selectedLetter) return;
     setBoard((current) => ({ ...current, [key]: { letter: selectedLetter, points: tilePoints[selectedLetter] ?? 0, ...(selectedLetter === "?" ? { wildcard: true } : {}) } }));
     if (selectedLetter === "?") setWildcardKey(key);
   }
@@ -90,5 +95,10 @@ export function useBoardEditor() {
     setWildcardKey(null);
   }
 
-  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, setKeyboardHotkeysEnabled, load, clickCell, dropTile };
+  function toggleKeyboardHotkeys(): void {
+    setKeyboardHotkeysEnabled((current) => !current);
+    setKeyboardBoardArmed(false);
+  }
+
+  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, keyboardBoardArmed, toggleKeyboardHotkeys, load, clickCell, dropTile };
 }
