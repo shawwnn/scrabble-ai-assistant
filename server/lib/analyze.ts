@@ -6,15 +6,21 @@ import { BINGO_BONUS, RACK_SIZE } from "./score";
 
 const SUGGESTION_COUNT = 5;
 
+export interface AnalysisOptions {
+  limitPerWordLength?: number;
+}
+
 export interface AnalysisResult {
   issues: string[];
   recommendation: MoveRecommendation | null;
   suggestions: Move[];
+  suggestionCountsByLength: Record<string, number>;
 }
 
-export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary: Dictionary): AnalysisResult {
+export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary: Dictionary, options: AnalysisOptions = {}): AnalysisResult {
+  const limitPerWordLength = options.limitPerWordLength ?? SUGGESTION_COUNT;
   const { grid, issues } = buildGrid(tiles);
-  if (issues.length > 0) return { issues, recommendation: null, suggestions: [] };
+  if (issues.length > 0) return { issues, recommendation: null, suggestions: [], suggestionCountsByLength: {} };
 
   const invalidWords = findInvalidBoardWords(grid, dictionary);
   if (invalidWords.length > 0) {
@@ -22,25 +28,38 @@ export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary
       issues: invalidWords.map((word) => `"${word}" on the board is not in the word list.`),
       recommendation: null,
       suggestions: [],
+      suggestionCountsByLength: {},
     };
   }
 
-  const suggestions = rankMoves(generateMoves(grid, dictionary, rack.map((letter) => letter.toUpperCase())), SUGGESTION_COUNT);
-  const [best] = suggestions;
-  if (!best) return { issues: [], recommendation: null, suggestions: [] };
-  return { issues: [], recommendation: { ...best, explanation: explain(best, rack.length) }, suggestions };
+  const moves = generateMoves(grid, dictionary, rack.map((letter) => letter.toUpperCase()));
+  const suggestions = rankMovesByLength(moves, limitPerWordLength);
+  const best = selectBestMove(moves);
+  const suggestionCountsByLength = countByWordLength(moves);
+  if (!best) return { issues: [], recommendation: null, suggestions, suggestionCountsByLength };
+  return { issues: [], recommendation: { ...best, explanation: explain(best, rack.length) }, suggestions, suggestionCountsByLength };
 }
 
 export function selectBestMove(moves: Move[]): Move | null {
-  return rankMoves(moves, 1)[0] ?? null;
+  return [...moves].sort(compareMoves)[0] ?? null;
 }
 
-function rankMoves(moves: Move[], limit: number): Move[] {
-  return [...moves].sort(compareMoves).slice(0, limit);
+function rankMovesByLength(moves: Move[], limit: number): Move[] {
+  const groups = new Map<number, Move[]>();
+  for (const move of moves) groups.set(move.wordLength, [...(groups.get(move.wordLength) ?? []), move]);
+  return [...groups.entries()]
+    .sort(([lengthA], [lengthB]) => lengthB - lengthA)
+    .flatMap(([, group]) => group.sort(compareMoves).slice(0, limit));
+}
+
+function countByWordLength(moves: Move[]): Record<string, number> {
+  return moves.reduce<Record<string, number>>((counts, move) => {
+    counts[move.wordLength] = (counts[move.wordLength] ?? 0) + 1;
+    return counts;
+  }, {});
 }
 
 function compareMoves(a: Move, b: Move): number {
-  if (a.bingo !== b.bingo) return a.bingo ? -1 : 1;
   if (a.score !== b.score) return b.score - a.score;
   if (a.row !== b.row) return a.row - b.row;
   if (a.col !== b.col) return a.col - b.col;

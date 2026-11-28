@@ -27,6 +27,7 @@ export interface AnalyzeRequest {
   board: BoardTileInput[];
   rack: string[];
   dictionary?: DictionaryName;
+  limitPerWordLength?: number;
 }
 
 /** Rows and columns are 0-based; (7, 7) is the center square. */
@@ -67,6 +68,7 @@ export interface AnalyzeResponse {
   dictionary: DictionaryName;
   recommendation: MoveRecommendation | null;
   suggestions: Move[];
+  suggestionCountsByLength: Record<string, number>;
 }
 
 export interface AnalyzeErrorResponse {

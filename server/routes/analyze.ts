@@ -20,6 +20,7 @@ const analyzeRequest = z.object({
   ),
   rack: z.array(letter).min(1).max(RACK_SIZE),
   dictionary: z.enum(DICTIONARY_NAMES).default("CSW2024"),
+  limitPerWordLength: z.number().int().min(1).max(1000).default(5),
 });
 
 const imageAnalyzeRequest = z.object({
@@ -115,7 +116,7 @@ export const handleAnalyze: RequestHandler = (req, res) => {
   }
 
   // Zod infers keys as optional when strictNullChecks is off, so the parsed shape is asserted.
-  const { board, rack, dictionary: dictionaryName } = parsed.data as AnalyzeRequest;
+  const { board, rack, dictionary: dictionaryName, limitPerWordLength } = parsed.data as AnalyzeRequest;
   let dictionary;
   try {
     dictionary = loadDictionary(dictionaryName);
@@ -128,14 +129,14 @@ export const handleAnalyze: RequestHandler = (req, res) => {
     throw error;
   }
 
-  const result = analyzeBoard(board, rack, dictionary);
+  const result = analyzeBoard(board, rack, dictionary, { limitPerWordLength });
   if (result.issues.length > 0) {
     const body: AnalyzeErrorResponse = { error: "Board cannot be analyzed", issues: result.issues };
     res.status(400).json(body);
     return;
   }
 
-  const body: AnalyzeResponse = { dictionary: dictionaryName, recommendation: result.recommendation, suggestions: result.suggestions };
+  const body: AnalyzeResponse = { dictionary: dictionaryName, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength };
   res.json(body);
 };
 
@@ -154,7 +155,7 @@ export const handleImageAnalyze: RequestHandler = async (req, res) => {
       res.status(422).json({ error: "Recognized board cannot be analyzed", issues: result.issues });
       return;
     }
-    const body: AnalyzeResponse = { dictionary: dictionaryName, recommendation: result.recommendation, suggestions: result.suggestions };
+    const body: AnalyzeResponse = { dictionary: dictionaryName, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength };
     res.json(body);
   } catch (error) {
     const failure = error instanceof ImageAnalyzeFailure
