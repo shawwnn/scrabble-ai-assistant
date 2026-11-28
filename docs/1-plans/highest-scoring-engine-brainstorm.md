@@ -130,6 +130,15 @@ When the action is clicked, the UI should convert the manually assembled board a
 
 The same manual editor may later support loading a fixture, but the first manual mode should work independently from fixture persistence.
 
+### Board editing interaction contract
+
+- Human-facing coordinates use professional Scrabble notation: columns `A–O`, rows `1–15`, with the center at `H8`.
+- Machine-facing analyzer input remains zero-based `{ row, col }`; conversion happens at the UI/fixture boundary.
+- A blank tile opens the shared A–Z blank-letter picker. Its represented letter is displayed while its score remains zero.
+- Keyboard tile selection is shared by Fixture Lab and Manual Board. After a user clicks the board, `A–Z` or `?` selects the active tile; pressing the same key again clears it.
+- Keyboard shortcuts are disarmed on page load and can be turned off. Rack text inputs and other controls are not intercepted.
+- Fixture Lab saves the edited board and rack, sets `reviewed: true`, refreshes the fixture list automatically, and preserves the selected fixture when possible.
+
 The MVP does not need a new dashboard, game-history workflow, opponent simulation, or a separate scoring screen. The UI should consume the engine response and must not calculate scores or rankings independently.
 
 ## Reference model
@@ -460,6 +469,10 @@ Implemented checkpoints:
 - Grouped results table and responsive results panel.
 - Reviewed-fixture filtering and completeness validation.
 - Blank rack tiles with represented letters and zero-point scoring.
+- Professional A–O/1–15 board labels with zero-based coordinate conversion tests.
+- Shared A–Z blank-tile picker.
+- Board-armed keyboard tile selection with active-key feedback.
+- Automatic Fixture Lab list refresh after saving a reviewed correction.
 
 Remaining work that requires manual/browser verification:
 
