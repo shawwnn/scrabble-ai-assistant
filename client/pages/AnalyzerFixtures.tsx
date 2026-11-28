@@ -72,7 +72,20 @@ export default function AnalyzerFixtures() {
   const suggestion = fixture?.user_suggested_best_word;
   const suggestedMove = fixture?.user_suggested_best_move;
 
+  async function refreshFixtureList(preferredSelection = selected): Promise<void> {
+    const status = reviewFilter === "not-reviewed" ? "all" : reviewFilter;
+    const response = await fetch(`/api/fixtures?status=${status}`);
+    if (!response.ok) throw new Error("Fixture list refresh failed");
+    const { fixtures } = await response.json() as FixtureListResponse;
+    setNames(fixtures);
+    const nextSelection = preferredSelection && fixtures.includes(preferredSelection) ? preferredSelection : fixtures[0] ?? "";
+    setSelected(nextSelection);
+    if (nextSelection) setSearchParams({ fixture: nextSelection }, { replace: true });
+    if (reviewFilter === "not-reviewed") setReviewFilter("all");
+  }
+
   async function captureCorrection() {
+    setError(null);
     const occupied_tiles = Object.fromEntries(Object.entries(editedBoard).map(([key, tile]) => {
       const [row, col] = key.split(",").map(Number);
       return [formatCoordinate(row, col), tile.letter];
@@ -90,23 +103,15 @@ export default function AnalyzerFixtures() {
       setFixture(result.fixture);
       loadEditor(toBoard(result.fixture.occupied_tiles), (result.fixture.rack ?? []).join(""));
       setCaptured(JSON.stringify(result.fixture, null, 2));
+      try {
+        await refreshFixtureList(selected);
+      } catch {
+        setError("Saved, but the fixture list could not refresh automatically.");
+      }
       setSaveState("saved");
     } catch {
       setSaveState("error");
     }
-  }
-
-  function reloadFixture() {
-    if (!selected) return;
-    setSaveState("idle");
-    fetch(`/api/fixtures/${selected}`)
-      .then((response) => response.json() as Promise<FixtureResponse>)
-      .then(({ fixture: nextFixture }) => {
-        setFixture(nextFixture);
-        loadEditor(toBoard(nextFixture.occupied_tiles), (nextFixture.rack ?? []).join(""));
-        setCaptured(null);
-      })
-      .catch(() => setSaveState("error"));
   }
 
   return (
@@ -131,9 +136,9 @@ export default function AnalyzerFixtures() {
             <div className="rounded-xl bg-muted p-4"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Recorded suggestion</p><p className="mt-2 text-lg font-bold">{suggestion?.word || suggestedMove?.type || "Not recorded"}</p>{suggestion?.score !== undefined && <p className="text-sm text-muted-foreground">{suggestion.score} points</p>}{suggestedMove?.tiles && <p className="text-sm text-muted-foreground">Tiles: {suggestedMove.tiles.join(" ")}</p>}{suggestion?.reason && <p className="mt-2 text-xs leading-5 text-muted-foreground">{suggestion.reason}</p>}</div>
             <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rack tiles</p><div className="mt-2 flex flex-wrap gap-2">{[...editedRack].map((letter, index) => <button type="button" key={`${letter}-${index}`} draggable onClick={() => setSelectedRackIndex(index)} onDragStart={() => setDraggedRackIndex(index)} onDragEnd={() => setDraggedRackIndex(null)} className={`relative grid h-11 w-9 place-items-center rounded-lg border text-lg font-extrabold text-slate-800 shadow-sm ${selectedRackIndex === index ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}>{letter}<small className="absolute bottom-1 right-1 text-[9px]">{letter === "?" ? 0 : tilePoints[letter] ?? 0}</small></button>)}</div></div>
             <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Letter palette</p><div className="mt-2 flex flex-wrap gap-1">{[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => <button type="button" key={letter} onClick={() => { setSelectedLetter(letter); setSelectedRackIndex(null); }} className={`grid h-8 w-8 place-items-center rounded-md border text-xs font-bold ${selectedLetter === letter && selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{letter}</button>)}</div></div>
-            <button type="button" onClick={captureCorrection} disabled={saveState === "saving" || !selected} className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60">{saveState === "saving" ? "Saving…" : "Save correction"}</button>
-            {saveState === "saved" && <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-700"><span>Saved.</span><button type="button" onClick={reloadFixture} className="rounded-md border border-emerald-200 px-2 py-1 text-xs hover:bg-emerald-100">Reload</button></div>}
-            {saveState === "error" && <p className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">Could not save this fixture.</p>}
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-3"><p className="text-xs font-semibold uppercase tracking-wider text-primary">Review this fixture</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Save the board and rack, mark this fixture reviewed, and refresh the fixture list automatically.</p><button type="button" onClick={captureCorrection} disabled={saveState === "saving" || !selected} aria-busy={saveState === "saving"} className="mt-3 w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60">{saveState === "saving" ? "Saving and refreshing…" : "Save & mark reviewed"}</button></div>
+            {saveState === "saved" && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">Saved and fixture list refreshed.</p>}
+            {saveState === "error" && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">Could not save this fixture. You can try again.</p>}
           </>}
         </section>
       </div>
