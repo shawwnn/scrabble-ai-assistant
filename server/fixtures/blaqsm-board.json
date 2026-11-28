@@ -1,0 +1,71 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": null,
+  "words": [],
+  "occupied_tiles": {
+    "B2": "O",
+    "B3": "U",
+    "F3": "P",
+    "G3": "E",
+    "H3": "A",
+    "I3": "G",
+    "A4": "Z",
+    "B4": "Z",
+    "C4": "G",
+    "H4": "V",
+    "I4": "I",
+    "J4": "N",
+    "K4": "O",
+    "L4": "S",
+    "A5": "K",
+    "B5": "O",
+    "D5": "U",
+    "E5": "N",
+    "F5": "R",
+    "G5": "E",
+    "H5": "I",
+    "I5": "N",
+    "J5": "E",
+    "K5": "D",
+    "A6": "Y",
+    "A7": "L",
+    "A8": "I",
+    "A9": "X",
+    "D10": "R",
+    "E10": "E",
+    "F10": "H",
+    "G10": "A",
+    "H10": "S",
+    "I10": "H",
+    "I11": "E",
+    "J11": "N",
+    "K11": "V",
+    "L11": "Y",
+    "C12": "T",
+    "D12": "A",
+    "E12": "L",
+    "F12": "A",
+    "G12": "U",
+    "H12": "N",
+    "I12": "T"
+  },
+  "rack": ["B", "L", "A", "Q", "S", "M", "?"],
+  "user_suggested_best_word": {
+    "word": "QUA",
+    "direction": "across",
+    "score": 28,
+    "tiles": [
+      { "coord": "A3", "letter": "Q", "placed": true },
+      { "coord": "B3", "letter": "U", "placed": false, "overlaps": "OUZO" },
+      { "coord": "C3", "letter": "A", "placed": true }
+    ],
+    "hook": {
+      "word": "OUZO",
+      "letter": "U",
+      "coord": "B3"
+    }
+  }
+}
