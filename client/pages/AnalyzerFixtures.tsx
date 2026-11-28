@@ -8,8 +8,10 @@ import { useSearchParams } from "react-router-dom";
 
 type Fixture = {
   rack?: string[];
+  reviewed?: boolean;
   occupied_tiles?: Record<string, string>;
   user_suggested_best_word?: { word?: string; score?: number; reason?: string };
+  user_suggested_best_move?: { type?: string; tiles?: string[] };
 };
 
 type FixtureListResponse = { fixtures: string[] };
@@ -30,6 +32,7 @@ function coordinateToKey(coordinate: string): string {
 export default function AnalyzerFixtures() {
   const [names, setNames] = useState<string[]>([]);
   const [selected, setSelected] = useState("");
+  const [reviewFilter, setReviewFilter] = useState("all");
   const [searchParams, setSearchParams] = useSearchParams();
   const [fixture, setFixture] = useState<Fixture | null>(null);
   const editor = useBoardEditor();
@@ -39,7 +42,7 @@ export default function AnalyzerFixtures() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/fixtures")
+    fetch(`/api/fixtures?status=${reviewFilter}`)
       .then((response) => response.json() as Promise<FixtureListResponse>)
       .then(({ fixtures }) => {
         setNames(fixtures);
@@ -49,7 +52,7 @@ export default function AnalyzerFixtures() {
         if (initial && initial !== requested) setSearchParams({ fixture: initial }, { replace: true });
       })
       .catch(() => setError("Unable to load fixtures."));
-  }, [searchParams, setSearchParams]);
+  }, [reviewFilter, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!selected) return;
@@ -67,6 +70,7 @@ export default function AnalyzerFixtures() {
 
   const board = editedBoard;
   const suggestion = fixture?.user_suggested_best_word;
+  const suggestedMove = fixture?.user_suggested_best_move;
 
   async function captureCorrection() {
     const occupied_tiles = Object.fromEntries(Object.entries(editedBoard).map(([key, tile]) => {
@@ -79,7 +83,7 @@ export default function AnalyzerFixtures() {
       const response = await fetch(`/api/fixtures/${selected}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ occupied_tiles, rack }),
+        body: JSON.stringify({ occupied_tiles, rack, reviewed: true }),
       });
       if (!response.ok) throw new Error("Fixture save failed");
       const result = await response.json() as FixtureResponse;
@@ -117,13 +121,14 @@ export default function AnalyzerFixtures() {
           <div className="w-[min(62vh,560px)] max-w-full md:w-[min(72vh,680px)]"><ScrabbleBoard board={board} onCellClick={(row, col) => { clickCell(row, col); setCaptured(null); }} onCellDrop={(row, col) => { dropTile(row, col); setCaptured(null); }} onBoardTileDragStart={setDraggedBoardKey} /></div>
         </div>
         <section className="min-w-0 space-y-4 overflow-x-hidden rounded-2xl border border-border bg-card p-4 shadow-sm md:sticky md:top-24 md:max-h-[calc(100vh-7rem)] md:overflow-y-auto">
+          <label className="block text-sm font-semibold">Review status<select value={reviewFilter} onChange={(event) => setReviewFilter(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"><option value="all">All fixtures</option><option value="reviewed">Reviewed</option><option value="not-reviewed">Not reviewed</option></select></label>
           <label className="block text-sm font-semibold">Fixture<select value={selected} onChange={(event) => { const next = event.target.value; setSelected(next); setSearchParams({ fixture: next }); }} className="mt-2 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" disabled={!names.length}>
             {!names.length && <option>Loading fixtures…</option>}
             {names.map((name) => <option key={name} value={name}>{name}</option>)}
           </select></label>
           {error && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
           {fixture && <>
-            <div className="rounded-xl bg-muted p-4"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Recorded suggestion</p><p className="mt-2 text-lg font-bold">{suggestion?.word || "Not recorded"}</p>{suggestion?.score !== undefined && <p className="text-sm text-muted-foreground">{suggestion.score} points</p>}{suggestion?.reason && <p className="mt-2 text-xs leading-5 text-muted-foreground">{suggestion.reason}</p>}</div>
+            <div className="rounded-xl bg-muted p-4"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Recorded suggestion</p><p className="mt-2 text-lg font-bold">{suggestion?.word || suggestedMove?.type || "Not recorded"}</p>{suggestion?.score !== undefined && <p className="text-sm text-muted-foreground">{suggestion.score} points</p>}{suggestedMove?.tiles && <p className="text-sm text-muted-foreground">Tiles: {suggestedMove.tiles.join(" ")}</p>}{suggestion?.reason && <p className="mt-2 text-xs leading-5 text-muted-foreground">{suggestion.reason}</p>}</div>
             <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rack tiles</p><div className="mt-2 flex flex-wrap gap-2">{[...editedRack].map((letter, index) => <button type="button" key={`${letter}-${index}`} draggable onClick={() => setSelectedRackIndex(index)} onDragStart={() => setDraggedRackIndex(index)} onDragEnd={() => setDraggedRackIndex(null)} className={`relative grid h-11 w-9 place-items-center rounded-lg border text-lg font-extrabold text-slate-800 shadow-sm ${selectedRackIndex === index ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}>{letter}<small className="absolute bottom-1 right-1 text-[9px]">{letter === "?" ? 0 : tilePoints[letter] ?? 0}</small></button>)}</div></div>
             <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Letter palette</p><div className="mt-2 flex flex-wrap gap-1">{[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => <button type="button" key={letter} onClick={() => { setSelectedLetter(letter); setSelectedRackIndex(null); }} className={`grid h-8 w-8 place-items-center rounded-md border text-xs font-bold ${selectedLetter === letter && selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{letter}</button>)}</div></div>
             <button type="button" onClick={captureCorrection} disabled={saveState === "saving" || !selected} className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60">{saveState === "saving" ? "Saving…" : "Save correction"}</button>
