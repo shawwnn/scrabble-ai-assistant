@@ -99,18 +99,42 @@
     "N12": "H",
     "O12": "Y"
   },
-  "rack": ["G", "K", "I", "A", "I", "?", "E"],
+  "rack": [
+    "G",
+    "K",
+    "I",
+    "A",
+    "I",
+    "?",
+    "E"
+  ],
   "user_suggested_best_word": {
     "word": "YIKE",
     "direction": "down",
     "score": 33,
     "tiles": [
-      { "coord": "O12", "letter": "Y", "placed": false },
-      { "coord": "O13", "letter": "I", "placed": true },
-      { "coord": "O14", "letter": "K", "placed": true },
-      { "coord": "O15", "letter": "E", "placed": true }
+      {
+        "coord": "O12",
+        "letter": "Y",
+        "placed": false
+      },
+      {
+        "coord": "O13",
+        "letter": "I",
+        "placed": true
+      },
+      {
+        "coord": "O14",
+        "letter": "K",
+        "placed": true
+      },
+      {
+        "coord": "O15",
+        "letter": "E",
+        "placed": true
+      }
     ],
     "reason": "Preserves the blank tile while using the triple-word square for a high-point play."
   },
-  "reviewed": false
+  "reviewed": true
 }
