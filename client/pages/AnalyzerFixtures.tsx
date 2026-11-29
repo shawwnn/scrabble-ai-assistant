@@ -122,9 +122,9 @@ export default function AnalyzerFixtures() {
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Fixture Lab</h1>
         <p className="mt-2 hidden max-w-2xl text-sm leading-6 text-muted-foreground min-[900px]:block">Inspect captured board states before we use them to refine recommendation rules.</p>
       </div>
-      <div className="grid min-h-[calc(100vh-12rem)] gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-start xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex min-h-[min(62vh,560px)] items-center justify-center md:min-h-[min(72vh,560px)]">
-          <div className="w-full max-w-[720px] space-y-2"><KeyboardTileStatus enabled={editor.keyboardHotkeysEnabled} armed={editor.keyboardBoardArmed} selectedLetter={selectedLetter} onToggle={editor.toggleKeyboardHotkeys} /><div className="relative left-1/2 w-[calc(100vw-6px)] -translate-x-1/2 lg:static lg:w-full lg:translate-x-0"><ScrabbleBoard board={board} onCellClick={(row, col) => { clickCell(row, col); setCaptured(null); }} onCellDrop={(row, col) => { dropTile(row, col); setCaptured(null); }} onBoardTileDragStart={setDraggedBoardKey} /></div></div>
+      <div className="grid min-w-0 min-h-[calc(100vh-12rem)] gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-start xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 min-h-[min(62vh,560px)] items-center justify-center md:min-h-[min(72vh,560px)]">
+          <div className="w-full min-w-0 max-w-[720px] space-y-2"><KeyboardTileStatus enabled={editor.keyboardHotkeysEnabled} armed={editor.keyboardBoardArmed} selectedLetter={selectedLetter} onToggle={editor.toggleKeyboardHotkeys} /><div className="w-full min-w-0"><ScrabbleBoard board={board} onCellClick={(row, col) => { clickCell(row, col); setCaptured(null); }} onCellDrop={(row, col) => { dropTile(row, col); setCaptured(null); }} onBoardTileDragStart={setDraggedBoardKey} /></div></div>
         </div>
         <section className="min-w-0 space-y-4 overflow-x-hidden rounded-2xl border border-border bg-card p-4 shadow-sm md:sticky md:top-24 md:max-h-[calc(100vh-7rem)] md:overflow-y-auto">
           <label className="block text-sm font-semibold">Review status<select value={reviewFilter} onChange={(event) => setReviewFilter(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"><option value="all">All fixtures</option><option value="reviewed">Reviewed</option><option value="not-reviewed">Not reviewed</option></select></label>
