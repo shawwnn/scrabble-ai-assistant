@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Rank 3 smile badge">
+  <circle cx="24" cy="24" r="21" fill="#FFB45C" stroke="#D9822B" stroke-width="2"/>
+  <circle cx="18" cy="21" r="2" fill="#713F12"/>
+  <circle cx="30" cy="21" r="2" fill="#713F12"/>
+  <path d="M16 27c2 5 14 5 16 0" fill="none" stroke="#713F12" stroke-width="2" stroke-linecap="round"/>
+  <text x="24" y="42" fill="#713F12" font-family="Arial, sans-serif" font-size="8" font-weight="800" text-anchor="middle">3</text>
+</svg>

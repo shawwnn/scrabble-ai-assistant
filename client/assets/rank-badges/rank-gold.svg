@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Rank 1 gold badge">
+  <circle cx="24" cy="24" r="21" fill="#F5C542" stroke="#D99A16" stroke-width="2"/>
+  <path d="M14 16h20l-3 8-7-4-7 4-3-8Z" fill="#FFF4B8" stroke="#A96F0B" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M18 16v-4l6 4 6-4v4" fill="none" stroke="#A96F0B" stroke-width="1.5" stroke-linejoin="round"/>
+  <text x="24" y="36" fill="#6B4300" font-family="Arial, sans-serif" font-size="15" font-weight="800" text-anchor="middle">1</text>
+</svg>
