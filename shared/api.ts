@@ -29,6 +29,7 @@ export interface AnalyzeRequest {
   dictionary?: DictionaryName;
   dictionaries?: DictionaryName[];
   limitPerWordLength?: number;
+  allowInvalidBoardWords?: boolean;
 }
 
 /** Rows and columns are 0-based; (7, 7) is the center square. */
@@ -56,6 +57,8 @@ export interface Move {
   rackTilesUsed: number;
   leftoverRack: string[];
   hooks: MoveHook[];
+  /** Existing board tiles used by the main word or a perpendicular cross-word. */
+  boardTilesUsed: MoveHook[];
   bingo: boolean;
   bingoBonus: number;
   score: number;
@@ -72,6 +75,7 @@ export interface DictionaryAnalysis {
   suggestions: Move[];
   suggestionCountsByLength: Record<string, number>;
   suggestionCountsByLengthAtLeast30?: Record<string, number>;
+  warnings?: string[];
 }
 
 export interface AnalyzeResponse extends DictionaryAnalysis {

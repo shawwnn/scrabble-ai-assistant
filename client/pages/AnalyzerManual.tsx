@@ -1,22 +1,74 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
 import MobileTilePicker from "@/components/MobileTilePicker";
 import RackInputTiles from "@/components/RackInputTiles";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
-import { requestAnalysis } from "@/lib/analyze-api";
+import { AnalysisRequestError, requestAnalysis } from "@/lib/analyze-api";
+import { fixtureToBoard, type AnalyzerFixture } from "@/lib/analyzer-fixture";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { tilePoints } from "@shared/tiles";
+
+type FixtureListResponse = { fixtures: string[]; reviewed?: Record<string, boolean> };
+type FixtureResponse = { name: string; fixture: AnalyzerFixture };
 
 export default function AnalyzerManual() {
   const navigate = useNavigate();
   const editor = useBoardEditor();
   const [error, setError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
+  const [fixtureNames, setFixtureNames] = useState<string[]>([]);
+  const [fixtureReviewStatus, setFixtureReviewStatus] = useState<Record<string, boolean>>({});
+  const [selectedFixture, setSelectedFixture] = useState("");
+  const [loadingFixture, setLoadingFixture] = useState(false);
+  const [loadedFixture, setLoadedFixture] = useState("");
+  const [dictionaryOverrideIssues, setDictionaryOverrideIssues] = useState<string[]>([]);
 
-  async function analyzeCurrentBoard() {
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/fixtures?status=all")
+      .then((response) => {
+        if (!response.ok) throw new Error("Fixture list request failed");
+        return response.json() as Promise<FixtureListResponse>;
+      })
+      .then(({ fixtures, reviewed }) => {
+        if (cancelled) return;
+        setFixtureNames(fixtures);
+        setFixtureReviewStatus(reviewed ?? {});
+      })
+      .catch(() => {
+        if (!cancelled) setError("Unable to load reviewed fixtures.");
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  async function loadFixture(): Promise<void> {
+    if (!selectedFixture) return;
+    setError("");
+    setDictionaryOverrideIssues([]);
+    setLoadingFixture(true);
+    try {
+      const response = await fetch(`/api/fixtures/${encodeURIComponent(selectedFixture)}`);
+      if (!response.ok) throw new Error("Fixture request failed");
+      const { fixture } = await response.json() as FixtureResponse;
+      if (fixture.reviewed !== true) {
+        setError("This fixture is not reviewed yet. Open Fixture Lab, verify its board coordinates and rack, then choose “Save & mark reviewed” before loading it here.");
+        setLoadedFixture("");
+        return;
+      }
+      editor.load(fixtureToBoard(fixture.occupied_tiles), (fixture.rack ?? []).join(""));
+      setLoadedFixture(selectedFixture);
+    } catch {
+      setError("Unable to load the selected fixture.");
+      setLoadedFixture("");
+    } finally {
+      setLoadingFixture(false);
+    }
+  }
+
+  async function analyzeCurrentBoard(allowInvalidBoardWords = false) {
     const rack = editor.rack.toUpperCase().replace(/[^A-Z?]/g, "").split("");
     if (Object.values(editor.board).some((tile) => tile.wildcard && tile.letter === "?")) {
       setError("Choose a letter for each blank tile before analyzing.");
@@ -28,13 +80,24 @@ export default function AnalyzerManual() {
     });
     if (!rack.length) { setError("Enter your rack before analyzing."); return; }
     setError("");
+    if (!allowInvalidBoardWords) setDictionaryOverrideIssues([]);
     setAnalyzing(true);
     try {
-      const result = await requestAnalysis({ board, rack, dictionaries: ["CSW2024", "NWL2023"], limitPerWordLength: 5 });
+      const result = await requestAnalysis({ board, rack, dictionaries: ["CSW2024", "NWL2023"], limitPerWordLength: 5, allowInvalidBoardWords });
+      setDictionaryOverrideIssues([]);
       setAnalysisResult(result);
       navigate("/analyzer/results");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Analysis failed.");
+      const isDictionaryMismatch = reason instanceof AnalysisRequestError
+        && reason.issues.length > 0
+        && reason.issues.every((issue) => issue.includes("on the board is not in the word list."));
+      if (isDictionaryMismatch && !allowInvalidBoardWords) {
+        setError("Some existing board words are not recognized by the selected dictionary.");
+        setDictionaryOverrideIssues(reason.issues);
+      } else {
+        setDictionaryOverrideIssues([]);
+        setError(reason instanceof Error ? reason.message : "Analysis failed.");
+      }
     } finally {
       setAnalyzing(false);
     }
@@ -43,15 +106,15 @@ export default function AnalyzerManual() {
   return <section className="min-w-0 space-y-6">
     <header><p className="text-xs font-semibold uppercase tracking-wider text-primary">Manual input</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight">Build a board</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Place the current board tiles, enter your rack, and analyze the position without OCR.</p></header>
     <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
-      <div className="flex min-w-0 justify-center"><div className="w-full min-w-0 max-w-[720px] space-y-2"><KeyboardTileStatus enabled={editor.keyboardHotkeysEnabled} armed={editor.keyboardBoardArmed} selectedLetter={editor.selectedLetter} onToggle={editor.toggleKeyboardHotkeys} /><MobileTilePicker selectedLetter={editor.selectedLetter} canUndo={editor.canUndo} onSelect={(letter) => { editor.setSelectedLetter((current) => current === letter ? "" : letter); editor.setSelectedRackIndex(null); }} onClear={() => editor.setSelectedLetter("")} onUndo={editor.undoLastPlacement} /><div className="w-full min-w-0"><ScrabbleBoard board={editor.board} onCellClick={editor.clickCell} onCellDrop={editor.dropTile} onBoardTileDragStart={editor.setDraggedBoardKey} /></div></div></div>
+      <div className="flex min-w-0 justify-center"><div className="w-full min-w-0 max-w-[720px] space-y-2"><KeyboardTileStatus enabled={editor.keyboardHotkeysEnabled} armed={editor.keyboardBoardArmed} selectedLetter={editor.selectedLetter} onToggle={editor.toggleKeyboardHotkeys} /><MobileTilePicker selectedLetter={editor.selectedLetter} canUndo={editor.canUndo} onSelect={(letter) => { editor.setSelectedLetter((current) => current === letter ? "" : letter); editor.setSelectedRackIndex(null); }} onClear={() => editor.setSelectedLetter("")} onUndo={editor.undoLastPlacement} /><section className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3" aria-label="Load fixture controls"><div className="flex min-w-0 items-center gap-2"><span className="text-xs font-semibold uppercase tracking-wider text-primary">Load fixture</span><span className="truncate text-xs font-semibold text-muted-foreground">{selectedFixture ? (fixtureReviewStatus[selectedFixture] ? "Reviewed fixture" : "Needs Fixture Lab review") : "Choose a fixture"}</span></div><div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"><select value={selectedFixture} onChange={(event) => { setSelectedFixture(event.target.value); setLoadedFixture(""); setError(""); }} className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm" disabled={!fixtureNames.length || loadingFixture}><option value="">Choose a fixture…</option>{fixtureNames.map((name) => <option key={name} value={name}>{name} {fixtureReviewStatus[name] ? "· reviewed" : "· needs review"}</option>)}</select><button type="button" onClick={loadFixture} disabled={!selectedFixture || loadingFixture} className="h-10 rounded-md border border-primary/30 bg-background px-3 text-xs font-semibold text-primary disabled:cursor-not-allowed disabled:opacity-50">{loadingFixture ? "Loading…" : "Load fixture"}</button></div>{loadedFixture && <p role="status" className="text-xs font-semibold text-emerald-700">Loaded reviewed fixture: {loadedFixture}</p>}{selectedFixture && !fixtureReviewStatus[selectedFixture] && <><p className="text-xs font-semibold text-amber-700">Review this fixture in Fixture Lab before loading.</p><Link to="/analyzer/fixtures" className="inline-block text-xs font-semibold text-primary underline underline-offset-2">Open Fixture Lab</Link></>}{error && <p role="alert" className="break-words rounded-lg bg-rose-50 p-3 text-xs font-semibold leading-5 text-rose-700">{error}</p>}</section><div className="w-full min-w-0"><ScrabbleBoard board={editor.board} onCellClick={editor.clickCell} onCellDrop={editor.dropTile} onBoardTileDragStart={editor.setDraggedBoardKey} /></div></div></div>
       <aside className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
         <label className="block text-sm font-semibold">Current rack<RackInputTiles value={editor.rack} onChange={editor.setRack} /></label>
         <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rack tiles</p><div className="mt-2 flex flex-wrap gap-2">{[...editor.rack].map((letter, index) => <button type="button" key={`${letter}-${index}`} draggable onClick={() => editor.setSelectedRackIndex(index)} onDragStart={() => editor.setDraggedRackIndex(index)} onDragEnd={() => editor.setDraggedRackIndex(null)} className={`relative grid h-11 w-9 place-items-center rounded-lg border text-lg font-extrabold text-slate-800 shadow-sm ${editor.selectedRackIndex === index ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}>{letter}<small className="absolute bottom-1 right-1 text-[9px]">{letter === "?" ? 0 : tilePoints[letter] ?? 0}</small></button>)}</div></div>
         <div className="hidden lg:block"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Letter palette</p><div className="mt-2 flex flex-wrap gap-1">{[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => <button type="button" key={letter} onClick={() => { editor.setSelectedLetter(letter); editor.setSelectedRackIndex(null); }} className={`grid h-8 w-8 place-items-center rounded-md border text-xs font-bold ${editor.selectedLetter === letter && editor.selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{letter}</button>)}</div></div>
-        <button type="button" onClick={analyzeCurrentBoard} disabled={analyzing} className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">{analyzing ? "Analyzing…" : "Analyze current board"}</button>
-        {error && <p role="alert" className="break-words rounded-lg bg-rose-50 p-3 text-sm font-semibold leading-5 text-rose-700">{error}</p>}
+        <button type="button" onClick={() => analyzeCurrentBoard()} disabled={analyzing} className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">{analyzing ? "Analyzing…" : "Analyze current board"}</button>
       </aside>
     </div>
+    {dictionaryOverrideIssues.length > 0 && <div className="mx-auto w-full max-w-[720px] rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><p className="font-bold">Continue with dictionary warning?</p><p className="mt-1 leading-6">The board contains words missing from the selected word list. Analysis may miss newer or dictionary-specific words.</p><ul className="mt-2 list-disc space-y-1 pl-5">{dictionaryOverrideIssues.map((issue) => <li key={issue}>{issue}</li>)}</ul><div className="mt-3 grid gap-2 sm:grid-cols-2"><button type="button" onClick={() => analyzeCurrentBoard(true)} disabled={analyzing} className="rounded-lg bg-amber-600 px-3 py-2 font-semibold text-white disabled:opacity-50">{analyzing ? "Analyzing…" : "Analyze anyway"}</button><button type="button" onClick={() => setDictionaryOverrideIssues([])} disabled={analyzing} className="rounded-lg border border-amber-300 bg-background px-3 py-2 font-semibold text-amber-900 disabled:opacity-50">Cancel</button></div></div>}
     <BlankTileDialog open={Boolean(editor.wildcardKey)} onOpenChange={(open) => { if (!open) editor.setWildcardKey(null); }} onSelect={editor.chooseWildcardLetter} />
   </section>;
 }

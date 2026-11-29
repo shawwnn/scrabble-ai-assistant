@@ -4,6 +4,13 @@ An AI-powered Scrabble move suggestion application that mirrors real-world gamep
 
 The application allows users to manually maintain the game state while the AI analyzes the board and suggests the strongest available moves.
 
+## Current analyzer documentation
+
+The board-aware analyzer behavior and its controlled dictionary-mismatch workflow are documented in:
+
+* [Board-Aware Analysis and Dictionary Override](board-aware-analysis-and-dictionary-overrides.md)
+* [Case Study: Board-Aware Scrabble Analysis for a Live Physical Board](case-studies/board-aware-scrabble-analysis.md)
+
 ---
 
 ## Overview

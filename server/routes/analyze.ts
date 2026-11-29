@@ -23,6 +23,7 @@ const analyzeRequest = z.object({
   dictionary: z.enum(DICTIONARY_NAMES).default("CSW2024"),
   dictionaries: z.array(z.enum(DICTIONARY_NAMES)).min(1).max(2).optional(),
   limitPerWordLength: z.number().int().min(1).max(1000).default(5),
+  allowInvalidBoardWords: z.boolean().default(false),
 });
 
 const imageAnalyzeRequest = z.object({
@@ -118,7 +119,7 @@ export const handleAnalyze: RequestHandler = (req, res) => {
   }
 
   // Zod infers keys as optional when strictNullChecks is off, so the parsed shape is asserted.
-  const { board, rack, dictionary: dictionaryName, dictionaries, limitPerWordLength } = parsed.data as AnalyzeRequest;
+  const { board, rack, dictionary: dictionaryName, dictionaries, limitPerWordLength, allowInvalidBoardWords } = parsed.data as AnalyzeRequest;
   const dictionaryNames = [...new Set(dictionaries ?? [dictionaryName])];
   const analyses: DictionaryAnalysis[] = [];
   for (const name of dictionaryNames) {
@@ -133,13 +134,13 @@ export const handleAnalyze: RequestHandler = (req, res) => {
       }
       throw error;
     }
-    const result = analyzeBoard(board, rack, dictionary, { limitPerWordLength });
+    const result = analyzeBoard(board, rack, dictionary, { limitPerWordLength, allowInvalidBoardWords });
     if (result.issues.length > 0) {
       const body: AnalyzeErrorResponse = { error: "Board cannot be analyzed", issues: result.issues };
       res.status(400).json(body);
       return;
     }
-    analyses.push({ dictionary: name, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength, suggestionCountsByLengthAtLeast30: result.suggestionCountsByLengthAtLeast30 });
+    analyses.push({ dictionary: name, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength, suggestionCountsByLengthAtLeast30: result.suggestionCountsByLengthAtLeast30, ...(result.warnings.length ? { warnings: result.warnings } : {}) });
   }
   const primary = analyses.find((analysis) => analysis.dictionary === dictionaryName) ?? analyses[0];
   if (!primary) {

@@ -1,4 +1,4 @@
-import { getPremium } from "./rules.js";
+import { getPremium } from "../../shared/premiums";
 
 type CurrentMoveTile = {
   key: string;
@@ -99,6 +99,7 @@ function scoreWord(formedWord: FormedWord): number {
           break;
 
         case "dw":
+        case "star":
           wordMultiplier *= 2;
           break;
 

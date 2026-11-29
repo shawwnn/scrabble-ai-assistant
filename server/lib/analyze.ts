@@ -8,10 +8,12 @@ const SUGGESTION_COUNT = 5;
 
 export interface AnalysisOptions {
   limitPerWordLength?: number;
+  allowInvalidBoardWords?: boolean;
 }
 
 export interface AnalysisResult {
   issues: string[];
+  warnings: string[];
   recommendation: MoveRecommendation | null;
   suggestions: Move[];
   suggestionCountsByLength: Record<string, number>;
@@ -21,12 +23,14 @@ export interface AnalysisResult {
 export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary: Dictionary, options: AnalysisOptions = {}): AnalysisResult {
   const limitPerWordLength = options.limitPerWordLength ?? SUGGESTION_COUNT;
   const { grid, issues } = buildGrid(tiles);
-  if (issues.length > 0) return { issues, recommendation: null, suggestions: [], suggestionCountsByLength: {}, suggestionCountsByLengthAtLeast30: {} };
+  if (issues.length > 0) return { issues, warnings: [], recommendation: null, suggestions: [], suggestionCountsByLength: {}, suggestionCountsByLengthAtLeast30: {} };
 
   const invalidWords = findInvalidBoardWords(grid, dictionary);
-  if (invalidWords.length > 0) {
+  const warnings = invalidWords.map((word) => `"${word}" on the board is not in the word list.`);
+  if (warnings.length > 0 && !options.allowInvalidBoardWords) {
     return {
-      issues: invalidWords.map((word) => `"${word}" on the board is not in the word list.`),
+      issues: warnings,
+      warnings: [],
       recommendation: null,
       suggestions: [],
       suggestionCountsByLength: {},
@@ -35,24 +39,31 @@ export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary
   }
 
   const moves = generateMoves(grid, dictionary, rack.map((letter) => letter.toUpperCase()));
-  const suggestions = rankMovesByLength(moves, limitPerWordLength);
+  const suggestions = rankMovesByLength(moves, limitPerWordLength, tiles.length > 0);
   const best = selectBestMove(moves);
   const suggestionCountsByLength = countByWordLength(moves);
   const suggestionCountsByLengthAtLeast30 = countByWordLength(moves.filter((move) => move.score >= 30));
-  if (!best) return { issues: [], recommendation: null, suggestions, suggestionCountsByLength, suggestionCountsByLengthAtLeast30 };
-  return { issues: [], recommendation: { ...best, explanation: explain(best, rack.length) }, suggestions, suggestionCountsByLength, suggestionCountsByLengthAtLeast30 };
+  if (!best) return { issues: [], warnings, recommendation: null, suggestions, suggestionCountsByLength, suggestionCountsByLengthAtLeast30 };
+  return { issues: [], warnings, recommendation: { ...best, explanation: explain(best, rack.length) }, suggestions, suggestionCountsByLength, suggestionCountsByLengthAtLeast30 };
 }
 
 export function selectBestMove(moves: Move[]): Move | null {
   return [...moves].sort(compareMoves)[0] ?? null;
 }
 
-function rankMovesByLength(moves: Move[], limit: number): Move[] {
+function rankMovesByLength(moves: Move[], limit: number, preserveBoardHookCoverage: boolean): Move[] {
   const groups = new Map<number, Move[]>();
   for (const move of moves) groups.set(move.wordLength, [...(groups.get(move.wordLength) ?? []), move]);
   return [...groups.entries()]
     .sort(([lengthA], [lengthB]) => lengthB - lengthA)
-    .flatMap(([, group]) => group.sort(compareMoves).slice(0, limit));
+    .flatMap(([, group]) => {
+      const ordered = group.sort(compareMoves);
+      if (!preserveBoardHookCoverage) return ordered.slice(0, limit);
+
+      // Keep the score-ranked top moves, but never hide a legal move that uses
+      // an existing board tile as a hook or cross-word anchor.
+      return [...ordered.slice(0, limit), ...ordered.slice(limit).filter((move) => move.boardTilesUsed.length > 0)];
+    });
 }
 
 function countByWordLength(moves: Move[]): Record<string, number> {

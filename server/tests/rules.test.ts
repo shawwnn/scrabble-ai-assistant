@@ -188,4 +188,15 @@ describe("validateMove", () => {
 
     expect(result.words).toContain("AT");
   });
+
+  test("scores the board-aware BIFID move over IRONE", () => {
+    const board: Board = Object.fromEntries([..."IRONE"].map((letter, index) => [`7,${3 + index}`, { letter, points: 1 }]));
+    const pending: Board = Object.fromEntries([..."BIFID"].map((letter, index) => [`6,${5 + index}`, { letter, points: { B: 3, I: 1, F: 4, D: 2 }[letter] ?? 0, pending: true }]));
+
+    const result = validateMove(board, pending);
+
+    expect(result.status).toBe("valid");
+    expect(result.score).toBe(25);
+    expect(result.words).toEqual(expect.arrayContaining(["BIFID", "BO", "IN", "FE"]));
+  });
 });

@@ -1,8 +1,12 @@
+import { scoreMove } from "./scoring.js";
+import { getWordsFromMove as collectWordsFromMove } from "./words.js";
+
 export type BoardTile = {
   letter: string;
   points: number;
   pending?: boolean;
   preview?: boolean;
+  wildcard?: boolean;
 };
 
 export type MoveValidation = {
@@ -428,71 +432,6 @@ function validateContinuity(
   return null;
 }
 
-function getWordsFromMove(board: Board, pending: Board): string[] {
-  const cells: Board = {
-    ...board,
-    ...pending,
-  };
-
-  const words = new Set<string>();
-
-  Object.keys(pending).forEach((key) => {
-    const [row, col] = key.split(",").map(Number) as [number, number];
-
-    for (const [dr, dc] of [
-      [0, 1],
-      [1, 0],
-    ] as const) {
-      const word = getWord(cells, row, col, dr, dc);
-
-      if (
-        word.positions.length > 1 &&
-        word.positions.some((position) => pending[position])
-      ) {
-        words.add(word.word);
-      }
-    }
-  });
-
-  return [...words];
-}
-
-function calculateScore(pending: Board): number {
-  let score = 0;
-
-  Object.keys(pending).forEach((key) => {
-    const [row, col] = key.split(",").map(Number) as [number, number];
-
-    const tile = pending[key];
-
-    if (!tile) {
-      return;
-    }
-
-    const premium = getPremium(row, col);
-
-    const multiplier = premium === "dl" ? 2 : premium === "tl" ? 3 : 1;
-
-    score += (tile.points || tilePoints[tile.letter] || 0) * multiplier;
-  });
-
-  const hasDoubleWord = Object.keys(pending).some((key) => {
-    const [row, col] = key.split(",").map(Number);
-
-    if (row === undefined || col === undefined) {
-      return false;
-    }
-
-    return getPremium(row, col) === "dw";
-  });
-
-  if (hasDoubleWord) {
-    score *= 2;
-  }
-
-  return score;
-}
-
 export function validateMove(board: Board, pending: Board): MoveValidation {
   if (!Object.keys(pending).length) {
     return {
@@ -527,13 +466,16 @@ export function validateMove(board: Board, pending: Board): MoveValidation {
     return continuityError;
   }
 
-  const words = getWordsFromMove(board, pending);
+  const cells = { ...board, ...pending };
+  const moveTiles = Object.entries(cells).map(([key, tile]) => ({ key, letter: tile.letter, tile }));
+  const formedWords = collectWordsFromMove(moveTiles);
+  const words = formedWords.map(({ word }) => word);
 
   if (!words.length) {
     return invalidMove("Your move must create at least one word.");
   }
 
-  const score = calculateScore(pending);
+  const score = scoreMove(formedWords).totalProjectedScore;
 
   return {
     status: "valid",

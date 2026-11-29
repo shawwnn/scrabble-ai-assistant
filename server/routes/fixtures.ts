@@ -19,7 +19,8 @@ export const handleFixtures: RequestHandler = async (req, res) => {
       const fixture = JSON.parse(await readFile(path.join(fixturesDirectory, `${name}-board.json`), "utf8")) as { reviewed?: boolean };
       return { name, reviewed: fixture.reviewed === true };
     }))).filter(({ reviewed }) => status === "all" || (status === "reviewed" ? reviewed : !reviewed));
-    res.json({ fixtures: filtered.map(({ name }) => name).sort() });
+    const sorted = filtered.map(({ name, reviewed }) => ({ name, reviewed })).sort((a, b) => a.name.localeCompare(b.name));
+    res.json({ fixtures: sorted.map(({ name }) => name), reviewed: Object.fromEntries(sorted.map(({ name, reviewed }) => [name, reviewed])) });
   } catch {
     res.status(500).json({ error: "Fixtures are unavailable." });
   }

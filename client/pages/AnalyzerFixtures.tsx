@@ -2,41 +2,22 @@ import { useEffect, useState } from "react";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
-import type { BoardTile } from "@/lib/game-data";
+import MobileTilePicker from "@/components/MobileTilePicker";
+import { fixtureToBoard, type AnalyzerFixture } from "@/lib/analyzer-fixture";
 import { tilePoints } from "@shared/tiles";
-import { formatCoordinate, parseCoordinate } from "@shared/coordinates";
+import { formatCoordinate } from "@shared/coordinates";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
 import { useSearchParams } from "react-router-dom";
 
-type Fixture = {
-  rack?: string[];
-  reviewed?: boolean;
-  occupied_tiles?: Record<string, string>;
-  user_suggested_best_word?: { word?: string; score?: number; reason?: string };
-  user_suggested_best_move?: { type?: string; tiles?: string[] };
-};
-
 type FixtureListResponse = { fixtures: string[] };
-type FixtureResponse = { name: string; fixture: Fixture };
-
-function toBoard(occupied: Record<string, string> = {}): Record<string, BoardTile> {
-  return Object.fromEntries(Object.entries(occupied).map(([coord, letter]) => [
-    coordinateToKey(coord),
-    { letter, points: tilePoints[letter] ?? 0 },
-  ]));
-}
-
-function coordinateToKey(coordinate: string): string {
-  const parsed = parseCoordinate(coordinate);
-  return parsed ? `${parsed.row},${parsed.col}` : coordinate;
-}
+type FixtureResponse = { name: string; fixture: AnalyzerFixture };
 
 export default function AnalyzerFixtures() {
   const [names, setNames] = useState<string[]>([]);
   const [selected, setSelected] = useState("");
   const [reviewFilter, setReviewFilter] = useState("all");
   const [searchParams, setSearchParams] = useSearchParams();
-  const [fixture, setFixture] = useState<Fixture | null>(null);
+  const [fixture, setFixture] = useState<AnalyzerFixture | null>(null);
   const editor = useBoardEditor();
   const { board: editedBoard, rack: editedRack, setRack: setEditedRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, load: loadEditor, clickCell, dropTile } = editor;
   const [captured, setCaptured] = useState<string | null>(null);
@@ -63,7 +44,7 @@ export default function AnalyzerFixtures() {
       .then((response) => response.json() as Promise<FixtureResponse>)
       .then(({ fixture: nextFixture }) => {
         setFixture(nextFixture);
-        loadEditor(toBoard(nextFixture.occupied_tiles), (nextFixture.rack ?? []).join(""));
+        loadEditor(fixtureToBoard(nextFixture.occupied_tiles), (nextFixture.rack ?? []).join(""));
         setCaptured(null);
         setSaveState("idle");
       })
@@ -103,7 +84,7 @@ export default function AnalyzerFixtures() {
       if (!response.ok) throw new Error("Fixture save failed");
       const result = await response.json() as FixtureResponse;
       setFixture(result.fixture);
-      loadEditor(toBoard(result.fixture.occupied_tiles), (result.fixture.rack ?? []).join(""));
+      loadEditor(fixtureToBoard(result.fixture.occupied_tiles), (result.fixture.rack ?? []).join(""));
       setCaptured(JSON.stringify(result.fixture, null, 2));
       try {
         await refreshFixtureList(selected);
@@ -125,7 +106,7 @@ export default function AnalyzerFixtures() {
       </div>
       <div className="grid min-w-0 min-h-[calc(100vh-12rem)] gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-start xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 min-h-[min(62vh,560px)] items-center justify-center md:min-h-[min(72vh,560px)]">
-          <div className="w-full min-w-0 max-w-[720px] space-y-2"><KeyboardTileStatus enabled={editor.keyboardHotkeysEnabled} armed={editor.keyboardBoardArmed} selectedLetter={selectedLetter} onToggle={editor.toggleKeyboardHotkeys} /><div className="w-full min-w-0"><ScrabbleBoard board={board} onCellClick={(row, col) => { clickCell(row, col); setCaptured(null); }} onCellDrop={(row, col) => { dropTile(row, col); setCaptured(null); }} onBoardTileDragStart={setDraggedBoardKey} /></div></div>
+          <div className="w-full min-w-0 max-w-[720px] space-y-2"><KeyboardTileStatus enabled={editor.keyboardHotkeysEnabled} armed={editor.keyboardBoardArmed} selectedLetter={selectedLetter} onToggle={editor.toggleKeyboardHotkeys} /><MobileTilePicker selectedLetter={selectedLetter} canUndo={editor.canUndo} onSelect={(letter) => { setSelectedLetter((current) => current === letter ? "" : letter); setSelectedRackIndex(null); }} onClear={() => setSelectedLetter("")} onUndo={editor.undoLastPlacement} /><div className="w-full min-w-0"><ScrabbleBoard board={board} onCellClick={(row, col) => { clickCell(row, col); setCaptured(null); }} onCellDrop={(row, col) => { dropTile(row, col); setCaptured(null); }} onBoardTileDragStart={setDraggedBoardKey} /></div></div>
         </div>
         <section className="min-w-0 space-y-4 overflow-x-hidden rounded-2xl border border-border bg-card p-4 shadow-sm md:sticky md:top-24 md:max-h-[calc(100vh-7rem)] md:overflow-y-auto">
           <label className="block text-sm font-semibold">Review status<select value={reviewFilter} onChange={(event) => setReviewFilter(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"><option value="all">All fixtures</option><option value="reviewed">Reviewed</option><option value="not-reviewed">Not reviewed</option></select></label>
@@ -137,7 +118,7 @@ export default function AnalyzerFixtures() {
           {fixture && <>
             <div className="rounded-xl bg-muted p-4"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Recorded suggestion</p><p className="mt-2 text-lg font-bold">{suggestion?.word || suggestedMove?.type || "Not recorded"}</p>{suggestion?.score !== undefined && <p className="text-sm text-muted-foreground">{suggestion.score} points</p>}{suggestedMove?.tiles && <p className="text-sm text-muted-foreground">Tiles: {suggestedMove.tiles.join(" ")}</p>}{suggestion?.reason && <p className="mt-2 text-xs leading-5 text-muted-foreground">{suggestion.reason}</p>}</div>
             <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rack tiles</p><div className="mt-2 flex flex-wrap gap-2">{[...editedRack].map((letter, index) => <button type="button" key={`${letter}-${index}`} draggable onClick={() => setSelectedRackIndex(index)} onDragStart={() => setDraggedRackIndex(index)} onDragEnd={() => setDraggedRackIndex(null)} className={`relative grid h-11 w-9 place-items-center rounded-lg border text-lg font-extrabold text-slate-800 shadow-sm ${selectedRackIndex === index ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}>{letter}<small className="absolute bottom-1 right-1 text-[9px]">{letter === "?" ? 0 : tilePoints[letter] ?? 0}</small></button>)}</div></div>
-            <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Letter palette</p><div className="mt-2 flex flex-wrap gap-1">{[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => <button type="button" key={letter} onClick={() => { setSelectedLetter(letter); setSelectedRackIndex(null); }} className={`grid h-8 w-8 place-items-center rounded-md border text-xs font-bold ${selectedLetter === letter && selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{letter}</button>)}</div></div>
+            <div className="hidden lg:block"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Letter palette</p><div className="mt-2 flex flex-wrap gap-1">{[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => <button type="button" key={letter} onClick={() => { setSelectedLetter(letter); setSelectedRackIndex(null); }} className={`grid h-8 w-8 place-items-center rounded-md border text-xs font-bold ${selectedLetter === letter && selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{letter}</button>)}</div></div>
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-3"><p className="text-xs font-semibold uppercase tracking-wider text-primary">Review this fixture</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Save the board and rack, mark this fixture reviewed, and refresh the fixture list automatically.</p><button type="button" onClick={captureCorrection} disabled={saveState === "saving" || !selected} aria-busy={saveState === "saving"} className="mt-3 w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60">{saveState === "saving" ? "Saving and refreshing…" : "Save & mark reviewed"}</button></div>
             {saveState === "saved" && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">Saved and fixture list refreshed.</p>}
             {saveState === "error" && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">Could not save this fixture. You can try again.</p>}

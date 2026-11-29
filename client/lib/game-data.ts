@@ -65,6 +65,8 @@ export type MoveValidation = {
   affectedKeys: string[];
 };
 
+type FormedWord = { word: string; positions: string[] };
+
 const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
 const inBounds = (row: number, col: number) => row >= 0 && row < 15 && col >= 0 && col < 15;
 const keyOf = (row: number, col: number) => `${row},${col}`;
@@ -115,30 +117,46 @@ export function validateMove(board: Record<string, BoardTile>, pending: Record<s
     }
   }
 
-  const words = new Set<string>();
+  const formedWords = new Map<string, FormedWord>();
   const affectedKeys = new Set<string>();
   pendingKeys.forEach((key) => {
     const [row, col] = key.split(",").map(Number);
     for (const [dr, dc] of [[0, 1], [1, 0]] as const) {
       const word = getWord(cells, row, col, dr, dc);
       if (word.positions.length > 1 && word.positions.some((position) => pending[position])) {
-        words.add(word.word);
+        formedWords.set(word.positions.join("|"), word);
         word.positions.forEach((position) => affectedKeys.add(position));
       }
     }
   });
-  if (!words.size) return { status: "invalid", reason: "Your move must create at least one word.", score: 0, words: [], affectedKeys: pendingKeys };
+  const words = [...formedWords.values()];
+  if (!words.length) return { status: "invalid", reason: "Your move must create at least one word.", score: 0, words: [], affectedKeys: pendingKeys };
+  const score = scoreFormedWords(words, cells, new Set(pendingKeys));
+  const wordNames = words.map(({ word }) => word);
+  return { status: "valid", reason: `${wordNames.length} word${wordNames.length === 1 ? "" : "s"} formed.`, score, words: wordNames, affectedKeys: [...affectedKeys] };
+}
 
-  let score = 0;
-  pendingKeys.forEach((key) => {
-    const [row, col] = key.split(",").map(Number);
-    const premium = getPremium(row, col);
-    const multiplier = premium === "dl" ? 2 : premium === "tl" ? 3 : 1;
-    score += (pending[key].points || tilePoints[pending[key].letter] || 0) * multiplier;
-  });
-  score *= pendingKeys.some((key) => {
-    const [row, col] = key.split(",").map(Number);
-    return getPremium(row, col) === "dw";
-  }) ? 2 : 1;
-  return { status: "valid", reason: `${words.size} word${words.size === 1 ? "" : "s"} formed.`, score, words: [...words], affectedKeys: [...affectedKeys] };
+function scoreFormedWords(words: FormedWord[], cells: Record<string, BoardTile>, pendingKeys: Set<string>): number {
+  const total = words.reduce((moveScore, word) => {
+    let wordScore = 0;
+    let wordMultiplier = 1;
+    for (const key of word.positions) {
+      const tile = cells[key];
+      if (!tile) continue;
+      let tileScore = tile.wildcard ? 0 : tile.points ?? tilePoints[tile.letter] ?? 0;
+      if (pendingKeys.has(key)) {
+        const [row, col] = key.split(",").map(Number);
+        switch (getPremium(row, col)) {
+          case "dl": tileScore *= 2; break;
+          case "tl": tileScore *= 3; break;
+          case "dw":
+          case "star": wordMultiplier *= 2; break;
+          case "tw": wordMultiplier *= 3; break;
+        }
+      }
+      wordScore += tileScore;
+    }
+    return moveScore + wordScore * wordMultiplier;
+  }, 0);
+  return total + (pendingKeys.size === 7 ? 50 : 0);
 }

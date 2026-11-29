@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BoardTileInput, Move } from "@shared/api";
 import { analyzeBoard, selectBestMove } from "./analyze";
 import { buildGrid } from "./board";
-import { createDictionary } from "./dictionary";
+import { createDictionary, loadDictionary } from "./dictionary";
 import { generateMoves } from "./movegen";
 
 function place(word: string, row: number, col: number, horizontal: boolean): BoardTileInput[] {
@@ -25,6 +25,7 @@ function move(overrides: Partial<Move>): Move {
     rackTilesUsed: 0,
     leftoverRack: [],
     hooks: [],
+    boardTilesUsed: [],
     bingo: false,
     bingoBonus: 0,
     score: 0,
@@ -34,6 +35,52 @@ function move(overrides: Partial<Move>): Move {
 }
 
 describe("ordinary move detection", () => {
+  it("uses every existing board letter as a fixed hook without overwriting the board", () => {
+    const board = place("IRONE", 7, 3, true);
+    const dictionary = createDictionary(["IRONE", "FIB", "RIB", "OBI", "NIB", "DICE"]);
+    const { grid } = buildGrid(board);
+    const moves = generateMoves(grid, dictionary, [..."VIBCIDF"]);
+
+    for (const letter of ["I", "R", "O", "N", "E"]) {
+      expect(moves.some((move) => move.hooks.some((hook) => hook.letter === letter))).toBe(true);
+    }
+
+    expect(moves.some((move) => move.word === "DICE" && move.hooks.some((hook) => hook.letter === "E"))).toBe(true);
+    expect(moves.find((move) => move.word === "DICE")?.boardTilesUsed).toEqual([{ row: 7, col: 7, letter: "E" }]);
+    expect(moves.every((move) => move.tiles.every(({ row, col }) => !board.some((tile) => tile.row === row && tile.col === col)))).toBe(true);
+  });
+
+  it("analyzes the IRONE board position with the VIBCIDF rack", () => {
+    const board = place("IRONE", 7, 3, true);
+    const { issues, suggestions } = analyzeBoard(board, [..."VIBCIDF"], loadDictionary("CSW2024"));
+
+    expect(issues).toEqual([]);
+    expect(suggestions.length).toBeGreaterThan(0);
+    for (const letter of ["I", "R", "O", "N", "E"]) {
+      expect(suggestions.some((move) => move.hooks.some((hook) => hook.letter === letter))).toBe(true);
+    }
+    expect(suggestions.every((move) => move.tiles.every(({ row, col }) => !board.some((tile) => tile.row === row && tile.col === col)))).toBe(true);
+  });
+
+  it("finds VIRID by using the existing R hook", () => {
+    const board = place("IRONE", 7, 3, true);
+    const dictionary = loadDictionary("CSW2024");
+    const { suggestions } = analyzeBoard(board, [..."VIBCIDF"], dictionary, { limitPerWordLength: 1000 });
+    const virid = suggestions.find((move) => move.word === "VIRID" && move.direction === "vertical" && move.hooks.some((hook) => hook.letter === "R"));
+
+    expect(virid).toMatchObject({ word: "VIRID", score: 9, rackTilesUsed: 4, row: 5, col: 4 });
+    const defaultSuggestions = analyzeBoard(board, [..."VIBCIDF"], dictionary).suggestions;
+    expect(defaultSuggestions.some((move) => move.word === "VIRID" && move.hooks.some((hook) => hook.letter === "R"))).toBe(true);
+  });
+
+  it("can continue analysis with a warning for a board word missing from the dictionary", () => {
+    const board = place("IRONE", 7, 3, true);
+    const result = analyzeBoard(board, ["D", "I", "C"], createDictionary(["DICE"]), { allowInvalidBoardWords: true });
+
+    expect(result.issues).toEqual([]);
+    expect(result.warnings).toEqual(["\"IRONE\" on the board is not in the word list."]);
+  });
+
   it("falls back to the best play of six or fewer tiles when no bingo exists", () => {
     // Every CAT placement covering the center scores 10. The vertical play starting at row 5 has the lowest row.
     const { recommendation } = analyzeBoard([], ["C", "A", "T", "X", "Y", "Z", "Q"], createDictionary(["CAT"]));
@@ -94,7 +141,9 @@ describe("ordinary move detection", () => {
     const grid = buildGrid(place("AT", 7, 6, true)).grid;
     const moves = generateMoves(grid, dictionary, ["O", "I"]);
     expect(moves.some((play) => play.tiles.some(({ row, col, letter }) => row === 8 && col === 6 && letter === "O"))).toBe(false);
-    expect(moves.some((play) => play.word === "OI" && play.direction === "horizontal" && play.row === 8 && play.col === 7)).toBe(true);
+    const parallelPlay = moves.find((play) => play.word === "OI" && play.direction === "horizontal" && play.row === 8 && play.col === 7);
+    expect(parallelPlay).toBeDefined();
+    expect(parallelPlay?.boardTilesUsed).toEqual([{ row: 7, col: 7, letter: "T" }]);
   });
 });
 

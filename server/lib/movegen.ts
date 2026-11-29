@@ -1,5 +1,5 @@
 import type { Direction, Move, MoveHook, PlacedTile } from "@shared/api";
-import { BOARD_SIZE, CENTER, inBounds, type Grid } from "./board";
+import { BOARD_SIZE, CENTER, inBounds, readRun, type Grid } from "./board";
 import type { Dictionary, TrieNode } from "./dictionary";
 import { RACK_SIZE, scoreMove } from "./score";
 
@@ -46,15 +46,9 @@ function searchDirection(
     if (!boardHasTiles && !coversCenter) return;
     if (boardHasTiles && !connectsToBoard(grid, placed, word.length, dr, dc)) return;
     const { score, crosswords, bingoBonus } = scoreMove(grid, placed, direction, startRow, startCol);
-    const hooks: MoveHook[] = [];
-    for (let index = 0; index < word.length; index += 1) {
-      const row = startRow + dr * index;
-      const col = startCol + dc * index;
-      const key = `${row},${col}`;
-      if (grid[row][col] && !placed.some((tile) => `${tile.row},${tile.col}` === key)) {
-        hooks.push({ row, col, letter: grid[row][col].letter });
-      }
-    }
+    const boardTilesUsed = collectBoardTilesUsed(grid, placed, direction, startRow, startCol, word.length);
+    const mainWordKeys = new Set(Array.from({ length: word.length }, (_, index) => `${startRow + dr * index},${startCol + dc * index}`));
+    const hooks = boardTilesUsed.filter((tile) => mainWordKeys.has(`${tile.row},${tile.col}`));
     const leftoverRack = rack.slice();
     for (const tile of placed) {
       const index = leftoverRack.indexOf(tile.blank ? "?" : tile.letter);
@@ -71,6 +65,7 @@ function searchDirection(
       rackTilesUsed: placed.length,
       leftoverRack,
       hooks,
+      boardTilesUsed,
       bingo: placed.length === RACK_SIZE,
       bingoBonus,
       score,
@@ -119,6 +114,38 @@ function searchDirection(
       extend(row, col, dictionary.root, "");
     }
   }
+}
+
+function collectBoardTilesUsed(
+  grid: Grid,
+  placed: PlacedTile[],
+  direction: Direction,
+  startRow: number,
+  startCol: number,
+  wordLength: number,
+): MoveHook[] {
+  const [dr, dc] = STEPS[direction];
+  const placedKeys = new Set(placed.map(({ row, col }) => `${row},${col}`));
+  const used = new Map<string, MoveHook>();
+
+  const addExistingTile = (row: number, col: number) => {
+    const key = `${row},${col}`;
+    const cell = grid[row][col];
+    if (cell && !placedKeys.has(key)) used.set(key, { row, col, letter: cell.letter });
+  };
+
+  for (let index = 0; index < wordLength; index += 1) {
+    addExistingTile(startRow + dr * index, startCol + dc * index);
+  }
+
+  const [crossDr, crossDc] = [dc, dr];
+  for (const tile of placed) {
+    for (const square of readRun(grid, tile.row, tile.col, crossDr, crossDc)) {
+      addExistingTile(square.row, square.col);
+    }
+  }
+
+  return [...used.values()].sort((a, b) => a.row - b.row || a.col - b.col);
 }
 
 function connectsToBoard(grid: Grid, placed: PlacedTile[], wordLength: number, dr: number, dc: number): boolean {
