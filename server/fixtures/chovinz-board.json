@@ -39,18 +39,46 @@
     "I9": "O",
     "I10": "I"
   },
-  "rack": ["C", "H", "O", "V", "I", "N", "Z"],
+  "rack": [
+    "C",
+    "H",
+    "O",
+    "V",
+    "I",
+    "N",
+    "Z"
+  ],
   "user_suggested_best_word": {
     "word": "VOZHD",
     "direction": "down",
     "score": 42,
     "tiles": [
-      { "coord": "J3", "letter": "V", "placed": true },
-      { "coord": "J4", "letter": "O", "placed": true },
-      { "coord": "J5", "letter": "Z", "placed": true },
-      { "coord": "J6", "letter": "H", "placed": true },
-      { "coord": "J7", "letter": "D", "placed": false }
+      {
+        "coord": "J3",
+        "letter": "V",
+        "placed": true
+      },
+      {
+        "coord": "J4",
+        "letter": "O",
+        "placed": true
+      },
+      {
+        "coord": "J5",
+        "letter": "Z",
+        "placed": true
+      },
+      {
+        "coord": "J6",
+        "letter": "H",
+        "placed": true
+      },
+      {
+        "coord": "J7",
+        "letter": "D",
+        "placed": false
+      }
     ]
   },
-  "reviewed": false
+  "reviewed": true
 }

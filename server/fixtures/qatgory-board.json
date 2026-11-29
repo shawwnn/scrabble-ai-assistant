@@ -81,7 +81,6 @@
     "I12": "T",
     "L12": "E",
     "M12": "N",
-    "N12": "O",
     "O12": "W",
     "A13": "E",
     "B13": "W",
@@ -104,19 +103,47 @@
     "L15": "S",
     "O15": "O",
     "G5": "I",
-    "H5": "O"
+    "H5": "O",
+    "N12": "O",
+    "N11": "Y",
+    "N13": "G",
+    "N14": "A"
   },
-  "rack": ["Q", "A", "T", "G", "O", "R", "Y"],
+  "rack": [
+    "Q",
+    "A",
+    "T",
+    "G",
+    "O",
+    "R",
+    "Y"
+  ],
   "user_suggested_best_word": {
     "word": "YOGA",
     "direction": "down",
     "score": 35,
     "tiles": [
-      { "coord": "N11", "letter": "Y", "placed": true },
-      { "coord": "N12", "letter": "O", "placed": false },
-      { "coord": "N13", "letter": "G", "placed": true },
-      { "coord": "N14", "letter": "A", "placed": true }
+      {
+        "coord": "N11",
+        "letter": "Y",
+        "placed": true
+      },
+      {
+        "coord": "N12",
+        "letter": "O",
+        "placed": false
+      },
+      {
+        "coord": "N13",
+        "letter": "G",
+        "placed": true
+      },
+      {
+        "coord": "N14",
+        "letter": "A",
+        "placed": true
+      }
     ]
   },
-  "reviewed": false
+  "reviewed": true
 }

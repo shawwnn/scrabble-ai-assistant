@@ -5,9 +5,8 @@ import { createRoot } from "react-dom/client";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import AppShell from "./components/AppShell";
-import Index from "./pages/Index";
 import NewGame from "./pages/NewGame";
 import OngoingGames from "./pages/OngoingGames";
 import Game from "./pages/Game";
@@ -15,7 +14,6 @@ import History from "./pages/History";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 import AnalyzerLayout from "./components/analyzer/AnalyzerLayout";
-import AnalyzerHome from "./pages/AnalyzerHome";
 import AnalyzerUpload from "./pages/AnalyzerUpload";
 import AnalyzerProcessing from "./pages/AnalyzerProcessing";
 import AnalyzerResults from "./pages/AnalyzerResults";
@@ -34,9 +32,9 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route element={<AppShell />}>
-            <Route path="/" element={<Index />} />
+            <Route path="/" element={<Navigate to="/analyzer/manual" replace />} />
             <Route path="/analyzer" element={<AnalyzerLayout />}>
-              <Route index element={<AnalyzerHome />} />
+              <Route index element={<Navigate to="/analyzer/manual" replace />} />
               <Route path="upload" element={<AnalyzerUpload />} />
               <Route path="fixtures" element={<AnalyzerFixtures />} />
               <Route path="gameplay" element={<AnalyzerGameplay />} />

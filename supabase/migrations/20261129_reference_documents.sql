@@ -7,3 +7,8 @@ create table if not exists public.reference_documents (
 );
 
 alter table public.reference_documents enable row level security;
+
+revoke all on table public.reference_documents from anon, authenticated;
+grant select, insert, update, delete on table public.reference_documents to service_role;
+
+notify pgrst, 'reload schema';

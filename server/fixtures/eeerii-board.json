@@ -1,0 +1,20 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": null,
+  "words": [],
+  "occupied_tiles": {},
+  "rack": [
+    "E",
+    "E",
+    "E",
+    "R",
+    "I",
+    "I",
+    "?"
+  ],
+  "user_suggested_best_word": null,
+  "reviewed": false
+}

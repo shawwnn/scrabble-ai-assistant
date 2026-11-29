@@ -102,16 +102,40 @@
     "O14": "K",
     "O15": "E"
   },
-  "rack": ["W", "I", "G", "?", "A", "R", "E"],
+  "rack": [
+    "W",
+    "I",
+    "G",
+    "?",
+    "A",
+    "R",
+    "E"
+  ],
   "user_suggested_best_word": {
     "word": "WAGGLIER",
     "direction": "across",
     "score": 63,
     "tiles": [
-      { "coord": "E15", "letter": "W", "placed": true },
-      { "coord": "F15", "letter": "A", "placed": true },
-      { "coord": "G15", "letter": "G", "placed": true },
-      { "coord": "H15", "letter": "G", "placed": false },
+      {
+        "coord": "E15",
+        "letter": "W",
+        "placed": true
+      },
+      {
+        "coord": "F15",
+        "letter": "A",
+        "placed": true
+      },
+      {
+        "coord": "G15",
+        "letter": "G",
+        "placed": true
+      },
+      {
+        "coord": "H15",
+        "letter": "G",
+        "placed": false
+      },
       {
         "coord": "I15",
         "letter": "L",
@@ -119,10 +143,22 @@
         "blank": true,
         "points": 0
       },
-      { "coord": "J15", "letter": "I", "placed": true },
-      { "coord": "K15", "letter": "E", "placed": true },
-      { "coord": "L15", "letter": "R", "placed": true }
+      {
+        "coord": "J15",
+        "letter": "I",
+        "placed": true
+      },
+      {
+        "coord": "K15",
+        "letter": "E",
+        "placed": true
+      },
+      {
+        "coord": "L15",
+        "letter": "R",
+        "placed": true
+      }
     ]
   },
-  "reviewed": false
+  "reviewed": true
 }

@@ -10,6 +10,60 @@ The board-aware analyzer behavior and its controlled dictionary-mismatch workflo
 
 * [Board-Aware Analysis and Dictionary Override](board-aware-analysis-and-dictionary-overrides.md)
 * [Case Study: Board-Aware Scrabble Analysis for a Live Physical Board](case-studies/board-aware-scrabble-analysis.md)
+* [Beginner Deployment Guide](DEPLOYMENT.md)
+
+## Current shipped workflow
+
+The repository-verified primary workflow is the board-aware analyzer. It supports the complete path from a manually maintained position to a ranked move recommendation:
+
+1. Enter the rack as a normal seven-tile input and maintain the board manually.
+2. Use keyboard hotkeys, Quick Place, drag-and-drop, or the reviewed fixture loader to place tiles.
+3. Run board-aware analysis against the configured Scrabble dictionaries.
+4. Review ranked suggestions, sort by letters or points, filter by score, and inspect coordinates.
+5. Select a move to preview its placement while preserving blank-tile metadata.
+
+### Feature status
+
+Available in the current web app:
+
+* Manual board and rack editing
+* Reviewed-fixture workflow: only fixtures with `"reviewed": true` appear in Manual mode; new or edited fixtures marked false remain in Fixture Lab
+* Keyboard hotkeys, Quick Place, collapsible controls, and undo support
+* Board-aware move generation, dictionary checks, wildcard handling, ranking, sorting, and score filtering
+* Gameplay reference review and Fixture Lab correction workflows
+
+The app opens at `/analyzer/manual`. `/analyzer/fixtures` and `/analyzer/gameplay` are supported companion routes, while `/analyzer/results` is reached after analysis. Other analyzer routes remain in the router for the surrounding workflow but are not presented as primary navigation destinations.
+
+### Local and deployment configuration
+
+```bash
+pnpm dev        # local Vite development server
+pnpm typecheck  # TypeScript validation
+pnpm build      # production client and server build
+pnpm start      # run the standard Node production server
+```
+
+The repository contains both Vercel and Netlify deployment targets:
+
+* Vercel uses `vercel.json`, builds the SPA with `pnpm run build:client`, serves `api/index.ts`, and includes fixture, gameplay-reference, and dictionary files in the serverless bundle.
+* Netlify uses `netlify.toml`, publishes `dist/spa` from `npm run build:client`, and redirects `/api/*` to `netlify/functions/api.ts`.
+
+Reference documents use Supabase when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (or the legacy secret-key variable) are configured, with local JSON files as the fallback. The verified production site is [scrabble-ai-assistant.vercel.app](https://scrabble-ai-assistant.vercel.app), and its mutable fixture/gameplay data is stored in Supabase. Apply `supabase/migrations/20261129_reference_documents.sql`, then seed the table with `pnpm db:seed-references`.
+
+## Portfolio readiness
+
+The core portfolio story is complete with three screens:
+
+1. **Manual board** — responsive board setup, rack entry, Hotkeys, Quick Place, and fixture loading.
+2. **Results and badge ranking** — ranked move recommendations, points, sorting, filtering, and visual rank badges.
+3. **Gameplay review** — verified turns, board correction, recorded alternatives, and review workflow.
+
+Before publishing the portfolio, the remaining work is presentation and proof rather than another core feature:
+
+* Capture clean, consistently cropped desktop and mobile screenshots. Remove browser chrome, network-address toasts, and unrelated development overlays.
+* Add the verified live URL and deployment provider after a real production smoke test.
+* Confirm production environment variables for Supabase and the dictionary/API services.
+* Include the repository link, a short problem/solution description, the confirmed stack, and validation evidence (`pnpm typecheck`, `pnpm test`, and `pnpm build`).
 
 ---
 

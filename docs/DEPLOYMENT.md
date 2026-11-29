@@ -1,0 +1,81 @@
+# Deploying Scrabble AI Assistant
+
+This is the short, beginner-friendly explanation of how the project works in production.
+
+## The three services
+
+You do not need to run three servers yourself:
+
+* **GitHub** stores the source code and its history.
+* **Vercel** hosts the website and runs the small API function.
+* **Supabase** stores data that must survive redeployments, such as fixtures and gameplay references.
+
+The live app is [scrabble-ai-assistant.vercel.app](https://scrabble-ai-assistant.vercel.app).
+
+## How a request works
+
+1. A visitor opens the Vercel website.
+2. The React app calls an `/api/...` endpoint on Vercel.
+3. The Vercel API function reads or writes reference data in Supabase.
+4. The browser receives the result.
+
+Vercel is the website and API host. Supabase is the durable database. The production API must never rely on writing files inside the Vercel function.
+
+## One-time setup
+
+The Vercel project needs these server-only environment variables in **Production** and **Preview**:
+
+```text
+SUPABASE_URL
+SUPABASE_SERVICE_ROLE_KEY
+```
+
+Do not prefix these with `VITE_`. The service-role key must never be placed in browser code or committed to GitHub.
+
+Create the reference table by running [the migration](../supabase/migrations/20261129_reference_documents.sql) in the Supabase SQL Editor. Then seed the data from a trusted local shell:
+
+```bash
+SUPABASE_URL="https://your-project.supabase.co" \
+SUPABASE_SERVICE_ROLE_KEY="your-server-only-key" \
+pnpm db:seed-references
+```
+
+The seed command reads fixture and gameplay JSON from the repository and upserts it into Supabase. It is safe to run again when the files change.
+
+## Normal development flow
+
+```bash
+pnpm dev
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+When those checks pass:
+
+1. Commit the change on a feature branch.
+2. Push the branch to GitHub.
+3. Review the Vercel Preview deployment.
+4. Merge the verified branch into `main`.
+5. Vercel deploys the new `main` revision to production.
+
+## Final smoke test
+
+After a production deployment, check:
+
+* `/analyzer/manual` opens.
+* `/analyzer/gameplay` opens.
+* `/api/fixtures` returns fixture names.
+* `/api/gameplay-references` returns gameplay records.
+* A fixture or gameplay edit remains present after a refresh.
+
+## If something fails
+
+* **The page loads but fixtures are empty:** check `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, the migration, and the seed command.
+* **The API returns a function error:** inspect the Vercel deployment logs and confirm the API function was bundled from `api/index.ts`.
+* **A change is missing from production:** confirm it was merged into `main`; a feature-branch push creates a Preview deployment only.
+* **A fixture is not visible in Manual mode:** it must have `"reviewed": true`. Draft fixtures remain available in Fixture Lab.
+
+## Definition of done
+
+The project is finished for a release when the documentation is current, checks pass, the verified commit is pushed and merged into `main`, Vercel reports a Ready production deployment, and the live API returns data from Supabase.
