@@ -1,6 +1,6 @@
 import { Bell, Menu, ScanLine, Sparkles, X } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,18 +10,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const analyzerNav = [
-  { to: "/analyzer", label: "Home", end: true },
-  { to: "/analyzer/upload", label: "Upload", end: false },
-  { to: "/analyzer/fixtures", label: "Fixtures", end: false },
-  { to: "/analyzer/gameplay", label: "Gameplay", end: false },
-  { to: "/analyzer/manual", label: "Manual board", end: false },
-  { to: "/analyzer/processing", label: "Processing", end: false },
-  { to: "/analyzer/results", label: "Results", end: false },
-  { to: "/analyzer/error", label: "Error (temp)", end: false },
+  { to: "/analyzer", label: "Home", end: true, enabled: false },
+  { to: "/analyzer/upload", label: "Upload", end: false, enabled: false },
+  { to: "/analyzer/fixtures", label: "Fixtures", end: false, enabled: true },
+  { to: "/analyzer/gameplay", label: "Gameplay", end: false, enabled: true },
+  { to: "/analyzer/manual", label: "Manual board", end: false, enabled: true },
+  { to: "/analyzer/processing", label: "Processing", end: false, enabled: false },
+  { to: "/analyzer/results", label: "Results", end: false, enabled: false },
+  { to: "/analyzer/error", label: "Error (temp)", end: false, enabled: false },
 ];
 
 export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [compactNav, setCompactNav] = useState(false);
   const location = useLocation();
   const isFixtureLab = location.pathname === "/analyzer/fixtures";
   const isAnalyzer = location.pathname.startsWith("/analyzer");
@@ -31,8 +32,15 @@ export default function AppShell() {
     : isAnalyzer
       ? "Analyzer"
       : "Scrabble AI";
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 1023px)");
+    const update = () => setCompactNav(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   return <div className="min-h-screen bg-background text-foreground">
-    <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-sidebar text-sidebar-foreground transition-transform ${isGame ? "xl:translate-x-0" : "lg:translate-x-0"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
+    <aside className={`fixed inset-y-0 left-0 z-40 flex w-[min(16rem,calc(100vw-1rem))] flex-col bg-sidebar text-sidebar-foreground transition-transform ${isGame ? "xl:translate-x-0" : "lg:translate-x-0"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
       <div className="flex h-20 items-center justify-between border-b border-sidebar-border px-7"><Link to="/" className="flex items-center gap-3" onClick={() => setMobileOpen(false)}><span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"><Sparkles className="h-4 w-4" /></span><span className="text-lg font-extrabold tracking-[.22em]">SCRABBLE</span></Link><button className="lg:hidden" onClick={() => setMobileOpen(false)}><X className="h-5 w-5" /></button></div>
       <nav className="flex-1 px-4 py-7" aria-label="Primary navigation">
         <DropdownMenu>
@@ -46,19 +54,14 @@ export default function AppShell() {
               <span className="text-sm font-semibold">Analyzer</span>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="right" align="start" className="w-64 border-sidebar-border bg-sidebar p-1 text-sidebar-foreground">
+          <DropdownMenuContent side={compactNav ? "bottom" : "right"} align="start" className="w-64 max-w-[calc(100vw-1rem)] border-sidebar-border bg-sidebar p-1 text-sidebar-foreground">
             <DropdownMenuLabel className="px-3 py-2 text-xs uppercase tracking-[0.16em] text-sidebar-foreground/50">Analyzer</DropdownMenuLabel>
-            {analyzerNav.map(({ to, label, end }) => (
+            {analyzerNav.map(({ to, label, end, enabled }) => enabled ? (
               <DropdownMenuItem key={to} asChild className="p-0 focus:bg-transparent focus:text-inherit">
-                <NavLink
-                  to={to}
-                  end={end}
-                  onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) => `flex w-full items-center rounded-md px-3 py-2.5 text-sm font-medium ${isActive ? "bg-sidebar-accent text-sidebar-primary" : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"}`}
-                >
-                  {label}
-                </NavLink>
+                <NavLink to={to} end={end} onClick={() => setMobileOpen(false)} className={({ isActive }) => `flex w-full items-center rounded-md px-3 py-2.5 text-sm font-medium ${isActive ? "bg-sidebar-accent text-sidebar-primary" : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"}`}>{label}</NavLink>
               </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem key={to} disabled className="px-3 py-2.5 text-sm font-medium opacity-40">{label}</DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
