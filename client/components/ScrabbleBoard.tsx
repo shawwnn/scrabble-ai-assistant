@@ -40,13 +40,13 @@ export default function ScrabbleBoard({
   const rows = Array.from({ length: 15 }, (_, index) => index + 1);
 
   return (
-    <div className="board-shell mx-auto w-full min-w-0 max-w-[720px] rounded-2xl p-1 shadow-xl sm:p-2">
-      <div className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-1">
+    <div className="board-shell mx-auto w-full min-w-0 max-w-[720px] rounded-2xl p-0 shadow-xl">
+      <div className="grid min-w-0 grid-cols-[.75rem_minmax(0,1fr)] gap-0">
         <span aria-hidden="true" />
-        <div className="grid grid-cols-15 text-center text-[clamp(7px,1.5vw,12px)] font-bold text-white/75" aria-label="Board columns A through O">
+        <div className="grid grid-cols-15 text-center text-[clamp(5px,1vw,8px)] font-bold text-white/75" aria-label="Board columns A through O">
           {columns.map((column) => <span key={column}>{column}</span>)}
         </div>
-        <div className="grid grid-rows-[repeat(15,minmax(0,1fr))] text-center text-[clamp(7px,1.5vw,12px)] font-bold text-white/75" aria-label="Board rows 1 through 15">
+        <div className="grid grid-rows-[repeat(15,minmax(0,1fr))] text-center text-[clamp(5px,1vw,8px)] font-bold text-white/75" aria-label="Board rows 1 through 15">
           {rows.map((row) => <span key={row} className="grid place-items-center">{row}</span>)}
         </div>
         <div className="[container-type:inline-size] grid aspect-square w-full min-w-0 grid-cols-15 overflow-visible rounded-xl border-2 border-board-edge bg-board-deep">
