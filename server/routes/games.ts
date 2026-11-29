@@ -113,7 +113,7 @@ router.post("/:gameId/moves", async (req, res) => {
       const letter = String(placement.letter ?? "").toUpperCase();
       if (!/^[A-Z]$/.test(letter) || (!rackTile.wildcard && letter !== rackTile.letter)) return res.status(422).json({ error: "A submitted tile letter is invalid." });
       usedTileIds.add(rackTile.id);
-      pending[key] = { letter, points: rackTile.wildcard ? 0 : rackTile.points, pending: true } as BoardTile;
+      pending[key] = { letter, points: rackTile.wildcard ? 0 : rackTile.points, pending: true, ...(rackTile.wildcard ? { wildcard: true } : {}) } as BoardTile;
     }
 
     const validation = validateMove(game.board, pending);

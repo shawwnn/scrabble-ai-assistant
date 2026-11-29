@@ -23,7 +23,14 @@ export default function AnalyzerResults() {
   }, [data, navigate]);
 
   const board = useMemo(() => Object.fromEntries((data?.board ?? []).map((tile) => [`${tile.row},${tile.col}`, { letter: tile.letter, points: tile.blank ? 0 : tilePoints[tile.letter] ?? 0, ...(tile.blank ? { wildcard: true } : {}) }])), [data]);
-  const pending = useMemo(() => Object.fromEntries((selected?.tiles ?? []).map((tile) => [`${tile.row},${tile.col}`, { letter: tile.letter, points: tilePoints[tile.letter] ?? 0 }])), [selected]);
+  const pending = useMemo(() => Object.fromEntries((selected?.tiles ?? []).map((tile) => [
+    `${tile.row},${tile.col}`,
+    {
+      letter: tile.letter,
+      points: tile.blank ? 0 : tilePoints[tile.letter] ?? 0,
+      ...(tile.blank ? { wildcard: true } : {}),
+    },
+  ])), [selected]);
   const dictionaryWarnings = useMemo(() => [...new Set((data?.comparisons ?? []).flatMap((analysis) => analysis.warnings ?? []))], [data]);
 
   async function expandResults() {
