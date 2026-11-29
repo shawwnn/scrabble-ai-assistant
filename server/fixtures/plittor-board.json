@@ -1,0 +1,57 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": {
+    "word": "KIR",
+    "direction": "down",
+    "points": 30,
+    "tiles": [
+      {
+        "coord": "K10",
+        "letter": "K"
+      },
+      {
+        "coord": "K11",
+        "letter": "I"
+      },
+      {
+        "coord": "K12",
+        "letter": "R"
+      }
+    ]
+  },
+  "words": [],
+  "occupied_tiles": {
+    "H6": "Q",
+    "H7": "U",
+    "I7": "H",
+    "H8": "I",
+    "I8": "O",
+    "H9": "Z",
+    "I9": "E",
+    "J9": "P",
+    "I10": "D",
+    "J10": "A",
+    "K10": "K",
+    "J11": "G",
+    "K11": "I",
+    "J12": "O",
+    "K12": "R",
+    "J13": "D"
+  },
+  "rack": ["P", "L", "I", "T", "T", "O", "R"],
+  "user_suggested_best_word": {
+    "word": "TROP",
+    "direction": "down",
+    "score": 24,
+    "tiles": [
+      { "coord": "L12", "letter": "T", "placed": true },
+      { "coord": "L13", "letter": "R", "placed": true },
+      { "coord": "L14", "letter": "O", "placed": true },
+      { "coord": "L15", "letter": "P", "placed": true }
+    ]
+  },
+  "reviewed": false
+}
