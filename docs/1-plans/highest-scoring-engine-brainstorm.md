@@ -139,6 +139,7 @@ The same manual editor may later support loading a fixture, but the first manual
 - Keyboard shortcuts are disarmed on page load and can be turned off. Rack text inputs and other controls are not intercepted.
 - Fixture Lab saves the edited board and rack, sets `reviewed: true`, refreshes the fixture list automatically, and preserves the selected fixture when possible.
 - On mobile, the board is the dominant canvas: it uses the available horizontal width with a small gutter, while the control panel follows below it.
+- On mobile results, keep the `30+ points` filter and essential `Rank`, `Move`, and `Points` fields visible without page-wide horizontal scrolling; reveal direction, hooks, and location responsively.
 
 The MVP does not need a new dashboard, game-history workflow, opponent simulation, or a separate scoring screen. The UI should consume the engine response and must not calculate scores or rankings independently.
 
