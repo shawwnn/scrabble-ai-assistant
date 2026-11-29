@@ -1,9 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
-import { readdir } from "node:fs/promises";
-import path from "node:path";
 import type { RequestHandler } from "express";
-
-const fixturesDirectory = path.resolve(process.cwd(), "server/fixtures");
+import { getReferenceDocument, listReferenceDocuments, saveReferenceDocument } from "../lib/reference-store";
 
 export const handleFixtures: RequestHandler = async (req, res) => {
   try {
@@ -12,13 +8,9 @@ export const handleFixtures: RequestHandler = async (req, res) => {
       res.status(400).json({ error: "Invalid fixture status filter." });
       return;
     }
-    const names = (await readdir(fixturesDirectory))
-      .filter((name) => name.endsWith("-board.json"))
-      .map((name) => name.replace(/-board\.json$/, ""));
-    const filtered = (await Promise.all(names.map(async (name) => {
-      const fixture = JSON.parse(await readFile(path.join(fixturesDirectory, `${name}-board.json`), "utf8")) as { reviewed?: boolean };
-      return { name, reviewed: fixture.reviewed === true };
-    }))).filter(({ reviewed }) => status === "all" || (status === "reviewed" ? reviewed : !reviewed));
+    const documents = await listReferenceDocuments("fixture");
+    const filtered = documents.map(({ id, data }) => ({ name: id, reviewed: data.reviewed === true }))
+      .filter(({ reviewed }) => status === "all" || (status === "reviewed" ? reviewed : !reviewed));
     const sorted = filtered.map(({ name, reviewed }) => ({ name, reviewed })).sort((a, b) => a.name.localeCompare(b.name));
     res.json({ fixtures: sorted.map(({ name }) => name), reviewed: Object.fromEntries(sorted.map(({ name, reviewed }) => [name, reviewed])) });
   } catch {
@@ -34,7 +26,11 @@ export const handleFixture: RequestHandler = async (req, res) => {
   }
 
   try {
-    const fixture = JSON.parse(await readFile(path.join(fixturesDirectory, `${name}-board.json`), "utf8"));
+    const fixture = await getReferenceDocument("fixture", name);
+    if (!fixture) {
+      res.status(404).json({ error: "Fixture not found." });
+      return;
+    }
     res.json({ name, fixture });
   } catch {
     res.status(404).json({ error: "Fixture not found." });
@@ -55,12 +51,15 @@ export const updateFixture: RequestHandler = async (req, res) => {
   }
 
   try {
-    const filePath = path.join(fixturesDirectory, `${name}-board.json`);
-    const fixture = JSON.parse(await readFile(filePath, "utf8")) as Record<string, unknown>;
+    const fixture = await getReferenceDocument("fixture", name);
+    if (!fixture) {
+      res.status(404).json({ error: "Fixture not found or could not be saved." });
+      return;
+    }
     fixture.occupied_tiles = body.occupied_tiles;
     fixture.rack = body.rack;
     if (typeof body.reviewed === "boolean") fixture.reviewed = body.reviewed;
-    await writeFile(filePath, `${JSON.stringify(fixture, null, 2)}\n`, "utf8");
+    await saveReferenceDocument("fixture", name, fixture);
     res.json({ name, fixture });
   } catch {
     res.status(404).json({ error: "Fixture not found or could not be saved." });

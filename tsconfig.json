@@ -33,6 +33,7 @@
   },
   "include": [
     "client/**/*",
+    "api/**/*",
     "server/**/*",
     "shared/**/*",
     "vite.config.ts",
