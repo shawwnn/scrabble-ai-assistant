@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { getReferenceDocument, listReferenceDocuments, saveReferenceDocument } from "../lib/reference-store";
+import { getReferenceDocument, listReferenceDocuments, saveReferenceDocument } from "../lib/reference-store.js";
 
 export const handleGameplayReferences: RequestHandler = async (_req, res) => {
   try {

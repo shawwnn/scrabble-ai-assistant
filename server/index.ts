@@ -2,14 +2,13 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { handleDemo } from "./routes/demo";
-import { handleAnalyze, handleImageAnalyze } from "./routes/analyze";
-import gamesRouter from "./routes/games";
-import validateMoveRouter from "./routes/validateMove";
-import { loadDictionary } from "./lib/dictionary";
-import { handleGeminiHealth } from "./routes/gemini-health";
-import { handleFixture, handleFixtures, updateFixture } from "./routes/fixtures";
-import { handleGameplayReference, handleGameplayReferences, updateGameplayTurn } from "./routes/gameplayReferences";
+import { handleDemo } from "./routes/demo.js";
+import { handleAnalyze, handleImageAnalyze } from "./routes/analyze.js";
+import gamesRouter from "./routes/games.js";
+import validateMoveRouter from "./routes/validateMove.js";
+import { handleGeminiHealth } from "./routes/gemini-health.js";
+import { handleFixture, handleFixtures, updateFixture } from "./routes/fixtures.js";
+import { handleGameplayReference, handleGameplayReferences, updateGameplayTurn } from "./routes/gameplayReferences.js";
 
 export function createServer() {
   const app = express();

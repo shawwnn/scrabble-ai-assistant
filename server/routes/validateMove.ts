@@ -3,7 +3,7 @@
 import { Router } from "express";
 
 import { getWordsFromMove } from "../game/words.js";
-import { checkWords } from "../lib/dictionary";
+import { checkWords } from "../lib/dictionary.js";
 import type { DictionaryName as SharedDictionaryName } from "@shared/api";
 import { scoreMove } from "../game/scoring.js";
 

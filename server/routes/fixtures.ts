@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { getReferenceDocument, listReferenceDocuments, saveReferenceDocument } from "../lib/reference-store";
+import { getReferenceDocument, listReferenceDocuments, saveReferenceDocument } from "../lib/reference-store.js";
 
 export const handleFixtures: RequestHandler = async (req, res) => {
   try {

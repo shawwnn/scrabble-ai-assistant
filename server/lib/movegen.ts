@@ -1,7 +1,7 @@
 import type { Direction, Move, MoveHook, PlacedTile } from "@shared/api";
-import { BOARD_SIZE, CENTER, inBounds, readRun, type Grid } from "./board";
+import { BOARD_SIZE, CENTER, inBounds, readRun, type Grid } from "./board.js";
 import type { Dictionary, TrieNode } from "./dictionary";
-import { RACK_SIZE, scoreMove } from "./score";
+import { RACK_SIZE, scoreMove } from "./score.js";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const ANY_LETTER = (1 << LETTERS.length) - 1;

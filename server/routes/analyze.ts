@@ -2,10 +2,10 @@ import { RequestHandler } from "express";
 import { z } from "zod";
 import type { AnalyzeErrorResponse, AnalyzeRequest, AnalyzeResponse, BoardTileInput, DictionaryAnalysis, ImageAnalyzeRequest, ImageAnalyzeErrorCode } from "@shared/api";
 // Relative path: vite.config.ts loads the server before path aliases are available.
-import { DICTIONARY_NAMES } from "../../shared/api";
-import { analyzeBoard } from "../lib/analyze";
-import { DictionaryUnavailableError, loadDictionary } from "../lib/dictionary";
-import { RACK_SIZE } from "../lib/score";
+import { DICTIONARY_NAMES } from "../../shared/api.js";
+import { analyzeBoard } from "../lib/analyze.js";
+import { DictionaryUnavailableError, loadDictionary } from "../lib/dictionary.js";
+import { RACK_SIZE } from "../lib/score.js";
 
 const boardLetter = z.string().regex(/^[A-Za-z]$/);
 const rackLetter = z.string().regex(/^[A-Za-z?]$/);

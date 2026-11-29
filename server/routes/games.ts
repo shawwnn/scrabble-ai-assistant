@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { getSupabase } from "../db/supabase.js";
-import { checkWords } from "../lib/dictionary";
+import { checkWords } from "../lib/dictionary.js";
 import type { DictionaryName } from "@shared/api";
 import { validateMove, type Board, type BoardTile } from "../game/rules.js";
 

@@ -1,6 +1,6 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { getSupabase, hasSupabaseConfig } from "../db/supabase";
+import { getSupabase, hasSupabaseConfig } from "../db/supabase.js";
 
 export type ReferenceKind = "fixture" | "gameplay";
 export type ReferenceDocument = Record<string, unknown>;

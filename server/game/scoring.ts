@@ -1,4 +1,4 @@
-import { getPremium } from "../../shared/premiums";
+import { getPremium } from "../../shared/premiums.js";
 
 type CurrentMoveTile = {
   key: string;

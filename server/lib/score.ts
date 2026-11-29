@@ -1,8 +1,8 @@
 import type { Direction, PlacedTile } from "@shared/api";
 // Relative paths: vite.config.ts loads the server before path aliases are available.
-import { getPremium } from "../../shared/premiums";
-import { tilePoints } from "../../shared/tiles";
-import { readRun, wordOf, type Grid, type Square } from "./board";
+import { getPremium } from "../../shared/premiums.js";
+import { tilePoints } from "../../shared/tiles.js";
+import { readRun, wordOf, type Grid, type Square } from "./board.js";
 
 export const RACK_SIZE = 7;
 export const BINGO_BONUS = 50;

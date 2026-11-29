@@ -1,8 +1,8 @@
 import type { BoardTileInput, Move, MoveRecommendation } from "@shared/api";
-import { BOARD_SIZE, buildGrid, inBounds, readRun, wordOf, type Grid } from "./board";
+import { BOARD_SIZE, buildGrid, inBounds, readRun, wordOf, type Grid } from "./board.js";
 import type { Dictionary } from "./dictionary";
-import { generateMoves } from "./movegen";
-import { BINGO_BONUS, RACK_SIZE } from "./score";
+import { generateMoves } from "./movegen.js";
+import { BINGO_BONUS, RACK_SIZE } from "./score.js";
 
 const SUGGESTION_COUNT = 5;
 
