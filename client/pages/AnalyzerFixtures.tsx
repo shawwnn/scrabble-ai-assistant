@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
+import BlankTileDialog from "@/components/BlankTileDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
 import type { BoardTile } from "@/lib/game-data";
 import { tilePoints } from "@shared/tiles";
@@ -143,6 +144,7 @@ export default function AnalyzerFixtures() {
           </>}
         </section>
       </div>
+      <BlankTileDialog open={Boolean(editor.wildcardKey)} onOpenChange={(open) => { if (!open) editor.setWildcardKey(null); }} onSelect={editor.chooseWildcardLetter} />
     </div>
   );
 }

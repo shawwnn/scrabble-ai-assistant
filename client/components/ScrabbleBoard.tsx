@@ -61,6 +61,7 @@ export default function ScrabbleBoard({
             const isAffected = affectedKeySet.has(key);
             const pendingKeys = Object.keys(pending);
             const scoreAnchor = pendingKeys[pendingKeys.length - 1] === key;
+            const tileTextClass = tile?.wildcard ? "text-sky-500" : "text-slate-900";
             return (
               <button
                 type="button"
@@ -77,7 +78,7 @@ export default function ScrabbleBoard({
               >
                 {premium && !tile && <span className="absolute inset-0 grid place-items-center tracking-tight opacity-90">{premiumLabels[premium]}</span>}
                 {tile && (
-                  <span className={`absolute inset-[10%] grid place-items-center rounded-[18%] border text-[clamp(8px,3cqw,24px)] leading-none shadow-[0_2px_3px_rgba(15,23,42,.3)] ${isAffected && validationStatus === "valid" ? "border-emerald-400 bg-tile text-slate-900" : isAffected && validationStatus === "invalid" ? "border-rose-500 bg-tile text-slate-900" : isPending ? "border-amber-300 bg-tile text-slate-900" : "border-[#d6bc82] bg-tile text-slate-900"}`}>
+                  <span className={`absolute inset-[10%] grid place-items-center rounded-[18%] border text-[clamp(8px,3cqw,24px)] leading-none shadow-[0_2px_3px_rgba(15,23,42,.3)] ${isAffected && validationStatus === "valid" ? `border-emerald-400 bg-tile ${tileTextClass}` : isAffected && validationStatus === "invalid" ? `border-rose-500 bg-tile ${tileTextClass}` : isPending ? `border-amber-300 bg-tile ${tileTextClass}` : `border-[#d6bc82] bg-tile ${tileTextClass}`} `}>
                     {tile.letter}
                     <small className="absolute bottom-[7%] right-[8%] text-[clamp(5px,1.2cqw,10px)] font-bold">{tile.points}</small>
                   </span>

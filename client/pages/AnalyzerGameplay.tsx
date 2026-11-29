@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
+import BlankTileDialog from "@/components/BlankTileDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
 import type { BoardTile } from "@/lib/game-data";
@@ -8,6 +9,7 @@ import { formatCoordinate, parseCoordinate } from "@shared/coordinates";
 import { tilePoints } from "@shared/tiles";
 
 type Alternative = { rank: number; word: string; score: number; played?: boolean };
+type SerializedBoardCell = string | { letter: string; blank?: boolean };
 type GameplayTurn = {
   turn: number;
   player: string;
@@ -17,20 +19,22 @@ type GameplayTurn = {
   bagCount: number;
   alternatives: Alternative[];
   reviewStatus: "draft" | "needs-review" | "verified";
-  boardBefore?: Record<string, string>;
-  boardAfter?: Record<string, string>;
+  boardBefore?: Record<string, SerializedBoardCell>;
+  boardAfter?: Record<string, SerializedBoardCell>;
 };
 type GameplayReference = { gameId: string; title: string; dictionary?: string; status: string; turns: GameplayTurn[] };
 type GameSummary = { gameId: string; title: string; status: string; turnCount: number };
 
-function toBoard(boardBefore: Record<string, string> = {}): Record<string, BoardTile> {
-  return Object.fromEntries(Object.entries(boardBefore).flatMap(([coordinate, letter]) => {
+function toBoard(boardBefore: Record<string, SerializedBoardCell> = {}): Record<string, BoardTile> {
+  return Object.fromEntries(Object.entries(boardBefore).flatMap(([coordinate, value]) => {
     const parsed = parseCoordinate(coordinate);
-    return parsed ? [[`${parsed.row},${parsed.col}`, { letter, points: tilePoints[letter] ?? 0 }]] : [];
+    const letter = typeof value === "string" ? value : value.letter;
+    const wildcard = typeof value !== "string" && value.blank === true;
+    return parsed ? [[`${parsed.row},${parsed.col}`, { letter, points: wildcard ? 0 : tilePoints[letter] ?? 0, ...(wildcard ? { wildcard: true } : {}) }]] : [];
   }));
 }
 
-function getBoardAfter(turn: GameplayTurn): Record<string, string> {
+function getBoardAfter(turn: GameplayTurn): Record<string, SerializedBoardCell> {
   return { ...(turn.boardBefore ?? {}), ...Object.fromEntries((turn.played.tiles ?? []).map((tile) => [tile.coordinate, tile.letter])), ...(turn.boardAfter ?? {}) };
 }
 
@@ -114,7 +118,7 @@ export default function AnalyzerGameplay() {
     setSaveState("saving");
     const boardAfter = Object.fromEntries(Object.entries(editor.board).map(([key, tile]) => {
       const [row, col] = key.split(",").map(Number);
-      return [formatCoordinate(row, col), tile.letter];
+      return [formatCoordinate(row, col), tile.wildcard ? { letter: tile.letter, blank: true } : tile.letter];
     }));
     try {
       const response = await fetch(`/api/gameplay-references/${encodeURIComponent(gameId)}/turns/${turn.turn}`, {
@@ -166,6 +170,7 @@ export default function AnalyzerGameplay() {
         </div>
 
         <div className="flex items-center justify-between gap-3" aria-label="Turn pagination"><button type="button" onClick={() => selectTurn(reference.turns[turnIndex - 1].turn)} disabled={turnIndex <= 0} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40">← Previous</button><span className="text-sm font-semibold text-muted-foreground">{turnIndex + 1} of {reference.turns.length}</span><button type="button" onClick={() => selectTurn(reference.turns[turnIndex + 1].turn)} disabled={turnIndex < 0 || turnIndex >= reference.turns.length - 1} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40">Next →</button></div>
+        <BlankTileDialog open={Boolean(editor.wildcardKey)} onOpenChange={(open) => { if (!open) editor.setWildcardKey(null); }} onSelect={editor.chooseWildcardLetter} />
       </>}
     </div>
   );

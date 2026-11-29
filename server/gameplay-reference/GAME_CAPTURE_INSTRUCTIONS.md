@@ -114,5 +114,6 @@ Markdown remains useful for human context; JSON is the source used by Previous/N
 - Previous/Next controls are shown below the turn content as `← Previous | 1 of N | Next →`.
 - `ArrowLeft` selects the previous turn and `ArrowRight` selects the next turn when focus is not inside a form field.
 - The single board below the turn details reuses Fixture Lab behavior: click or drag rack tiles, click board tiles to return them to the rack, use the letter palette, and use A–Z/`?` keyboard selection after the board is focused.
+- Placing a blank (`?`) always opens the shared A–Z picker. The chosen letter is displayed in sky blue, remains marked as a blank, and scores zero points.
 - `Save turn correction` writes the current board as `boardAfter` and marks that turn `verified` in `game-data.json`. It does not rewrite the human Markdown narrative automatically.
 - `Load previous turn board` temporarily copies the prior turn's saved or verified board into the current editor, preserving the current turn's rack. This is the intended sequential-review workflow.
