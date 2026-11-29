@@ -1,116 +1,42 @@
-# Case Study: Board-Aware Scrabble Analysis for a Live Physical Board
-
-**Portfolio type:** Client-focused feature case study
-**Client profile:** Competitive player using a digital assistant while playing on a physical or simulated Scrabble board
-**Feature:** Board-aware move generation, reviewed fixtures, and controlled dictionary mismatch continuation
-**Date:** 2026-11-29
-
-## Executive summary
-
-A rack-only analyzer can produce technically valid words while still failing the position in front of the player. The client needed the assistant to understand fixed letters already on the board, score the complete placement including crosswords, and remain useful when a captured board contained words from a different dictionary edition.
-
-The delivered solution treats the board as a first-class input, records which existing tiles a move uses, preserves hook moves in the visible result set, and asks for explicit approval before continuing past a board-word dictionary mismatch. Reviewed fixtures provide a repeatable way to validate real positions before they enter the Manual Analyzer workflow.
+# Making Scrabble Move Analysis Board-Aware
 
 ## Problem
 
-The client supplied a position where the board contained `IRONE` and the rack contained `VIBCIDF`. The expected behavior was to use the board's `I`, `R`, `O`, `N`, or `E` as fixed letters without pretending that those letters were in the rack.
+Scrabble AI Assistant is designed as a companion for physical or simulated games. A player maintains the current board and rack, then asks the application for legal move suggestions. That workflow requires more than searching the rack in isolation.
 
-Three problems were visible:
-
-1. Some board-aware words, including `VIRID`, were difficult to find because the engine or result cutoff did not expose hook-based moves.
-2. Live scoring could count only newly placed tiles and undercount the main word's premiums and perpendicular words. In the `BIFID` example, the correct result was 25 points.
-3. A fixture could contain words such as `KO`, `UNREINED`, or `GU` that were valid in the client's source dictionary but absent from the application's selected word list. A hard failure made the assistant unusable for that captured position, while silently ignoring the mismatch would make the result misleading.
+Existing board letters must be treated as fixed tiles that can act as hooks, anchors, and part of crosswords. They must not be consumed from the rack or overwritten. Scoring also needs to include the complete main word and any perpendicular words created by a placement. A captured board can introduce a second problem: a word may be valid in the source game but absent from the selected dictionary bundled with the application.
 
 ## Solution
 
-### 1. Full-board move generation
+The analyzer was built around the complete 15×15 board rather than a rack-only search.
 
-The engine now searches against the occupied 15×15 grid. It reads existing letters as fixed path segments and places only rack tiles on empty squares. Cross-check masks constrain each new letter using the perpendicular word it would create.
+- `server/lib/movegen.ts` searches both directions through the dictionary trie, reads occupied squares as fixed letters, uses cross-check masks for perpendicular words, and places new tiles only on empty squares.
+- Each move records rack tiles placed, existing board hooks, all existing board tiles used, crosswords, coordinates, direction, remaining rack, and score through the shared types in `shared/api.ts`.
+- `server/lib/score.ts` scores the main word and every perpendicular word. Premium squares apply only to newly placed tiles, blank tiles score zero, and seven-tile plays receive the bingo bonus.
+- The analyzer preserves legal hook and cross-word-anchor moves in the visible results even when they fall outside the normal per-word-length limit. This keeps valid board-aware alternatives inspectable instead of hiding them behind a score cutoff.
 
-Every move records:
+The Manual Analyzer provides the working flow: place tiles on the board, enter the rack, optionally load a reviewed fixture, and submit the position to `POST /api/analyze` for ranked suggestions from `CSW2024` and `NWL2023`.
 
-- rack tiles placed;
-- existing main-word hooks;
-- all existing board tiles used by the move, including cross-word anchors;
-- perpendicular words formed;
-- score, bingo state, coordinates, and direction.
+Dictionary mismatch handling is deliberately explicit. By default, analysis stops when an existing board word is missing from the selected word list. The UI shows the affected words and offers **Analyze anyway**. That action sends `allowInvalidBoardWords: true`, allowing best-effort analysis while returning warnings that remain visible on the Results page.
 
-This gives the client both the recommendation and the explanation of how the board position enabled it.
-
-### 2. Result visibility and scoring integrity
-
-The default result list preserves score-ranked moves and additionally retains legal moves that use board hooks. This means a move such as `VIRID` is not silently dropped just because several other words have higher scores within the same length group.
-
-The live scorer now evaluates the complete move. For the tested `BIFID` placement over `IRONE`, it reports:
-
-```text
-BIFID + BO + IN + FE = 25 points
-```
-
-Premiums are activated only by newly placed tiles, and existing board tiles remain ordinary face-value contributors.
-
-### 3. Reviewed fixture workflow
-
-The client can load a board scenario into Fixture Lab, correct its coordinates and rack, then choose **Save & mark reviewed**. Manual Analyzer shows fixture review status and refuses to load an unreviewed fixture. This makes the fixture state auditable and keeps uncertain captures out of the trusted analysis path.
-
-### 4. Controlled dictionary continuation
-
-The normal analysis path stops when an existing board run is missing from the selected dictionary. The UI shows the specific missing words and asks whether to continue.
-
-If the client chooses **Analyze anyway**, the request includes `allowInvalidBoardWords: true`. The engine continues while returning warnings, and the Results page displays an amber notice that dictionary-specific words may be absent. Newly created words and crosswords remain dictionary-validated.
+Captured positions use a separate Fixture Lab workflow. A fixture can be corrected and saved with **Save & mark reviewed**; the Manual Analyzer only loads fixtures marked as reviewed. This keeps uncertain board coordinates and rack data out of the trusted analysis path without deleting the original fixture.
 
 ## Outcome
 
-The feature addresses the client's actual board rather than an abstract rack-only word search:
+The current implementation can analyze a real board position instead of treating the rack as the entire game state.
 
-- Existing board letters can be used as hooks without being consumed or overwritten.
-- `VIRID` is generated and remains visible in the covered `IRONE`/`VIBCIDF` position.
-- The `BIFID` board position is scored as 25 points, including the crosswords `BO`, `IN`, and `FE`.
-- Unreviewed fixtures cannot be loaded into Manual Analyzer.
-- A dictionary mismatch becomes a deliberate, reversible decision instead of an opaque dead end.
-- Results preserve a visible warning, so the client knows the output is best-effort.
+- In the covered `IRONE` board / `VIBCIDF` rack position, tests confirm that all five existing letters can be used as hooks without overwriting board tiles.
+- The same position finds `VIRID` through the existing `R` hook. The regression test records it as a four-rack-tile, 9-point vertical move, and verifies that it remains visible in the default suggestions.
+- The live scorer validates `BIFID` over `IRONE` as 25 points, including the main word and the perpendicular words `BO`, `IN`, and `FE`.
+- Dictionary differences become visible warnings rather than silent failures or unqualified claims of completeness.
+- Reviewed fixtures provide repeatable, human-verified scenarios for analysis and regression work.
 
-The implementation is backed by engine, server-rule, and client-scoring tests, plus TypeScript and production-build validation.
+The repository contains focused coverage in `server/lib/moves.test.ts`, `server/tests/rules.test.ts`, and `client/lib/game-data.spec.ts`, alongside the TypeScript and production-build checks defined in the project scripts.
 
 ## Tradeoffs
 
-### What the client gains
-
-- More faithful analysis of real board states.
-- Better explanation of why a move is legal and which board letters it uses.
-- A practical path through dictionary-version drift.
-- Repeatable reviewed scenarios for regression testing and demonstration.
-
-### What the client accepts
-
-- “Analyze anyway” is not a promise of dictionary completeness.
-- Preserving hook coverage can show more moves than the nominal per-length limit.
-- Fixture approval adds a manual step, but that step protects analysis quality.
-- Repeated dictionary warnings still indicate a maintenance need: the word-list assets should eventually be synchronized with the client's intended ruleset.
-
-## Design decision
-
-The key product decision was to separate **tolerance** from **validity**:
-
-- tolerate an already-present word that the selected dictionary does not recognize, only after user approval;
-- continue enforcing structural rules and dictionary validation for the new move itself.
-
-This gives the client a useful answer under imperfect real-world input without presenting an unverified answer as authoritative.
-
-## Evidence and implementation map
-
-| Concern | Implementation |
-| --- | --- |
-| Board-aware generation | `server/lib/movegen.ts` |
-| Board-word warning and override | `server/lib/analyze.ts`, `server/routes/analyze.ts` |
-| Shared request/result contract | `shared/api.ts` |
-| Manual confirmation UI | `client/pages/AnalyzerManual.tsx` |
-| Result warning UI | `client/pages/AnalyzerResults.tsx` |
-| Reviewed fixture workflow | `client/pages/AnalyzerFixtures.tsx`, `server/routes/fixtures.ts` |
-| Coordinate conversion | `client/lib/analyzer-fixture.ts` |
-| Engine regression coverage | `server/lib/moves.test.ts` |
-| Scoring regression coverage | `server/tests/rules.test.ts`, `client/lib/game-data.spec.ts` |
-
-## Recommended next step
-
-Capture the client's preferred dictionary edition as a versioned asset and use the reviewed fixture collection as a compatibility suite. The override should remain available for edge cases, but a stable dictionary/ruleset should be the default path for production recommendations.
+- The recommendation is ranked by immediate move score. It is not presented as a full long-term strategy or game-theoretic solver.
+- Continuing after a dictionary mismatch is useful for imperfect real-world captures, but valid words from the missing dictionary can still be absent from the results. The override is an analysis aid, not dictionary synchronization.
+- Preserving board-hook coverage can produce more visible suggestions than the nominal five-per-word-length limit.
+- Fixture review adds a manual verification step. That is a deliberate cost because the application cannot reliably infer whether a captured coordinate or letter is correct.
+- The project includes an image-analysis route backed by Gemini, but the board-aware manual workflow remains the clearest repository-verified path because it does not depend on an external AI service being configured.
