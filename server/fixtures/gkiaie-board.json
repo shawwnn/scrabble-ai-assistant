@@ -1,0 +1,116 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": {
+    "word": "POTE",
+    "direction": "across",
+    "tiles": [
+      {
+        "coord": "J1",
+        "letter": "P"
+      },
+      {
+        "coord": "K1",
+        "letter": "O"
+      },
+      {
+        "coord": "L1",
+        "letter": "T"
+      },
+      {
+        "coord": "M1",
+        "letter": "E"
+      }
+    ]
+  },
+  "words": [],
+  "occupied_tiles": {
+    "J1": "P",
+    "K1": "O",
+    "L1": "T",
+    "M1": "E",
+    "B2": "A",
+    "F2": "R",
+    "L2": "W",
+    "M2": "E",
+    "N2": "E",
+    "O2": "N",
+    "B3": "I",
+    "F3": "A",
+    "K3": "P",
+    "L3": "O",
+    "M3": "N",
+    "N3": "D",
+    "B4": "R",
+    "D4": "T",
+    "F4": "D",
+    "H4": "V",
+    "J4": "Q",
+    "K4": "I",
+    "L4": "S",
+    "B5": "T",
+    "D5": "A",
+    "E5": "N",
+    "F5": "I",
+    "G5": "M",
+    "H5": "A",
+    "I5": "T",
+    "J5": "I",
+    "B6": "H",
+    "C6": "O",
+    "D6": "S",
+    "F6": "X",
+    "H6": "R",
+    "I6": "A",
+    "J6": "N",
+    "K6": "G",
+    "L6": "E",
+    "C7": "U",
+    "D7": "T",
+    "H7": "V",
+    "A8": "D",
+    "B8": "O",
+    "C8": "Z",
+    "D8": "E",
+    "H8": "E",
+    "C9": "O",
+    "D9": "F",
+    "D10": "U",
+    "H10": "J",
+    "D11": "L",
+    "E11": "I",
+    "F11": "F",
+    "G11": "T",
+    "H11": "A",
+    "I11": "B",
+    "J11": "L",
+    "K11": "E",
+    "D12": "L",
+    "H12": "D",
+    "D13": "Y",
+    "H13": "I",
+    "H14": "N",
+    "H15": "G",
+    "K12": "R",
+    "L12": "U",
+    "M12": "S",
+    "N12": "H",
+    "O12": "Y"
+  },
+  "rack": ["G", "K", "I", "A", "I", "?", "E"],
+  "user_suggested_best_word": {
+    "word": "YIKE",
+    "direction": "down",
+    "score": 33,
+    "tiles": [
+      { "coord": "O12", "letter": "Y", "placed": false },
+      { "coord": "O13", "letter": "I", "placed": true },
+      { "coord": "O14", "letter": "K", "placed": true },
+      { "coord": "O15", "letter": "E", "placed": true }
+    ],
+    "reason": "Preserves the blank tile while using the triple-word square for a high-point play."
+  },
+  "reviewed": false
+}
