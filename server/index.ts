@@ -9,6 +9,7 @@ import validateMoveRouter from "./routes/validateMove";
 import { loadDictionary } from "./lib/dictionary";
 import { handleGeminiHealth } from "./routes/gemini-health";
 import { handleFixture, handleFixtures, updateFixture } from "./routes/fixtures";
+import { handleGameplayReference, handleGameplayReferences, updateGameplayTurn } from "./routes/gameplayReferences";
 
 export function createServer() {
   const app = express();
@@ -31,6 +32,9 @@ export function createServer() {
   app.get("/api/fixtures", handleFixtures);
   app.get("/api/fixtures/:name", handleFixture);
   app.put("/api/fixtures/:name", updateFixture);
+  app.get("/api/gameplay-references", handleGameplayReferences);
+  app.get("/api/gameplay-references/:gameId", handleGameplayReference);
+  app.put("/api/gameplay-references/:gameId/turns/:turnNumber", updateGameplayTurn);
   app.use("/api/games", gamesRouter);
   app.use("/api/validate-move", validateMoveRouter);
 

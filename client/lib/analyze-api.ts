@@ -7,6 +7,10 @@ export async function requestAnalysis(request: AnalyzeRequest): Promise<AnalyzeR
     body: JSON.stringify(request),
   });
   const body = (await response.json()) as AnalyzeResponse | AnalyzeErrorResponse;
-  if (!response.ok) throw new Error("error" in body ? body.error : "Analysis failed.");
+  if (!response.ok) {
+    const message = "error" in body ? body.error : "Analysis failed.";
+    const issues = "issues" in body && body.issues?.length ? ` ${body.issues.join(" ")}` : "";
+    throw new Error(`${message}${issues}`);
+  }
   return body as AnalyzeResponse;
 }

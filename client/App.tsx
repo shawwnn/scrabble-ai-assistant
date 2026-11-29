@@ -22,6 +22,7 @@ import AnalyzerResults from "./pages/AnalyzerResults";
 import AnalyzerError from "./pages/AnalyzerError";
 import AnalyzerFixtures from "./pages/AnalyzerFixtures";
 import AnalyzerManual from "./pages/AnalyzerManual";
+import AnalyzerGameplay from "./pages/AnalyzerGameplay";
 
 const queryClient = new QueryClient();
 
@@ -38,6 +39,7 @@ const App = () => (
               <Route index element={<AnalyzerHome />} />
               <Route path="upload" element={<AnalyzerUpload />} />
               <Route path="fixtures" element={<AnalyzerFixtures />} />
+              <Route path="gameplay" element={<AnalyzerGameplay />} />
               <Route path="manual" element={<AnalyzerManual />} />
               <Route path="processing" element={<AnalyzerProcessing />} />
               <Route path="results" element={<AnalyzerResults />} />

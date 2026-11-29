@@ -15,12 +15,13 @@ export interface AnalysisResult {
   recommendation: MoveRecommendation | null;
   suggestions: Move[];
   suggestionCountsByLength: Record<string, number>;
+  suggestionCountsByLengthAtLeast30: Record<string, number>;
 }
 
 export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary: Dictionary, options: AnalysisOptions = {}): AnalysisResult {
   const limitPerWordLength = options.limitPerWordLength ?? SUGGESTION_COUNT;
   const { grid, issues } = buildGrid(tiles);
-  if (issues.length > 0) return { issues, recommendation: null, suggestions: [], suggestionCountsByLength: {} };
+  if (issues.length > 0) return { issues, recommendation: null, suggestions: [], suggestionCountsByLength: {}, suggestionCountsByLengthAtLeast30: {} };
 
   const invalidWords = findInvalidBoardWords(grid, dictionary);
   if (invalidWords.length > 0) {
@@ -29,6 +30,7 @@ export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary
       recommendation: null,
       suggestions: [],
       suggestionCountsByLength: {},
+      suggestionCountsByLengthAtLeast30: {},
     };
   }
 
@@ -36,8 +38,9 @@ export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary
   const suggestions = rankMovesByLength(moves, limitPerWordLength);
   const best = selectBestMove(moves);
   const suggestionCountsByLength = countByWordLength(moves);
-  if (!best) return { issues: [], recommendation: null, suggestions, suggestionCountsByLength };
-  return { issues: [], recommendation: { ...best, explanation: explain(best, rack.length) }, suggestions, suggestionCountsByLength };
+  const suggestionCountsByLengthAtLeast30 = countByWordLength(moves.filter((move) => move.score >= 30));
+  if (!best) return { issues: [], recommendation: null, suggestions, suggestionCountsByLength, suggestionCountsByLengthAtLeast30 };
+  return { issues: [], recommendation: { ...best, explanation: explain(best, rack.length) }, suggestions, suggestionCountsByLength, suggestionCountsByLengthAtLeast30 };
 }
 
 export function selectBestMove(moves: Move[]): Move | null {

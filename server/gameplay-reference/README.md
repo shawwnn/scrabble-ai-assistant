@@ -9,7 +9,8 @@ Keep this collection separate from `server/fixtures`: fixtures are executable te
 ```text
 gameplay-reference/
 ├── full-game-001/
-│   └── game-record.md
+│   ├── game-record.md
+│   └── game-data.json
 └── README.md
 ```
 
@@ -21,6 +22,7 @@ gameplay-reference/
 - Record the visible UI state alongside each move: screen title, player/opponent scores, bag count, rack, board placement, move score, rank, and displayed alternatives.
 - Put good-play branches or either/or routes under the relevant move as analysis branches, clearly marked as not played.
 - Keep uncertainty and questions in a short note under the move instead of guessing.
+- The read-only review page is available at `/analyzer/gameplay`; it navigates the JSON `turns` array and keeps the selected game and turn in the URL.
 
 ## UI-first move-record format
 
@@ -36,3 +38,7 @@ Displayed suggestions: Joins 40 (rank 1), Joins 40 (rank 2), Djins 30 (rank 3)
 ```
 
 Classical expert notation can be added as a secondary layer, but the played move sequence is the primary reference.
+
+## Coordinate reminder
+
+The opening move must cover `H8`, but the center may contain any letter in the opening word. It is not always the middle letter. Record exact `A1–O15` coordinates from the source board; for example, the verified `JOINS` opening runs vertically `H4–H8`, with `S` on the center.

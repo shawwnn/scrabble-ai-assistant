@@ -139,7 +139,7 @@ export const handleAnalyze: RequestHandler = (req, res) => {
       res.status(400).json(body);
       return;
     }
-    analyses.push({ dictionary: name, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength });
+    analyses.push({ dictionary: name, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength, suggestionCountsByLengthAtLeast30: result.suggestionCountsByLengthAtLeast30 });
   }
   const primary = analyses.find((analysis) => analysis.dictionary === dictionaryName) ?? analyses[0];
   if (!primary) {

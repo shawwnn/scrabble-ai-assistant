@@ -7,14 +7,20 @@ import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { tilePoints } from "@shared/tiles";
 import type { Move } from "@shared/api";
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 export default function AnalyzerResults() {
+  const navigate = useNavigate();
   const { data, error, isLoading } = useAnalyzerSuggestions();
   const [selected, setSelected] = useState<Move | null>(null);
   const [expanding, setExpanding] = useState(false);
   const [resultsExpanded, setResultsExpanded] = useState(false);
 
   useEffect(() => setSelected(data?.recommendation ?? null), [data]);
+
+  useEffect(() => {
+    if (!data) navigate("/analyzer/manual", { replace: true });
+  }, [data, navigate]);
 
   const board = useMemo(() => Object.fromEntries((data?.board ?? []).map((tile) => [`${tile.row},${tile.col}`, { letter: tile.letter, points: tile.blank ? 0 : tilePoints[tile.letter] ?? 0, ...(tile.blank ? { wildcard: true } : {}) }])), [data]);
   const pending = useMemo(() => Object.fromEntries((selected?.tiles ?? []).map((tile) => [`${tile.row},${tile.col}`, { letter: tile.letter, points: tilePoints[tile.letter] ?? 0 }])), [selected]);
@@ -31,7 +37,7 @@ export default function AnalyzerResults() {
   }
 
   return (
-    <section className="space-y-6">
+    <section className="min-w-0 space-y-6">
       <header>
         <p className="text-xs font-semibold uppercase tracking-wider text-primary">Step 3</p>
         <h1 className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">Analysis results</h1>
@@ -52,7 +58,7 @@ export default function AnalyzerResults() {
         </div>
       )}
 
-      {data && (data.suggestions.length > 0 ? <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,560px)_minmax(0,1fr)] xl:items-start"><div className="min-w-0 space-y-3"><ScrabbleBoard board={board} pending={pending} validationStatus={selected ? "valid" : "unchanged"} moveScore={selected?.score ?? 0} /><p className="text-sm text-muted-foreground">Rack: <strong className="tracking-[.2em]">{data.rack.join(" ")}</strong></p></div><div className={`min-w-0 max-w-full overflow-x-hidden rounded-2xl border border-border bg-card p-3 shadow-sm md:max-h-none md:overflow-visible ${resultsExpanded ? "fixed inset-x-0 bottom-0 z-30 max-h-[78vh] overflow-y-auto rounded-b-none" : "max-h-52 overflow-hidden"}`}><button type="button" aria-expanded={resultsExpanded} onClick={() => setResultsExpanded((current) => !current)} className="mb-2 flex w-full items-center justify-center rounded-lg py-1 text-xs font-semibold text-muted-foreground md:hidden"><span className="h-1.5 w-16 rounded-full bg-border" /><span className="sr-only">{resultsExpanded ? "Collapse" : "Expand"} results</span></button><SuggestionList analyses={data.comparisons.length ? data.comparisons : [data]} onSelect={(move) => { setSelected(move); setResultsExpanded(false); }} onExpand={expandResults} expanding={expanding} /></div></div> : <p className="text-sm text-muted-foreground">No legal moves were found for this rack.</p>)}
+      {data && (data.suggestions.length > 0 ? <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)] xl:items-start"><div className="min-w-0 space-y-3"><ScrabbleBoard board={board} pending={pending} validationStatus={selected ? "valid" : "unchanged"} moveScore={selected?.score ?? 0} /><p className="text-sm text-muted-foreground">Rack: <strong className="tracking-[.2em]">{data.rack.join(" ")}</strong></p></div><div className={`w-full min-w-0 max-w-full overflow-x-hidden rounded-2xl border border-border bg-card p-3 shadow-sm md:max-h-none md:overflow-visible ${resultsExpanded ? "max-h-none overflow-visible" : "max-h-52 overflow-hidden"}`}><button type="button" aria-expanded={resultsExpanded} onClick={() => setResultsExpanded((current) => !current)} className="mb-2 flex w-full items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold text-muted-foreground md:hidden"><span className="h-1.5 w-12 rounded-full bg-border" /><span>{resultsExpanded ? "Hide move options" : "Show all move options"}</span></button><SuggestionList analyses={data.comparisons.length ? data.comparisons : [data]} onSelect={(move) => { setSelected(move); setResultsExpanded(false); }} onExpand={expandResults} expanding={expanding} /></div></div> : <p className="text-sm text-muted-foreground">No legal moves were found for this rack.</p>)}
     </section>
   );
 }

@@ -1,0 +1,1086 @@
+{
+  "gameId": "full-game-001",
+  "title": "Full Gameplay Reference 001",
+  "dictionary": "CSW2024",
+  "status": "needs-review",
+  "sourceMarkdown": "game-record.md",
+  "reviewWorkflow": {
+    "turnNavigation": {
+      "previous": "ArrowLeft",
+      "next": "ArrowRight",
+      "pagerPosition": "below-turn-content"
+    },
+    "manualBoardEditor": {
+      "behaviorSource": "Fixture Lab",
+      "placement": "click-or-drag",
+      "keyboardTiles": "A-Z-and-question-mark-after-board-focus",
+      "inheritPreviousBoard": "temporary-button",
+      "saveMarksVerified": true,
+      "persistence": "save-boardAfter-to-this-gameplay-turn"
+    }
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "player": "You",
+      "rack": [
+        "N",
+        "I",
+        "D",
+        "J",
+        "O",
+        "S",
+        "P"
+      ],
+      "played": {
+        "word": "JOINS",
+        "score": 40,
+        "placementNote": "Vertically from H4 through H8; J is on the H4 double-letter square and S is on the H8 center square",
+        "start": "H4",
+        "direction": "vertical",
+        "tiles": [
+          {
+            "coordinate": "H4",
+            "letter": "J",
+            "blank": false
+          },
+          {
+            "coordinate": "H5",
+            "letter": "O",
+            "blank": false
+          },
+          {
+            "coordinate": "H6",
+            "letter": "I",
+            "blank": false
+          },
+          {
+            "coordinate": "H7",
+            "letter": "N",
+            "blank": false
+          },
+          {
+            "coordinate": "H8",
+            "letter": "S",
+            "blank": false
+          }
+        ]
+      },
+      "boardBefore": {},
+      "scoreAfter": {
+        "you": 40,
+        "opponent": 0
+      },
+      "bagCount": 86,
+      "alternatives": [
+        {
+          "rank": 1,
+          "word": "Joins",
+          "score": 40
+        },
+        {
+          "rank": 2,
+          "word": "Joins",
+          "score": 40
+        },
+        {
+          "rank": 3,
+          "word": "Djins",
+          "score": 30
+        }
+      ],
+      "reviewStatus": "verified"
+    },
+    {
+      "turn": 2,
+      "player": "Judor",
+      "rack": [
+        "I",
+        "E",
+        "T",
+        "S",
+        "O",
+        "F",
+        "T"
+      ],
+      "played": {
+        "word": "TOFT",
+        "score": 24,
+        "placementNote": "Vertically immediately to the right of JOINS; final T connects across to form IT",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 40,
+        "opponent": 24
+      },
+      "bagCount": 81,
+      "alternatives": [
+        {
+          "rank": 6,
+          "word": "Toft",
+          "score": 24,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Footiest",
+          "score": 72
+        },
+        {
+          "rank": 2,
+          "word": "Footiest",
+          "score": 72
+        }
+      ],
+      "reviewStatus": "needs-review",
+      "boardAfter": {
+        "H4": "J",
+        "H5": "O",
+        "H6": "I",
+        "H7": "N",
+        "H8": "S",
+        "I3": "T",
+        "I4": "O",
+        "I5": "F",
+        "I6": "T"
+      }
+    },
+    {
+      "turn": 3,
+      "player": "You",
+      "rack": [
+        "D",
+        "P",
+        "A",
+        "A",
+        "O",
+        "R",
+        "T"
+      ],
+      "played": {
+        "word": "ADAPTORS",
+        "score": 92,
+        "placementNote": "Horizontally through the center using the existing S from JOINS; newly played letters ADAPTOR",
+        "direction": "horizontal"
+      },
+      "scoreAfter": {
+        "you": 132,
+        "opponent": 24
+      },
+      "bagCount": 77,
+      "alternatives": [
+        {
+          "rank": 1,
+          "word": "Adaptors",
+          "score": 92,
+          "played": true
+        },
+        {
+          "rank": 2,
+          "word": "Adaptor",
+          "score": 69
+        },
+        {
+          "rank": 3,
+          "word": "Adaptor",
+          "score": 65
+        }
+      ],
+      "reviewStatus": "verified",
+      "boardAfter": {
+        "H4": "J",
+        "H5": "O",
+        "H6": "I",
+        "H7": "N",
+        "H8": "S",
+        "I3": "T",
+        "I4": "O",
+        "I5": "F",
+        "I6": "T",
+        "A8": "A",
+        "B8": "D",
+        "C8": "A",
+        "D8": "P",
+        "E8": "T",
+        "F8": "O",
+        "G8": "R"
+      }
+    },
+    {
+      "turn": 4,
+      "player": "Judor",
+      "rack": [
+        "I",
+        "E",
+        "S",
+        "H",
+        "M",
+        "R",
+        "U"
+      ],
+      "played": {
+        "word": "MURPHIES",
+        "score": 80,
+        "placementNote": "Vertically through the existing P in ADAPTORS; newly played letters MURHIES",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 132,
+        "opponent": 104
+      },
+      "bagCount": 70,
+      "alternatives": [
+        {
+          "rank": 1,
+          "word": "Murphies",
+          "score": 80,
+          "played": true
+        },
+        {
+          "rank": 2,
+          "word": "Misjoins",
+          "score": 53
+        },
+        {
+          "rank": 3,
+          "word": "Murshid",
+          "score": 42
+        }
+      ],
+      "reviewStatus": "verified",
+      "boardAfter": {
+        "H4": "J",
+        "H5": "O",
+        "H6": "I",
+        "H7": "N",
+        "H8": "S",
+        "I3": "T",
+        "I4": "O",
+        "I5": "F",
+        "I6": "T",
+        "A8": "A",
+        "B8": "D",
+        "C8": "A",
+        "D8": "P",
+        "E8": "T",
+        "F8": "O",
+        "G8": "R",
+        "D5": "M",
+        "D6": "U",
+        "D7": "U",
+        "D9": "H",
+        "D11": "E",
+        "D10": "I",
+        "D12": "S"
+      }
+    },
+    {
+      "turn": 5,
+      "player": "You",
+      "rack": [
+        "?",
+        "E",
+        "I",
+        "N",
+        "O",
+        "S",
+        "U"
+      ],
+      "played": {
+        "word": "SINUOSE",
+        "score": 65,
+        "placementNote": "Vertically on the right side of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 197,
+        "opponent": 104
+      },
+      "bagCount": 63,
+      "alternatives": [
+        {
+          "rank": 10,
+          "word": "Sinuose",
+          "score": 65,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Uhsonsie",
+          "score": 72
+        },
+        {
+          "rank": 2,
+          "word": "Idoneous",
+          "score": 70
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 6,
+      "player": "Judor",
+      "rack": [
+        "E",
+        "E",
+        "G",
+        "L",
+        "O",
+        "O",
+        "Y"
+      ],
+      "played": {
+        "word": "GOEY",
+        "score": 30,
+        "placementNote": "Vertically in the upper-left area of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 197,
+        "opponent": 134
+      },
+      "bagCount": 56,
+      "alternatives": [
+        {
+          "rank": 9,
+          "word": "Goey",
+          "score": 30,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Elogy",
+          "score": 32
+        },
+        {
+          "rank": 2,
+          "word": "Ology",
+          "score": 32
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 7,
+      "player": "You",
+      "rack": [
+        "B",
+        "F",
+        "I",
+        "I",
+        "I",
+        "M",
+        "T"
+      ],
+      "played": {
+        "word": "FIB",
+        "score": 30,
+        "placementNote": "Vertically near the upper-center of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 227,
+        "opponent": 134
+      },
+      "bagCount": 52,
+      "alternatives": [
+        {
+          "rank": 1,
+          "word": "Fib",
+          "score": 30,
+          "played": true
+        },
+        {
+          "rank": 2,
+          "word": "Fib",
+          "score": 28
+        },
+        {
+          "rank": 3,
+          "word": "Tift",
+          "score": 28
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 8,
+      "player": "Judor",
+      "rack": [
+        "E",
+        "L",
+        "O",
+        "A",
+        "A",
+        "E",
+        "I"
+      ],
+      "played": {
+        "word": "EEL",
+        "score": 22,
+        "placementNote": "Vertically in the upper-right area of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 227,
+        "opponent": 156
+      },
+      "bagCount": 49,
+      "alternatives": [
+        {
+          "rank": 5,
+          "word": "Eel",
+          "score": 22,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Alee",
+          "score": 29
+        },
+        {
+          "rank": 2,
+          "word": "Eale",
+          "score": 25
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 9,
+      "player": "You",
+      "rack": [
+        "I",
+        "I",
+        "M",
+        "T",
+        "D",
+        "E",
+        "E"
+      ],
+      "played": {
+        "word": "DIE",
+        "score": 40,
+        "placementNote": "Vertically on the right side of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 267,
+        "opponent": 156
+      },
+      "bagCount": 46,
+      "alternatives": [
+        {
+          "rank": 6,
+          "word": "Die",
+          "score": 40,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Dime",
+          "score": 46
+        },
+        {
+          "rank": 2,
+          "word": "Dim",
+          "score": 44
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 10,
+      "player": "Judor",
+      "rack": [
+        "O",
+        "A",
+        "A",
+        "I",
+        "E",
+        "L",
+        "R"
+      ],
+      "played": {
+        "word": "NAILER",
+        "score": 21,
+        "placementNote": "Horizontally across the middle-right of the board",
+        "direction": "horizontal"
+      },
+      "scoreAfter": {
+        "you": 267,
+        "opponent": 177
+      },
+      "bagCount": 43,
+      "alternatives": [
+        {
+          "rank": 6,
+          "word": "Nailer",
+          "score": 21,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Olearia",
+          "score": 68
+        },
+        {
+          "rank": 2,
+          "word": "Areola",
+          "score": 24
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 11,
+      "player": "You",
+      "rack": [
+        "I",
+        "M",
+        "T",
+        "E",
+        "N",
+        "R",
+        "T"
+      ],
+      "played": {
+        "word": "INTERMAT",
+        "score": 61,
+        "placementNote": "Vertically along the left edge of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 328,
+        "opponent": 177
+      },
+      "bagCount": 38,
+      "alternatives": [
+        {
+          "rank": 3,
+          "word": "Intermat",
+          "score": 61,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Intermit",
+          "score": 72
+        },
+        {
+          "rank": 2,
+          "word": "Martinet",
+          "score": 61
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 12,
+      "player": "Judor",
+      "rack": [
+        "O",
+        "A",
+        "A",
+        "H",
+        "L",
+        "N",
+        "N"
+      ],
+      "played": {
+        "word": "HOON",
+        "score": 15,
+        "placementNote": "Vertically near the center-left of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 328,
+        "opponent": 192
+      },
+      "bagCount": 31,
+      "alternatives": [
+        {
+          "rank": 90,
+          "word": "Hoon",
+          "score": 15,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Tanh",
+          "score": 31
+        },
+        {
+          "rank": 2,
+          "word": "Honan",
+          "score": 28
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 13,
+      "player": "You",
+      "rack": [
+        "D",
+        "E",
+        "E",
+        "I",
+        "I",
+        "K",
+        "U"
+      ],
+      "played": {
+        "word": "KID",
+        "score": 27,
+        "placementNote": "Vertically in the lower-right area of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 355,
+        "opponent": 192
+      },
+      "bagCount": 28,
+      "alternatives": [
+        {
+          "rank": 1,
+          "word": "Kid",
+          "score": 27,
+          "played": true
+        },
+        {
+          "rank": 2,
+          "word": "Etude",
+          "score": 28
+        },
+        {
+          "rank": 3,
+          "word": "Dike",
+          "score": 26
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 14,
+      "player": "Judor",
+      "rack": [
+        "A",
+        "A",
+        "L",
+        "N",
+        "C",
+        "Q",
+        "R"
+      ],
+      "played": {
+        "word": "NALLA",
+        "score": 12,
+        "placementNote": "Vertically in the upper-right area of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 355,
+        "opponent": 204
+      },
+      "bagCount": 25,
+      "alternatives": [
+        {
+          "rank": 43,
+          "word": "Nalla",
+          "score": 12,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Franc",
+          "score": 24
+        },
+        {
+          "rank": 2,
+          "word": "Credal",
+          "score": 24
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 15,
+      "player": "You",
+      "rack": [
+        "E",
+        "E",
+        "I",
+        "U",
+        "?",
+        "O",
+        "X"
+      ],
+      "played": {
+        "word": "XI",
+        "score": 38,
+        "placementNote": "Vertically in the lower-left/center area of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 393,
+        "opponent": 204
+      },
+      "bagCount": 21,
+      "alternatives": [
+        {
+          "rank": 9,
+          "word": "Xi",
+          "score": 38,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Oxies",
+          "score": 44
+        },
+        {
+          "rank": 2,
+          "word": "Oxime",
+          "score": 44
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 16,
+      "player": "Judor",
+      "rack": [
+        "C",
+        "Q",
+        "R",
+        "A",
+        "E",
+        "G",
+        "R"
+      ],
+      "played": {
+        "word": "CAGER",
+        "score": 29,
+        "placementNote": "Vertically along the upper-right edge of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 393,
+        "opponent": 233
+      },
+      "bagCount": 19,
+      "alternatives": [
+        {
+          "rank": 1,
+          "word": "Cager",
+          "score": 29,
+          "played": true
+        },
+        {
+          "rank": 2,
+          "word": "Carer",
+          "score": 27
+        },
+        {
+          "rank": 3,
+          "word": "Racer",
+          "score": 27
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 17,
+      "player": "You",
+      "rack": [
+        "E",
+        "E",
+        "U",
+        "?",
+        "O",
+        "A",
+        "O"
+      ],
+      "played": {
+        "word": "EAU",
+        "score": 7,
+        "placementNote": "Vertically in the lower-right area of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 400,
+        "opponent": 233
+      },
+      "bagCount": 14,
+      "alternatives": [
+        {
+          "rank": 752,
+          "word": "Eau",
+          "score": 7,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Zooeae",
+          "score": 28
+        },
+        {
+          "rank": 2,
+          "word": "Auas",
+          "score": 21
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 18,
+      "player": "Judor",
+      "rack": [
+        "Q",
+        "R",
+        "A",
+        "E",
+        "G",
+        "P",
+        "Y"
+      ],
+      "played": {
+        "word": "GRAPEY",
+        "score": 42,
+        "placementNote": "Vertically along the right edge of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 400,
+        "opponent": 275
+      },
+      "bagCount": 12,
+      "alternatives": [
+        {
+          "rank": 1,
+          "word": "Grapey",
+          "score": 42,
+          "played": true
+        },
+        {
+          "rank": 2,
+          "word": "Gyp",
+          "score": 31
+        },
+        {
+          "rank": 3,
+          "word": "Gyp",
+          "score": 30
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 19,
+      "player": "You",
+      "rack": [
+        "E",
+        "E",
+        "?",
+        "O",
+        "O",
+        "W",
+        "Z"
+      ],
+      "played": {
+        "word": "ZO",
+        "score": 49,
+        "placementNote": "Vertically in the lower-right corner area of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 449,
+        "opponent": 275
+      },
+      "bagCount": 6,
+      "alternatives": [
+        {
+          "rank": 8,
+          "word": "Zo",
+          "score": 49,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Zooeae",
+          "score": 68
+        },
+        {
+          "rank": 2,
+          "word": "Mozo",
+          "score": 56
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 20,
+      "player": "Judor",
+      "rack": [
+        "Q",
+        "A",
+        "B",
+        "C",
+        "D",
+        "S",
+        "U"
+      ],
+      "played": {
+        "word": "BUDS",
+        "score": 26,
+        "placementNote": "Vertically along the upper-right edge of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 449,
+        "opponent": 301
+      },
+      "bagCount": 4,
+      "alternatives": [
+        {
+          "rank": 14,
+          "word": "Buds",
+          "score": 26,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Suq",
+          "score": 35
+        },
+        {
+          "rank": 2,
+          "word": "Quoad",
+          "score": 34
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 21,
+      "player": "You",
+      "rack": [
+        "E",
+        "E",
+        "?",
+        "O",
+        "W",
+        "L",
+        "W"
+      ],
+      "played": {
+        "word": "DOWELED",
+        "score": 38,
+        "placementNote": "Vertically along the lower-left edge of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 487,
+        "opponent": 301
+      },
+      "bagCount": 0,
+      "alternatives": [
+        {
+          "rank": 1,
+          "word": "Doweled",
+          "score": 38,
+          "played": true
+        },
+        {
+          "rank": 2,
+          "word": "Tweedle",
+          "score": 28
+        },
+        {
+          "rank": 3,
+          "word": "Whine",
+          "score": 28
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 22,
+      "player": "Judor",
+      "rack": [
+        "Q",
+        "A",
+        "C",
+        "N",
+        "T",
+        "V",
+        "V"
+      ],
+      "played": {
+        "word": "NAV",
+        "score": 21,
+        "placementNote": "Vertically along the lower-left edge of the board",
+        "direction": "vertical"
+      },
+      "scoreAfter": {
+        "you": 487,
+        "opponent": 322
+      },
+      "bagCount": 0,
+      "alternatives": [
+        {
+          "rank": 4,
+          "word": "Nav",
+          "score": 21,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Qat",
+          "score": 27
+        },
+        {
+          "rank": 2,
+          "word": "Cap",
+          "score": 26
+        }
+      ],
+      "reviewStatus": "needs-review"
+    },
+    {
+      "turn": 23,
+      "player": "You",
+      "rack": [
+        "W"
+      ],
+      "played": {
+        "word": "WED",
+        "score": 7,
+        "placementNote": "Horizontally in the lower-middle area of the board",
+        "direction": "horizontal"
+      },
+      "scoreAfter": null,
+      "bagCount": 0,
+      "alternatives": [
+        {
+          "rank": 5,
+          "word": "Wed",
+          "score": 7,
+          "played": true
+        },
+        {
+          "rank": 1,
+          "word": "Wab",
+          "score": 16
+        },
+        {
+          "rank": 2,
+          "word": "New",
+          "score": 12
+        }
+      ],
+      "reviewStatus": "needs-review"
+    }
+  ]
+}

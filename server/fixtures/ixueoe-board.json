@@ -19,9 +19,6 @@
     "E4": "E",
     "E5": "Y",
     "J2": "F",
-    "H3": "T",
-    "I3": "I",
-    "J3": "E",
     "H4": "J",
     "I4": "O",
     "J4": "B",
@@ -37,7 +34,6 @@
     "J6": "S",
     "H7": "N",
     "J7": "I",
-    "A8": "A",
     "B8": "D",
     "C8": "A",
     "D8": "P",
@@ -45,47 +41,79 @@
     "F8": "O",
     "G8": "R",
     "H8": "S",
-    "I8": "N",
-    "J8": "A",
-    "K8": "I",
-    "L8": "L",
-    "M8": "E",
-    "N8": "R",
-    "D10": "R",
-    "E10": "E",
-    "F10": "H",
-    "G10": "A",
-    "H10": "S",
-    "I10": "H",
-    "I11": "E",
-    "J11": "N",
-    "K11": "V",
-    "L11": "Y",
-    "J13": "S",
-    "K13": "C",
-    "L13": "U",
-    "M13": "T",
-    "N13": "A"
+    "D5": "M",
+    "D6": "U",
+    "D7": "R",
+    "D9": "H",
+    "D10": "I",
+    "D11": "E",
+    "D12": "S",
+    "F6": "H",
+    "F7": "O",
+    "F9": "N",
+    "O8": "R",
+    "N8": "E",
+    "M8": "L",
+    "L8": "I",
+    "K8": "A",
+    "J8": "N",
+    "K3": "E",
+    "J3": "I",
+    "I3": "T",
+    "M6": "A",
+    "M7": "L",
+    "M9": "A",
+    "L6": "E",
+    "J9": "U",
+    "J10": "O",
+    "J11": "S",
+    "J12": "E",
+    "K10": "K",
+    "K11": "I",
+    "K12": "D"
   },
-  "rack": ["I", "X", "U", "?", "E", "O", "E"],
+  "rack": [
+    "I",
+    "X",
+    "U",
+    "?",
+    "E",
+    "O",
+    "E"
+  ],
   "user_suggested_best_word": {
     "word": "XI",
     "direction": "down",
     "score": 38,
     "tiles": [
-      { "coord": "E10", "letter": "X", "placed": true },
-      { "coord": "E11", "letter": "I", "placed": true }
+      {
+        "coord": "E10",
+        "letter": "X",
+        "placed": true
+      },
+      {
+        "coord": "E11",
+        "letter": "I",
+        "placed": true
+      }
     ],
     "connections": [
       {
         "word": "EX",
-        "coords": ["D10", "E10"]
+        "coords": [
+          "D10",
+          "E10"
+        ]
       },
       {
         "word": "XI",
-        "coords": ["E10", "E11"]
+        "coords": [
+          "E10",
+          "E11"
+        ]
       }
     ],
     "reason": "High-point play using the premium square, preserving the wildcard or bingo tile to fish for a bingo next turn."
-  }
+  },
+  "reviewed": true
 }

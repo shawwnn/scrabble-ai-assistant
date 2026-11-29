@@ -1,0 +1,172 @@
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import ScrabbleBoard from "@/components/ScrabbleBoard";
+import KeyboardTileStatus from "@/components/KeyboardTileStatus";
+import { useBoardEditor } from "@/hooks/useBoardEditor";
+import type { BoardTile } from "@/lib/game-data";
+import { formatCoordinate, parseCoordinate } from "@shared/coordinates";
+import { tilePoints } from "@shared/tiles";
+
+type Alternative = { rank: number; word: string; score: number; played?: boolean };
+type GameplayTurn = {
+  turn: number;
+  player: string;
+  rack: string[];
+  played: { word: string; score: number; placementNote: string; start?: string; direction: "horizontal" | "vertical"; tiles?: { coordinate: string; letter: string; blank: boolean }[] };
+  scoreAfter: { you: number; opponent: number } | null;
+  bagCount: number;
+  alternatives: Alternative[];
+  reviewStatus: "draft" | "needs-review" | "verified";
+  boardBefore?: Record<string, string>;
+  boardAfter?: Record<string, string>;
+};
+type GameplayReference = { gameId: string; title: string; dictionary?: string; status: string; turns: GameplayTurn[] };
+type GameSummary = { gameId: string; title: string; status: string; turnCount: number };
+
+function toBoard(boardBefore: Record<string, string> = {}): Record<string, BoardTile> {
+  return Object.fromEntries(Object.entries(boardBefore).flatMap(([coordinate, letter]) => {
+    const parsed = parseCoordinate(coordinate);
+    return parsed ? [[`${parsed.row},${parsed.col}`, { letter, points: tilePoints[letter] ?? 0 }]] : [];
+  }));
+}
+
+function getBoardAfter(turn: GameplayTurn): Record<string, string> {
+  return { ...(turn.boardBefore ?? {}), ...Object.fromEntries((turn.played.tiles ?? []).map((tile) => [tile.coordinate, tile.letter])), ...(turn.boardAfter ?? {}) };
+}
+
+export default function AnalyzerGameplay() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [games, setGames] = useState<GameSummary[]>([]);
+  const [reference, setReference] = useState<GameplayReference | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const editor = useBoardEditor();
+  const gameId = searchParams.get("game") ?? "full-game-001";
+  const turnNumber = Math.max(1, Number(searchParams.get("turn") ?? "1") || 1);
+
+  useEffect(() => {
+    fetch("/api/gameplay-references")
+      .then((response) => response.json() as Promise<{ games: GameSummary[] }>)
+      .then(({ games: nextGames }) => {
+        setGames(nextGames);
+        if (!nextGames.some((game) => game.gameId === gameId) && nextGames[0]) setSearchParams({ game: nextGames[0].gameId, turn: "1" }, { replace: true });
+      })
+      .catch(() => setError("Unable to load gameplay references."));
+  }, [gameId, setSearchParams]);
+
+  useEffect(() => {
+    setReference(null);
+    fetch(`/api/gameplay-references/${encodeURIComponent(gameId)}`)
+      .then((response) => {
+        if (!response.ok) throw new Error("Reference not found");
+        return response.json() as Promise<GameplayReference>;
+      })
+      .then(setReference)
+      .catch(() => setError("Unable to load this gameplay reference."));
+  }, [gameId]);
+
+  const turn = useMemo(() => reference?.turns.find((item) => item.turn === turnNumber) ?? reference?.turns[0], [reference, turnNumber]);
+  const turnIndex = turn && reference ? reference.turns.findIndex((item) => item.turn === turn.turn) : -1;
+  const hasVerifiedBoard = Boolean(turn?.boardBefore && turn.played.start && turn.played.tiles?.length);
+  const boardAfter = turn ? getBoardAfter(turn) : {};
+  const isReviewed = Boolean(turn && (turn.reviewStatus === "verified" || turn.boardAfter));
+
+  useEffect(() => {
+    if (!turn) return;
+    editor.load(toBoard(boardAfter), turn.rack.join(""));
+    setSaveState("idle");
+  }, [turn?.turn]);
+
+  useEffect(() => {
+    function handleNavigationKey(event: KeyboardEvent): void {
+      if (!reference || turnIndex < 0) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.matches("input, textarea, select, [contenteditable=\"true\"]")) return;
+      const delta = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+      if (!delta) return;
+      const nextIndex = turnIndex + delta;
+      if (nextIndex < 0 || nextIndex >= reference.turns.length) return;
+      event.preventDefault();
+      setSearchParams({ game: gameId, turn: String(reference.turns[nextIndex].turn) });
+    }
+
+    window.addEventListener("keydown", handleNavigationKey);
+    return () => window.removeEventListener("keydown", handleNavigationKey);
+  }, [gameId, reference, setSearchParams, turnIndex]);
+
+  function selectTurn(nextTurn: number) {
+    setSearchParams({ game: gameId, turn: String(nextTurn) });
+  }
+
+  function selectGame(nextGame: string) {
+    setSearchParams({ game: nextGame, turn: "1" });
+  }
+
+  function inheritPreviousBoard(): void {
+    if (!turn || !reference || turnIndex <= 0) return;
+    const previousTurn = reference.turns[turnIndex - 1];
+    editor.load(toBoard(getBoardAfter(previousTurn)), turn.rack.join(""));
+    setSaveState("idle");
+  }
+
+  async function saveTurnCorrection(): Promise<void> {
+    if (!turn) return;
+    setSaveState("saving");
+    const boardAfter = Object.fromEntries(Object.entries(editor.board).map(([key, tile]) => {
+      const [row, col] = key.split(",").map(Number);
+      return [formatCoordinate(row, col), tile.letter];
+    }));
+    try {
+      const response = await fetch(`/api/gameplay-references/${encodeURIComponent(gameId)}/turns/${turn.turn}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ boardAfter }),
+      });
+      if (!response.ok) throw new Error("Turn save failed");
+      const nextReference = await response.json() as GameplayReference;
+      setReference(nextReference);
+      setSaveState("saved");
+    } catch {
+      setSaveState("error");
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary">Reference review</p>
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Gameplay Reference</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Review a captured game one turn at a time. This page records what happened; it does not change analyzer rankings.</p>
+      </div>
+
+      <section className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <label className="text-sm font-semibold">Game<select value={gameId} onChange={(event) => selectGame(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" disabled={!games.length}>{games.map((game) => <option key={game.gameId} value={game.gameId}>{game.title}</option>)}</select></label>
+        <label className="text-sm font-semibold">Turn<select value={turn?.turn ?? turnNumber} onChange={(event) => selectTurn(Number(event.target.value))} className="mt-2 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" disabled={!reference}>{reference?.turns.map((item) => <option key={item.turn} value={item.turn}>Turn {item.turn} · {item.player} · {item.played.word}</option>)}</select></label>
+      </section>
+
+      {error && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm font-semibold text-rose-700">{error}</p>}
+      {!turn && !error && <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">Loading gameplay reference…</p>}
+      {turn && reference && <>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+          <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Turn {turn.turn} · {turn.player}</p><p className="mt-1 text-2xl font-extrabold tracking-tight">{turn.played.word} <span className="text-primary">{turn.played.score} pts</span></p></div>
+          <span className={`rounded-full px-3 py-1 text-xs font-bold ${isReviewed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>{isReviewed ? "Verified" : "Needs coordinate review"}</span>
+        </div>
+
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)] xl:items-start">
+          <div className="space-y-3">
+            <KeyboardTileStatus enabled={editor.keyboardHotkeysEnabled} armed={editor.keyboardBoardArmed} selectedLetter={editor.selectedLetter} onToggle={editor.toggleKeyboardHotkeys} />
+            <ScrabbleBoard board={editor.board} onCellClick={editor.clickCell} onCellDrop={editor.dropTile} onBoardTileDragStart={editor.setDraggedBoardKey} />
+            {!hasVerifiedBoard && !turn.boardAfter && <p className="rounded-xl border border-dashed border-amber-300 bg-amber-50 p-3 text-sm leading-5 text-amber-800">This turn has no confirmed board coordinates yet. Place the board manually, then save this turn correction.</p>}
+            <div className="rounded-xl bg-muted p-4 text-sm"><p><strong>Rack:</strong> {turn.rack.join(" ")}</p><p className="mt-1"><strong>Bag:</strong> {turn.bagCount} tiles · <strong>Direction:</strong> {turn.played.direction}</p>{turn.scoreAfter && <p className="mt-1"><strong>Score:</strong> You {turn.scoreAfter.you} — Opponent {turn.scoreAfter.opponent}</p>}</div>
+            <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rack tiles</p><div className="mt-2 flex flex-wrap gap-2">{[...editor.rack].map((letter, index) => <button type="button" key={`${letter}-${index}`} draggable onClick={() => { editor.setSelectedRackIndex(index); editor.setSelectedLetter(""); }} onDragStart={() => editor.setDraggedRackIndex(index)} onDragEnd={() => editor.setDraggedRackIndex(null)} className={`relative grid h-11 w-9 place-items-center rounded-lg border text-lg font-extrabold text-slate-800 shadow-sm ${editor.selectedRackIndex === index ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}>{letter}<small className="absolute bottom-1 right-1 text-[9px]">{letter === "?" ? 0 : tilePoints[letter] ?? 0}</small></button>)}</div></div>
+            <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Letter palette</p><div className="mt-2 flex flex-wrap gap-1">{[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => <button type="button" key={letter} onClick={() => { editor.setSelectedLetter(letter); editor.setSelectedRackIndex(null); }} className={`grid h-8 w-8 place-items-center rounded-md border text-xs font-bold ${editor.selectedLetter === letter && editor.selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{letter}</button>)}</div></div>
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-3"><p className="text-xs leading-5 text-muted-foreground">Use the previous turn as your starting board, then place the current move and save this turn.</p><button type="button" onClick={inheritPreviousBoard} disabled={turnIndex <= 0 || saveState === "saving"} className="mt-3 w-full rounded-lg border border-primary/30 bg-background px-3 py-2 text-sm font-semibold text-primary disabled:cursor-not-allowed disabled:opacity-50">Load previous turn board</button><button type="button" onClick={saveTurnCorrection} disabled={saveState === "saving"} className="mt-2 w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60">{saveState === "saving" ? "Saving turn…" : "Save turn correction"}</button>{saveState === "saved" && <p role="status" className="mt-2 text-xs font-semibold text-emerald-700">Turn correction saved.</p>}{saveState === "error" && <p role="alert" className="mt-2 text-xs font-semibold text-rose-700">Could not save this turn.</p>}</div>
+          </div>
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm"><div className="border-b border-border p-4"><h2 className="text-lg font-bold">Recorded alternatives</h2><p className="mt-1 text-sm text-muted-foreground">Evidence shown in the captured reference UI; not yet an engine comparison.</p></div><div className="divide-y divide-border">{turn.alternatives.map((alternative) => <div key={`${alternative.rank}-${alternative.word}-${alternative.score}`} className={`grid grid-cols-[3rem_minmax(0,1fr)_5rem] items-center gap-3 p-4 ${alternative.played ? "bg-primary/5" : ""}`}><span className="text-sm font-semibold text-muted-foreground">#{alternative.rank}</span><span className="font-bold">{alternative.word}{alternative.played && <span className="ml-2 rounded bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">PLAYED</span>}</span><span className="text-right font-extrabold text-primary">{alternative.score}</span></div>)}</div></section>
+        </div>
+
+        <div className="flex items-center justify-between gap-3" aria-label="Turn pagination"><button type="button" onClick={() => selectTurn(reference.turns[turnIndex - 1].turn)} disabled={turnIndex <= 0} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40">← Previous</button><span className="text-sm font-semibold text-muted-foreground">{turnIndex + 1} of {reference.turns.length}</span><button type="button" onClick={() => selectTurn(reference.turns[turnIndex + 1].turn)} disabled={turnIndex < 0 || turnIndex >= reference.turns.length - 1} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40">Next →</button></div>
+      </>}
+    </div>
+  );
+}

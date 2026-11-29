@@ -71,6 +71,7 @@ export interface DictionaryAnalysis {
   recommendation: MoveRecommendation | null;
   suggestions: Move[];
   suggestionCountsByLength: Record<string, number>;
+  suggestionCountsByLengthAtLeast30?: Record<string, number>;
 }
 
 export interface AnalyzeResponse extends DictionaryAnalysis {
