@@ -1,0 +1,56 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": {
+    "word": "DOI",
+    "direction": "down",
+    "points": 14,
+    "tiles": [
+      {
+        "coord": "I8",
+        "letter": "D"
+      },
+      {
+        "coord": "I9",
+        "letter": "O"
+      },
+      {
+        "coord": "I10",
+        "letter": "I"
+      }
+    ]
+  },
+  "words": [],
+  "occupied_tiles": {
+    "I6": "A",
+    "F7": "B",
+    "G7": "I",
+    "H7": "F",
+    "I7": "I",
+    "J7": "D",
+    "D8": "I",
+    "E8": "R",
+    "F8": "O",
+    "G8": "N",
+    "H8": "E",
+    "I8": "D",
+    "I9": "O",
+    "I10": "I"
+  },
+  "rack": ["C", "H", "O", "V", "I", "N", "Z"],
+  "user_suggested_best_word": {
+    "word": "VOZHD",
+    "direction": "down",
+    "score": 42,
+    "tiles": [
+      { "coord": "J3", "letter": "V", "placed": true },
+      { "coord": "J4", "letter": "O", "placed": true },
+      { "coord": "J5", "letter": "Z", "placed": true },
+      { "coord": "J6", "letter": "H", "placed": true },
+      { "coord": "J7", "letter": "D", "placed": false }
+    ]
+  },
+  "reviewed": false
+}
