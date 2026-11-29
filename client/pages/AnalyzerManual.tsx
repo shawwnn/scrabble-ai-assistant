@@ -29,7 +29,7 @@ export default function AnalyzerManual() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/fixtures?status=all")
+    fetch("/api/fixtures?status=reviewed")
       .then((response) => {
         if (!response.ok) throw new Error("Fixture list request failed");
         return response.json() as Promise<FixtureListResponse>;
