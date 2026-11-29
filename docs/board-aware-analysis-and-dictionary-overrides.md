@@ -139,6 +139,19 @@ This separation keeps the feature useful for real-world dictionary drift without
 
 The Fixture Lab is the source of reviewed board scenarios. A fixture stores board coordinates, letters, rack contents, optional recorded suggestions, and a `reviewed` flag in `server/fixtures/*-board.json`.
 
+### New fixture default
+
+Every newly uploaded, captured, or manually edited fixture must start with `"reviewed": false`. If new evidence changes an existing fixture, reset its review flag to `false` as part of that edit, even if the previous version was reviewed. Do not copy `"reviewed": true` into new fixture JSON. The flag may become `true` only after a deliberate Fixture Lab verification using **Save & mark reviewed**.
+
+Minimal fixture metadata should therefore look like:
+
+```json
+{
+  "rack": ["?", "F", "L", "I", "N", "D", "S"],
+  "reviewed": false
+}
+```
+
 The intended workflow is:
 
 1. Open Fixture Lab.

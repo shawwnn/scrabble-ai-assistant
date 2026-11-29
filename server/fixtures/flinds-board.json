@@ -82,20 +82,40 @@
     "D13": "B",
     "A14": "E",
     "A15": "V",
-    "J3": "H",
-    "K3": "A",
-    "L3": "I",
-    "M3": "R"
+    "N3": "R",
+    "M3": "I",
+    "L3": "A",
+    "K3": "H"
   },
-  "rack": ["?", "F", "L", "I", "N", "D", "S"],
+  "rack": [
+    "?",
+    "F",
+    "L",
+    "I",
+    "N",
+    "D",
+    "S"
+  ],
   "user_suggested_best_word": {
     "word": "INFOLDS",
     "direction": "across",
     "score": 74,
     "tiles": [
-      { "coord": "D14", "letter": "I", "placed": true },
-      { "coord": "E14", "letter": "N", "placed": true },
-      { "coord": "F14", "letter": "F", "placed": true },
+      {
+        "coord": "D14",
+        "letter": "I",
+        "placed": true
+      },
+      {
+        "coord": "E14",
+        "letter": "N",
+        "placed": true
+      },
+      {
+        "coord": "F14",
+        "letter": "F",
+        "placed": true
+      },
       {
         "coord": "G14",
         "letter": "O",
@@ -103,9 +123,21 @@
         "blank": true,
         "points": 0
       },
-      { "coord": "H14", "letter": "L", "placed": true },
-      { "coord": "I14", "letter": "D", "placed": true },
-      { "coord": "J14", "letter": "S", "placed": true }
+      {
+        "coord": "H14",
+        "letter": "L",
+        "placed": true
+      },
+      {
+        "coord": "I14",
+        "letter": "D",
+        "placed": true
+      },
+      {
+        "coord": "J14",
+        "letter": "S",
+        "placed": true
+      }
     ]
   },
   "reviewed": true
