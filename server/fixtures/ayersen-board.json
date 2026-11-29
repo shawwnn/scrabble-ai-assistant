@@ -1,0 +1,22 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": null,
+  "words": [],
+  "occupied_tiles": {},
+  "rack": ["A", "Y", "E", "R", "S", "E", "N"],
+  "user_suggested_best_word": {
+    "word": "YEARN",
+    "direction": "down",
+    "score": 24,
+    "tiles": [
+      { "coord": "H4", "letter": "Y", "placed": true },
+      { "coord": "H5", "letter": "E", "placed": true },
+      { "coord": "H6", "letter": "A", "placed": true },
+      { "coord": "H7", "letter": "R", "placed": true },
+      { "coord": "H8", "letter": "N", "placed": true }
+    ]
+  }
+}
