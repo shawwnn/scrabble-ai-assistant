@@ -3,6 +3,7 @@ import type { BoardTile } from "@/lib/game-data";
 import { tilePoints } from "@shared/tiles";
 
 export function useBoardEditor() {
+  type PlacementAction = { key: string; previous?: BoardTile; returnedRackLetter?: string };
   const [board, setBoard] = useState<Record<string, BoardTile>>({});
   const [rack, setRack] = useState("");
   const [selectedLetter, setSelectedLetter] = useState("");
@@ -12,6 +13,7 @@ export function useBoardEditor() {
   const [wildcardKey, setWildcardKey] = useState<string | null>(null);
   const [keyboardHotkeysEnabled, setKeyboardHotkeysEnabled] = useState(true);
   const [keyboardBoardArmed, setKeyboardBoardArmed] = useState(false);
+  const [placementHistory, setPlacementHistory] = useState<PlacementAction[]>([]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
@@ -38,6 +40,11 @@ export function useBoardEditor() {
     setWildcardKey(null);
     setSelectedLetter("");
     setKeyboardBoardArmed(false);
+    setPlacementHistory([]);
+  }
+
+  function rememberPlacement(key: string, previous: BoardTile | undefined, returnedRackLetter?: string): void {
+    setPlacementHistory((current) => [...current, { key, previous, returnedRackLetter }]);
   }
 
   function placeRackTile(row: number, col: number): void {
@@ -45,7 +52,9 @@ export function useBoardEditor() {
     if (rackIndex === null) return;
     const letter = rack[rackIndex];
     if (!letter) return;
-    setBoard((current) => ({ ...current, [`${row},${col}`]: { letter, points: tilePoints[letter] ?? 0, ...(letter === "?" ? { wildcard: true } : {}) } }));
+    const key = `${row},${col}`;
+    rememberPlacement(key, board[key], rackIndex !== null ? letter : undefined);
+    setBoard((current) => ({ ...current, [key]: { letter, points: tilePoints[letter] ?? 0, ...(letter === "?" ? { wildcard: true } : {}) } }));
     setRack((current) => `${current.slice(0, rackIndex)}${current.slice(rackIndex + 1)}`);
     setDraggedRackIndex(null);
     setSelectedRackIndex(null);
@@ -59,6 +68,7 @@ export function useBoardEditor() {
       setBoard((current) => { const next = { ...current }; delete next[draggedBoardKey]; next[`${row},${col}`] = tile; return next; });
       if (wildcardKey === draggedBoardKey) setWildcardKey(`${row},${col}`);
       setDraggedBoardKey(null);
+      setPlacementHistory([]);
       return;
     }
     placeRackTile(row, col);
@@ -74,6 +84,7 @@ export function useBoardEditor() {
       }
       setBoard((current) => { const next = { ...current }; delete next[key]; return next; });
       setRack((current) => `${current}${board[key].wildcard ? "?" : board[key].letter}`.slice(0, 7));
+      setPlacementHistory((current) => current.filter((action) => action.key !== key));
       return;
     }
     if (selectedRackIndex !== null) {
@@ -81,8 +92,23 @@ export function useBoardEditor() {
       return;
     }
     if (!selectedLetter) return;
+    rememberPlacement(key, board[key]);
     setBoard((current) => ({ ...current, [key]: { letter: selectedLetter, points: tilePoints[selectedLetter] ?? 0, ...(selectedLetter === "?" ? { wildcard: true } : {}) } }));
     if (selectedLetter === "?") setWildcardKey(key);
+  }
+
+  function undoLastPlacement(): void {
+    const action = placementHistory[placementHistory.length - 1];
+    if (!action) return;
+    setBoard((current) => {
+      const next = { ...current };
+      if (action.previous) next[action.key] = action.previous;
+      else delete next[action.key];
+      return next;
+    });
+    if (action.returnedRackLetter) setRack((current) => `${current}${action.returnedRackLetter}`.slice(0, 7));
+    if (wildcardKey === action.key) setWildcardKey(null);
+    setPlacementHistory((current) => current.slice(0, -1));
   }
 
   function chooseWildcardLetter(letter: string): void {
@@ -100,5 +126,5 @@ export function useBoardEditor() {
     setKeyboardBoardArmed(false);
   }
 
-  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, keyboardBoardArmed, toggleKeyboardHotkeys, load, clickCell, dropTile };
+  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, keyboardBoardArmed, toggleKeyboardHotkeys, canUndo: placementHistory.length > 0, undoLastPlacement, load, clickCell, dropTile };
 }
