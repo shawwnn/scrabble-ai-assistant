@@ -23,13 +23,14 @@ This shared component is used by Manual board, Gameplay review, and Fixture Lab 
 
 ## Release checklist
 
-- [ ] Commit the UI change and this note on `main`.
-- [ ] Push `main` to GitHub.
-- [ ] Confirm the `main` revision is serving from Vercel production.
-- [ ] Smoke-test `/` and `/analyzer/manual` on production.
-- [ ] Confirm `/api/fixtures` and `/api/gameplay-references` both return HTTP 200 with data.
+- [x] Commit the UI change and this note on `main`.
+- [x] Push `main` to GitHub.
+- [x] Confirm the `main` revision is serving from Vercel production.
+- [x] Smoke-test `/` and `/analyzer/manual` on production.
+- [x] Confirm `/api/fixtures` and `/api/gameplay-references` both return HTTP 200 with data.
 
 ## Release verification
 
 - Production host: [scrabble-ai-assistant.vercel.app](https://scrabble-ai-assistant.vercel.app).
-- Release verification will be recorded here after the new `main` revision is deployed and smoke-tested.
+- Implementation revision: `9aa487a` (`fix: improve mobile quick place input`).
+- Verified on 2026-11-30: `/`, `/analyzer/manual`, `/api/fixtures`, and `/api/gameplay-references` each returned HTTP 200 after the `main` push.
