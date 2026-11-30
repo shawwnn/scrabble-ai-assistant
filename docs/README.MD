@@ -12,6 +12,15 @@ The board-aware analyzer behavior and its controlled dictionary-mismatch workflo
 * [Case Study: Board-Aware Scrabble Analysis for a Live Physical Board](case-studies/board-aware-scrabble-analysis.md)
 * [Beginner Deployment Guide](DEPLOYMENT.md)
 
+## Technology used
+
+The app is deployed as an installable Progressive Web App (PWA) in addition to being
+a standard responsive web application. The PWA uses a web app manifest, 192×192 and
+512×512 install icons, and a production service worker for caching the frontend shell.
+Vercel rebuilds these assets into `dist/spa` on each deployment. Supabase remains the
+durable backend for configured reference data; PWA installation does not make API data
+available offline.
+
 ## Current shipped workflow
 
 The repository-verified primary workflow is the board-aware analyzer. It supports the complete path from a manually maintained position to a ranked move recommendation:
@@ -71,6 +80,7 @@ The repository contains both Vercel and Netlify deployment targets:
 
 * Vercel uses `vercel.json`, builds the SPA with `pnpm run build:client`, serves `api/index.ts`, and includes fixture, gameplay-reference, and dictionary files in the serverless bundle.
 * Netlify uses `netlify.toml`, publishes `dist/spa` from `npm run build:client`, and redirects `/api/*` to `netlify/functions/api.ts`.
+* The production SPA includes PWA metadata and assets: `/manifest.webmanifest`, `/sw.js`, `/pwa-192.png`, and `/pwa-512.png`.
 
 Reference documents use Supabase when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (or the legacy secret-key variable) are configured, with local JSON files as the fallback. The verified production site is [scrabble-ai-assistant.vercel.app](https://scrabble-ai-assistant.vercel.app), and its mutable fixture/gameplay data is stored in Supabase. Apply `supabase/migrations/20261129_reference_documents.sql`, then seed the table with `pnpm db:seed-references`.
 

@@ -12,6 +12,24 @@ You do not need to run three servers yourself:
 
 The live app is [scrabble-ai-assistant.vercel.app](https://scrabble-ai-assistant.vercel.app).
 
+## PWA support
+
+The frontend is also an installable Progressive Web App (PWA). Vercel publishes the
+PWA assets from `dist/spa` alongside the regular SPA bundle:
+
+* `public/manifest.webmanifest` defines the app name, start URL, theme, and install icons.
+* `public/sw.js` registers the service worker that caches the app shell and static assets.
+* `public/pwa-192.png` and `public/pwa-512.png` provide the install icons.
+
+After a production deployment, users can install the app from the live HTTPS URL:
+
+* iPhone: open the site in Safari, choose **Share**, then **Add to Home Screen**.
+* Android: open the site in Chrome, choose **Install app** or **Add to Home screen**.
+
+PWA updates are delivered when the installed app is opened or refreshed after a new
+deployment. The service worker caches the frontend shell; API-backed features still
+require a network connection.
+
 ## How a request works
 
 1. A visitor opens the Vercel website.
@@ -75,6 +93,7 @@ After a production deployment, check:
 * **The API returns a function error:** inspect the Vercel deployment logs and confirm the API function was bundled from `api/index.ts`.
 * **A change is missing from production:** confirm it was merged into `main`; a feature-branch push creates a Preview deployment only.
 * **A fixture is not visible in Manual mode:** it must have `"reviewed": true`. Draft fixtures remain available in Fixture Lab.
+* **The install option is not visible:** confirm the live site is served over HTTPS, open it in Safari on iPhone or Chrome on Android, and check that `/manifest.webmanifest` and `/sw.js` return successfully. Browsers do not always show an automatic install prompt.
 
 ## Definition of done
 
