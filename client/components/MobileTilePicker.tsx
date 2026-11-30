@@ -13,12 +13,12 @@ export default function MobileTilePicker({ selectedLetter, canUndo, onSelect, on
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <section className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3 lg:hidden" aria-label="Mobile quick place controls">
+    <section className="space-y-1.5 rounded-xl border border-primary/20 bg-primary/5 p-2 lg:hidden" aria-label="Mobile quick place controls">
       <button
         type="button"
         onClick={() => setExpanded((current) => !current)}
         aria-expanded={expanded}
-        className="flex w-full min-w-0 items-center gap-2 text-left"
+        className="flex w-full min-w-0 items-center gap-1.5 text-left"
       >
         <span className="text-xs font-semibold uppercase tracking-wider text-primary">Quick place</span>
         <span className="truncate text-xs font-semibold text-muted-foreground">{selectedLetter ? `Selected ${selectedLetter}` : "Choose a tile"}</span>

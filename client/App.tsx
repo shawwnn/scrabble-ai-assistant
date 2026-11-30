@@ -24,6 +24,14 @@ import AnalyzerGameplay from "./pages/AnalyzerGameplay";
 
 const queryClient = new QueryClient();
 
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+      console.error("Unable to register the service worker", error);
+    });
+  });
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>

@@ -5,9 +5,9 @@ import { tilePoints } from "@shared/tiles";
 
 const premiumStyles = {
   tw: "bg-premium-tw text-white",
-  dw: "bg-premium-dw text-rose-700",
+  dw: "bg-premium-dw text-white",
   tl: "bg-premium-tl text-white",
-  dl: "bg-premium-dl text-sky-800",
+  dl: "bg-premium-dl text-white",
   star: "bg-premium-star text-white",
 };
 const premiumLabels = { tw: "TW", dw: "DW", tl: "TL", dl: "DL", star: "★" };
@@ -40,16 +40,15 @@ export default function ScrabbleBoard({
   const rows = Array.from({ length: 15 }, (_, index) => index + 1);
 
   return (
-    <div className="board-shell box-border mx-auto w-full min-w-0 max-w-[720px] overflow-hidden rounded-2xl p-0 shadow-xl">
-      <div className="grid min-w-0 grid-cols-[.6rem_minmax(0,1fr)] gap-0">
-        <span aria-hidden="true" />
-        <div className="grid grid-cols-15 text-center text-[clamp(5px,1vw,8px)] font-bold text-white/75" aria-label="Board columns A through O">
-          {columns.map((column) => <span key={column}>{column}</span>)}
+    <div className="board-shell box-border mx-auto w-full min-w-0 max-w-[720px] overflow-hidden rounded-[1.35rem] p-2 sm:p-3">
+      <div className="relative min-w-0">
+        <div className="pointer-events-none absolute inset-x-[clamp(2px,0.4vw,4px)] -top-1 z-10 grid grid-cols-15 gap-[clamp(3px,0.65vw,8px)] text-center text-[clamp(5px,1vw,8px)] font-bold leading-none text-slate-400 sm:-top-2" aria-label="Board columns A through O">
+          {columns.map((column) => <span key={column} className="grid place-items-center leading-none">{column}</span>)}
         </div>
-        <div className="grid grid-rows-[repeat(15,minmax(0,1fr))] text-center text-[clamp(5px,1vw,8px)] font-bold text-white/75" aria-label="Board rows 1 through 15">
-          {rows.map((row) => <span key={row} className="grid place-items-center">{row}</span>)}
+        <div className="pointer-events-none absolute inset-y-[clamp(2px,0.4vw,4px)] -left-1 z-10 grid grid-rows-[repeat(15,minmax(0,1fr))] gap-[clamp(3px,0.65vw,8px)] text-center text-[clamp(5px,1vw,8px)] font-bold leading-none text-slate-400 sm:-left-2" aria-label="Board rows 1 through 15">
+          {rows.map((row) => <span key={row} className="grid place-items-center leading-none">{row}</span>)}
         </div>
-        <div className="[container-type:inline-size] grid aspect-square w-full min-w-0 grid-cols-15 overflow-visible rounded-xl border-2 border-board-edge bg-board-deep">
+        <div className="[container-type:inline-size] grid aspect-square w-full min-w-0 grid-cols-15 gap-[clamp(3px,0.65vw,8px)] overflow-visible rounded-[1.1rem] border border-board-edge bg-board-deep p-[clamp(1px,0.3vw,3px)]">
           {Array.from({ length: 225 }, (_, index) => {
             const row = Math.floor(index / 15);
             const col = index % 15;
@@ -74,13 +73,13 @@ export default function ScrabbleBoard({
                 onDragStart={() => { if (isPending) onPendingDragStart?.(key); else if (tile) onBoardTileDragStart?.(key); }}
                 onDragOver={(event) => { if (onCellDrop) event.preventDefault(); }}
                 onDrop={(event) => { event.preventDefault(); onCellDrop?.(row, col); }}
-                className={`board-cell relative min-h-0 min-w-0 border border-board-edge/70 text-[clamp(6px,1.45vw,11px)] font-black ${premium ? premiumStyles[premium] : "bg-board"} ${isAffected && validationStatus === "valid" ? "ring-2 ring-inset ring-emerald-400" : ""} ${isAffected && validationStatus === "invalid" ? "ring-2 ring-inset ring-rose-500" : ""} ${isPending && validationStatus === "unchanged" ? "ring-2 ring-inset ring-amber-300" : ""} ${onCellClick ? "cursor-pointer hover:brightness-110 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-white" : "cursor-default"}`}
+                className={`board-cell relative min-h-0 min-w-0 rounded-[clamp(4px,0.75vw,10px)] text-[clamp(6px,1.45vw,11px)] font-black shadow-[inset_0_0_0_1px_rgba(148,163,184,.08)] ${premium ? premiumStyles[premium] : "bg-board"} ${isAffected && validationStatus === "valid" ? "ring-2 ring-inset ring-emerald-400" : ""} ${isAffected && validationStatus === "invalid" ? "ring-2 ring-inset ring-rose-500" : ""} ${isPending && validationStatus === "unchanged" ? "ring-2 ring-inset ring-amber-300" : ""} ${onCellClick ? "cursor-pointer hover:brightness-110 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-primary" : "cursor-default"}`}
               >
                 {premium && !tile && <span className="absolute inset-0 grid place-items-center tracking-tight opacity-90">{premiumLabels[premium]}</span>}
                 {tile && (
-                  <span className={`absolute inset-[10%] grid place-items-center rounded-[18%] border text-[clamp(8px,3cqw,24px)] leading-none shadow-[0_2px_3px_rgba(15,23,42,.3)] ${isAffected && validationStatus === "valid" ? `border-emerald-400 bg-tile ${tileTextClass}` : isAffected && validationStatus === "invalid" ? `border-rose-500 bg-tile ${tileTextClass}` : isPending ? `border-amber-300 bg-tile ${tileTextClass}` : `border-[#d6bc82] bg-tile ${tileTextClass}`} `}>
+                  <span className={`absolute inset-0 grid place-items-center rounded-[clamp(4px,0.75vw,10px)] border text-[clamp(8px,3cqw,24px)] leading-none shadow-[0_1px_2px_rgba(15,23,42,.16)] ${isAffected && validationStatus === "valid" ? `border-emerald-400 bg-tile ${tileTextClass}` : isAffected && validationStatus === "invalid" ? `border-rose-500 bg-tile ${tileTextClass}` : isPending ? `border-amber-300 bg-tile ${tileTextClass}` : `border-[#d6bc82] bg-tile ${tileTextClass}`} `}>
                     {tile.letter}
-                    <small className="absolute bottom-[7%] right-[8%] text-[clamp(5px,1.2cqw,10px)] font-bold">{tile.points}</small>
+                    <small className="absolute bottom-[7%] right-[8%] text-[clamp(4px,0.8cqw,6px)] font-bold">{tile.points}</small>
                   </span>
                 )}
                 {isPending && scoreAnchor && validationStatus === "valid" && moveScore > 0 && <span className="pointer-events-none absolute left-[62%] top-[92%] z-20 whitespace-nowrap rounded-full bg-emerald-500 px-1 py-0.5 text-[8px] font-extrabold text-white shadow">+{moveScore}</span>}
@@ -88,10 +87,6 @@ export default function ScrabbleBoard({
             );
           })}
         </div>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-[10px] font-semibold text-white/65 sm:text-xs">
-        <span>Select a rack tile, then tap a square</span>
-        <span>Or drag a rack tile to place it</span>
       </div>
     </div>
   );

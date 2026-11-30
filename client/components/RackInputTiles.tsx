@@ -1,9 +1,10 @@
 type Props = {
   value: string;
   onChange: (value: string) => void;
+  className?: string;
 };
 
-export default function RackInputTiles({ value, onChange }: Props) {
+export default function RackInputTiles({ value, onChange, className }: Props) {
   return (
     <input
       value={value}
@@ -13,7 +14,7 @@ export default function RackInputTiles({ value, onChange }: Props) {
       maxLength={7}
       inputMode="text"
       autoCapitalize="characters"
-      className="mt-2 h-10 w-full rounded-lg border border-input bg-background px-3 font-mono tracking-[.25em] outline-none focus:ring-2 focus:ring-primary/20"
+      className={`h-10 w-full rounded-lg border border-input bg-background px-3 font-mono tracking-[.25em] outline-none focus:ring-2 focus:ring-primary/20 ${className ?? "mt-2"}`}
     />
   );
 }

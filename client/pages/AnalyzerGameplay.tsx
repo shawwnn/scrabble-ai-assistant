@@ -138,12 +138,6 @@ export default function AnalyzerGameplay() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary">Reference review</p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Gameplay Reference</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Review a captured game one turn at a time. This page records what happened; it does not change analyzer rankings.</p>
-      </div>
-
       <section className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <label className="text-sm font-semibold">Game<select value={gameId} onChange={(event) => selectGame(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" disabled={!games.length}>{games.map((game) => <option key={game.gameId} value={game.gameId}>{game.title}</option>)}</select></label>
         <label className="text-sm font-semibold">Turn<select value={turn?.turn ?? turnNumber} onChange={(event) => selectTurn(Number(event.target.value))} className="mt-2 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" disabled={!reference}>{reference?.turns.map((item) => <option key={item.turn} value={item.turn}>Turn {item.turn} · {item.player} · {item.played.word}</option>)}</select></label>

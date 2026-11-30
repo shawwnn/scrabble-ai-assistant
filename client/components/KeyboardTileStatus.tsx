@@ -12,8 +12,8 @@ export default function KeyboardTileStatus({ enabled, armed, selectedLetter, onT
   const activeLetter = enabled && armed && selectedLetter ? selectedLetter : "—";
   const stateLabel = !enabled ? "Off" : armed ? "Armed" : "Ready";
   return (
-    <section className="rounded-xl border border-primary/20 bg-primary/5 p-3" aria-label="Keyboard hotkey controls" aria-live="polite">
-      <div className="flex items-center gap-2">
+    <section className="rounded-xl border border-primary/20 bg-primary/5 p-2" aria-label="Keyboard hotkey controls" aria-live="polite">
+      <div className="flex items-center gap-1.5">
         <button
           type="button"
           onClick={() => setExpanded((current) => !current)}
@@ -31,7 +31,7 @@ export default function KeyboardTileStatus({ enabled, armed, selectedLetter, onT
           aria-label={`Turn hotkeys ${enabled ? "off" : "on"}`}
           aria-pressed={enabled}
           onClick={onToggle}
-          className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${!enabled ? "bg-border text-muted-foreground" : armed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}
+          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${!enabled ? "bg-border text-muted-foreground" : armed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}
         >
           {enabled ? "On" : "Off"}
         </button>

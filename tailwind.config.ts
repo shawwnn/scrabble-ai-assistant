@@ -15,17 +15,17 @@ export default {
     extend: {
       colors: {
         board: {
-          DEFAULT: "#29737a",
-          deep: "#1a5b61",
-          edge: "#12474e",
+          DEFAULT: "#dfe3f1",
+          deep: "#f8fafc",
+          edge: "#d9deeb",
         },
         tile: "#fff8e8",
         premium: {
-          tw: "#ef5b68",
-          dw: "#fce2e5",
-          tl: "#3d9bd8",
-          dl: "#dceefa",
-          star: "#f4b641",
+          tw: "#b52d52",
+          dw: "#e7a947",
+          tl: "#2588c8",
+          dl: "#63b4e8",
+          star: "#f2c95c",
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

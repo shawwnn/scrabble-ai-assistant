@@ -99,11 +99,6 @@ export default function AnalyzerFixtures() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="hidden text-xs font-semibold uppercase tracking-wider text-primary min-[900px]:block">Internal tool</p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Fixture Lab</h1>
-        <p className="mt-2 hidden max-w-2xl text-sm leading-6 text-muted-foreground min-[900px]:block">Inspect captured board states before we use them to refine recommendation rules.</p>
-      </div>
       <div className="grid min-w-0 min-h-[calc(100vh-12rem)] gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-start xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 min-h-[min(62vh,560px)] items-center justify-center md:min-h-[min(72vh,560px)]">
           <div className="w-full min-w-0 max-w-[720px] space-y-2"><KeyboardTileStatus enabled={editor.keyboardHotkeysEnabled} armed={editor.keyboardBoardArmed} selectedLetter={selectedLetter} onToggle={editor.toggleKeyboardHotkeys} /><MobileTilePicker selectedLetter={selectedLetter} canUndo={editor.canUndo} onSelect={(letter) => { setSelectedLetter((current) => current === letter ? "" : letter); setSelectedRackIndex(null); }} onClear={() => setSelectedLetter("")} onUndo={editor.undoLastPlacement} /><div className="w-full min-w-0"><ScrabbleBoard board={board} onCellClick={(row, col) => { clickCell(row, col); setCaptured(null); }} onCellDrop={(row, col) => { dropTile(row, col); setCaptured(null); }} onBoardTileDragStart={setDraggedBoardKey} /></div></div>
