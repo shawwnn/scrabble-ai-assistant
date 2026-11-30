@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { DictionaryAnalysis, Move } from "@shared/api";
 import { formatCoordinate } from "@shared/coordinates";
 import UsedTiles from "@/components/analyzer/UsedTiles";
+import { filterSuggestionMoves, type TargetedMoveFilter } from "@/lib/suggestion-filtering";
 import goldBadge from "@/assets/rank-badges/rank-gold.svg";
 import silverBadge from "@/assets/rank-badges/rank-silver.svg";
 import threeBadge from "@/assets/rank-badges/rank-three.svg";
@@ -47,6 +48,10 @@ function rankBadge(rank: number): string | null {
 
 export default function SuggestionList({ analyses, onSelect, onExpand, expanding = false }: Props) {
   const [scoreFilter, setScoreFilter] = useState(false);
+  const [letterFilter, setLetterFilter] = useState("");
+  const [coordinateFilter, setCoordinateFilter] = useState("");
+  const [activeFilter, setActiveFilter] = useState<TargetedMoveFilter | null>(null);
+  const [filterError, setFilterError] = useState("");
   const [sortState, setSortState] = useState<SuggestionSortState>({ mode: "letters", direction: "descending" });
   const sortButtons: Array<[SuggestionSortMode, string]> = [["letters", "Letters"], ["points", "Points"], ["alphabetical", "Alphabetical"]];
   const wordDictionaries = useMemo(() => {
@@ -61,10 +66,35 @@ export default function SuggestionList({ analyses, onSelect, onExpand, expanding
       : analysis.suggestionCountsByLength[length] ?? 0;
     return Math.min(available, 100) > loaded;
   }));
+  function applyTargetFilter() {
+    const letter = letterFilter.trim().toUpperCase();
+    const coordinate = coordinateFilter.trim().toUpperCase();
+    if (!/^[A-Z]$/.test(letter) || !/^[A-O](1[0-5]|[1-9])$/.test(coordinate)) {
+      setFilterError("Enter one letter and a square such as F6.");
+      return;
+    }
+    setActiveFilter({ letter, coordinate });
+    setFilterError("");
+  }
+  function clearTargetFilter() {
+    setActiveFilter(null);
+    setLetterFilter("");
+    setCoordinateFilter("");
+    setFilterError("");
+  }
   return <div className="min-w-0 space-y-5">
-    <div className="flex min-w-0 flex-wrap items-center gap-3"><p className="text-sm font-semibold">Move options</p><div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" aria-label="Sort move options"><span className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Sort</span>{sortButtons.map(([mode, label]) => <button key={mode} type="button" aria-pressed={sortState.mode === mode} aria-label={`${label} sort, ${sortState.mode === mode ? sortState.direction : "default"}`} onClick={() => setSortState((current) => nextSuggestionSortState(current, mode))} className={`rounded-md px-2 py-1 text-xs font-semibold ${sortState.mode === mode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{label}{sortState.mode === mode ? (sortState.direction === "ascending" ? " ↑" : " ↓") : ""}</button>)}</div><label className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted-foreground"><input type="checkbox" checked={scoreFilter} onChange={(event) => setScoreFilter(event.target.checked)} /><span>30+ points</span></label></div>
-    {analyses.map((analysis) => { const orderedMoves = sortSuggestionMoves(analysis.suggestions, sortState); const ranks = globalRanks(orderedMoves); const sections = sortState.mode === "letters" ? groups(orderedMoves, sortState.direction) : [[0, orderedMoves] as [number, Move[]]]; return <section key={analysis.dictionary} className="overflow-hidden rounded-xl border border-border">
+    <form className="rounded-xl border border-border bg-muted/30 p-3" onSubmit={(event) => { event.preventDefault(); applyTargetFilter(); }}>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+        <label className="min-w-0 text-[11px] font-semibold text-muted-foreground">Letter<input value={letterFilter} maxLength={1} onChange={(event) => setLetterFilter(event.target.value.toUpperCase())} placeholder="P" aria-label="Letter at target square" className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-sm font-bold uppercase" /></label>
+        <label className="min-w-0 text-[11px] font-semibold text-muted-foreground">Target<input value={coordinateFilter} maxLength={3} onChange={(event) => setCoordinateFilter(event.target.value.toUpperCase())} placeholder="F6" aria-label="Target square" className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-sm font-bold uppercase" /></label>
+        <button type="submit" className="h-9 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">Apply</button>
+      </div>
+      {activeFilter && <div className="mt-2 flex items-center justify-between rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"><span>{activeFilter.letter} at {activeFilter.coordinate}</span><button type="button" onClick={clearTargetFilter} className="rounded px-1 text-base leading-none" aria-label="Clear target filter">×</button></div>}
+      {filterError && <p className="mt-2 text-xs font-semibold text-destructive" role="alert">{filterError}</p>}
+    </form>
+    {analyses.map((analysis) => { const filtered = activeFilter ? filterSuggestionMoves(analysis.suggestions, activeFilter) : analysis.suggestions; const orderedMoves = sortSuggestionMoves(filtered, sortState); const ranks = globalRanks(orderedMoves); const sections = sortState.mode === "letters" ? groups(orderedMoves, sortState.direction) : orderedMoves.length ? [[0, orderedMoves] as [number, Move[]]] : []; return <section key={analysis.dictionary} className="overflow-hidden rounded-xl border border-border">
       <div className="border-b border-border bg-muted/40 px-3 py-2 text-sm font-bold">{analysis.dictionary}</div>
+      {!sections.length && <p className="px-3 py-4 text-sm text-muted-foreground">No moves match {activeFilter?.letter} at {activeFilter?.coordinate}.</p>}
       {sections.map(([length, moves]) => {
         const visible = scoreFilter ? moves.filter((move) => move.score >= 30) : moves;
         const heading = sortState.mode === "points" ? `All moves · ${sortState.direction === "ascending" ? "lowest" : "highest"} points` : sortState.mode === "alphabetical" ? `All moves · ${sortState.direction === "ascending" ? "A to Z" : "Z to A"}` : `${length} letters`;

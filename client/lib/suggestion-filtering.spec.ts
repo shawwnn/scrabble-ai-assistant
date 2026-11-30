@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import type { Move } from "@shared/api";
+import { filterSuggestionMoves } from "@/lib/suggestion-filtering";
+
+const move = (
+  word: string,
+  row: number,
+  col: number,
+  direction: Move["direction"],
+): Move => ({
+  word,
+  wordLength: word.length,
+  row,
+  col,
+  direction,
+  firstTile: null,
+  tiles: [],
+  rackTilesUsed: 0,
+  leftoverRack: [],
+  hooks: [],
+  boardTilesUsed: [],
+  bingo: false,
+  bingoBonus: 0,
+  score: 0,
+  crosswords: [],
+});
+
+describe("targeted suggestion filtering", () => {
+  it("matches a letter at any position in a horizontal or vertical move", () => {
+    const moves = [
+      move("PANE", 5, 5, "horizontal"),
+      move("APPLE", 5, 3, "horizontal"),
+      move("MOP", 3, 5, "vertical"),
+    ];
+    expect(
+      filterSuggestionMoves(moves, { letter: "P", coordinate: "F6" }),
+    ).toEqual(moves);
+  });
+
+  it("rejects a wrong letter, a move that misses the square, or an invalid filter", () => {
+    const moves = [move("APPLE", 5, 3, "horizontal")];
+    expect(
+      filterSuggestionMoves(moves, { letter: "A", coordinate: "F6" }),
+    ).toEqual([]);
+    expect(
+      filterSuggestionMoves(moves, { letter: "P", coordinate: "F7" }),
+    ).toEqual([]);
+    expect(
+      filterSuggestionMoves(moves, { letter: "P", coordinate: "Z99" }),
+    ).toEqual([]);
+  });
+});
