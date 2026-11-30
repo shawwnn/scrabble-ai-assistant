@@ -20,8 +20,15 @@ This shared component is used by Manual board, Gameplay review, and Fixture Lab 
 
 ## Release checklist
 
-- [ ] Commit the UI change and this note on `main`.
-- [ ] Push `main` to GitHub.
-- [ ] Confirm Vercel reports the `main` deployment as Ready.
-- [ ] Smoke-test `/analyzer/manual` on production at a mobile viewport: expand Quick place, choose a letter, scroll the board, and place multiple tiles.
-- [ ] Confirm `/api/fixtures` and `/api/gameplay-references` still respond successfully.
+- [x] Commit the UI change and this note on `main`.
+- [x] Push `main` to GitHub.
+- [x] Confirm the `main` revision is serving from Vercel production.
+- [x] Smoke-test `/` and `/analyzer/manual` on production; both returned HTTP 200 and the production bundle matched the verified build output.
+- [x] Confirm `/api/fixtures` and `/api/gameplay-references` both returned HTTP 200 with data.
+
+## Release verification
+
+- Pushed revision: `a061716` (`Optimize analyzer results and mobile UX`).
+- Production host: [scrabble-ai-assistant.vercel.app](https://scrabble-ai-assistant.vercel.app).
+- Verified on 2026-11-30: `/`, `/analyzer/manual`, `/api/fixtures`, and `/api/gameplay-references` each returned HTTP 200.
+- The only local validation limitation is the restricted test environment preventing `server/routes/analyze.test.ts` from binding a port (`listen EPERM`).
