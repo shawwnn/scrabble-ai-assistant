@@ -1,4 +1,5 @@
 import { RequestHandler } from "express";
+import { performance } from "node:perf_hooks";
 import { z } from "zod";
 import type { AnalyzeErrorResponse, AnalyzeRequest, AnalyzeResponse, BoardTileInput, DictionaryAnalysis, ImageAnalyzeRequest, ImageAnalyzeErrorCode } from "@shared/api";
 // Relative path: vite.config.ts loads the server before path aliases are available.
@@ -51,6 +52,18 @@ class ImageAnalyzeFailure extends Error {
 
 function logImageAnalyzeFailure(failure: ImageAnalyzeFailure): void {
   console.error(`[image-analyze] ${failure.code} status=${failure.status} reason=${failure.reason}`);
+}
+
+type TimingMap = Record<string, number>;
+
+function sendTimedJson(res: Parameters<RequestHandler>[1], body: unknown, startedAt: number, timings: TimingMap): void {
+  const serializationStarted = performance.now();
+  const payload = JSON.stringify(body);
+  timings.serialize = performance.now() - serializationStarted;
+  timings.total = performance.now() - startedAt;
+  res.setHeader("Server-Timing", Object.entries(timings).map(([name, duration]) => `${name};dur=${duration.toFixed(1)}`).join(", "));
+  res.setHeader("X-Analyzer-Response-Bytes", String(Buffer.byteLength(payload)));
+  res.type("application/json").send(payload);
 }
 
 export async function recognizeBoard(image: { mimeType: string; data: string }): Promise<{ board: BoardTileInput[]; rack: string[] }> {
@@ -108,6 +121,8 @@ export async function recognizeBoard(image: { mimeType: string; data: string }):
 }
 
 export const handleAnalyze: RequestHandler = (req, res) => {
+  const startedAt = performance.now();
+  const timings: TimingMap = {};
   const parsed = analyzeRequest.safeParse(req.body);
   if (!parsed.success) {
     const body: AnalyzeErrorResponse = {
@@ -123,6 +138,7 @@ export const handleAnalyze: RequestHandler = (req, res) => {
   const dictionaryNames = [...new Set(dictionaries ?? [dictionaryName])];
   const analyses: DictionaryAnalysis[] = [];
   for (const name of dictionaryNames) {
+    const dictionaryStarted = performance.now();
     let dictionary;
     try {
       dictionary = loadDictionary(name);
@@ -134,7 +150,15 @@ export const handleAnalyze: RequestHandler = (req, res) => {
       }
       throw error;
     }
-    const result = analyzeBoard(board, rack, dictionary, { limitPerWordLength, allowInvalidBoardWords });
+    timings[`dictionary-${name.toLowerCase()}`] = performance.now() - dictionaryStarted;
+    const result = analyzeBoard(board, rack, dictionary, {
+      limitPerWordLength,
+      allowInvalidBoardWords,
+      onTiming: ({ moveGenerationMs, resultProcessingMs }) => {
+        timings[`moves-${name.toLowerCase()}`] = moveGenerationMs;
+        timings[`rank-${name.toLowerCase()}`] = resultProcessingMs;
+      },
+    });
     if (result.issues.length > 0) {
       const body: AnalyzeErrorResponse = { error: "Board cannot be analyzed", issues: result.issues };
       res.status(400).json(body);
@@ -148,10 +172,12 @@ export const handleAnalyze: RequestHandler = (req, res) => {
     return;
   }
   const body: AnalyzeResponse = { ...primary, board, rack, comparisons: analyses };
-  res.json(body);
+  sendTimedJson(res, body, startedAt, timings);
 };
 
 export const handleImageAnalyze: RequestHandler = async (req, res) => {
+  const startedAt = performance.now();
+  const timings: TimingMap = {};
   const parsed = imageAnalyzeRequest.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid image upload", issues: parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`) });
@@ -159,16 +185,25 @@ export const handleImageAnalyze: RequestHandler = async (req, res) => {
   }
   try {
     const { image, dictionary: dictionaryName } = parsed.data as ImageAnalyzeRequest;
+    const ocrStarted = performance.now();
     const { board, rack } = await recognizeBoard(image);
+    timings.ocr = performance.now() - ocrStarted;
+    const dictionaryStarted = performance.now();
     const dictionary = loadDictionary(dictionaryName);
-    const result = analyzeBoard(board, rack, dictionary);
+    timings[`dictionary-${dictionaryName.toLowerCase()}`] = performance.now() - dictionaryStarted;
+    const result = analyzeBoard(board, rack, dictionary, {
+      onTiming: ({ moveGenerationMs, resultProcessingMs }) => {
+        timings.moves = moveGenerationMs;
+        timings.rank = resultProcessingMs;
+      },
+    });
     if (result.issues.length > 0) {
       res.status(422).json({ error: "Recognized board cannot be analyzed", issues: result.issues });
       return;
     }
     const comparison: DictionaryAnalysis = { dictionary: dictionaryName, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength };
     const body: AnalyzeResponse = { ...comparison, board, rack, comparisons: [comparison] };
-    res.json(body);
+    sendTimedJson(res, body, startedAt, timings);
   } catch (error) {
     const failure = error instanceof ImageAnalyzeFailure
       ? error

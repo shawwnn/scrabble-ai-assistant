@@ -73,6 +73,18 @@ describe("ordinary move detection", () => {
     expect(defaultSuggestions.some((move) => move.word === "VIRID" && move.hooks.some((hook) => hook.letter === "R"))).toBe(true);
   });
 
+  it("bounds occupied-board suggestions while retaining hook coverage", () => {
+    const board = place("IRONE", 7, 3, true);
+    const { suggestions } = analyzeBoard(board, [..."VIBCIDF"], loadDictionary("CSW2024"));
+    const counts = suggestions.reduce<Record<number, number>>((result, move) => ({
+      ...result,
+      [move.wordLength]: (result[move.wordLength] ?? 0) + 1,
+    }), {});
+
+    expect(Math.max(...Object.values(counts))).toBeLessThanOrEqual(25);
+    expect(suggestions.some((move) => move.word === "VIRID" && move.hooks.some((hook) => hook.letter === "R"))).toBe(true);
+  });
+
   it("can continue analysis with a warning for a board word missing from the dictionary", () => {
     const board = place("IRONE", 7, 3, true);
     const result = analyzeBoard(board, ["D", "I", "C"], createDictionary(["DICE"]), { allowInvalidBoardWords: true });

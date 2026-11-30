@@ -1,0 +1,27 @@
+# Sticky Quick Place on mobile
+
+## What changed
+
+The mobile Quick place control now remains pinned below the app header while the user scrolls the board. After a letter is selected, the alphabet palette collapses into a compact status bar that reads `Selected A · tap squares to place`.
+
+The palette can be reopened at any time to change the selected letter. Undo and Clear remain available inside the expanded control.
+
+## UX decision
+
+The control is sticky rather than hover-triggered. Hover is unavailable or inconsistent on touch devices, while a sticky control keeps the active placement mode visible during board editing. Collapsing after selection keeps the board visible and supports placing the same letter on multiple squares without reopening the picker.
+
+This shared component is used by Manual board, Gameplay review, and Fixture Lab on mobile. Desktop keeps its existing sidebar letter palette.
+
+## Validation
+
+- `pnpm typecheck` — passed.
+- `pnpm build` — passed for client and server bundles.
+- `pnpm test -- --run` — 70 tests passed and 4 skipped. The existing `server/routes/analyze.test.ts` suite could not bind a local port in the restricted environment (`listen EPERM`); the failure is environmental rather than related to this UI-only change.
+
+## Release checklist
+
+- [ ] Commit the UI change and this note on `main`.
+- [ ] Push `main` to GitHub.
+- [ ] Confirm Vercel reports the `main` deployment as Ready.
+- [ ] Smoke-test `/analyzer/manual` on production at a mobile viewport: expand Quick place, choose a letter, scroll the board, and place multiple tiles.
+- [ ] Confirm `/api/fixtures` and `/api/gameplay-references` still respond successfully.

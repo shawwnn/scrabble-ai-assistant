@@ -44,6 +44,8 @@ describe("POST /api/analyze", () => {
       rack: ["P", "A", "I", "N", "T", "E", "D"],
     });
     expect(response.status).toBe(200);
+    expect(response.headers.get("server-timing")).toContain("total;");
+    expect(Number(response.headers.get("x-analyzer-response-bytes"))).toBeGreaterThan(0);
     const body = (await response.json()) as AnalyzeResponse;
     expect(body.dictionary).toBe("CSW2024");
     expect(body.recommendation).toMatchObject({ word: "REPAINTED", bingo: true, score: 89 });

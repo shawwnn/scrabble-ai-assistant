@@ -42,8 +42,11 @@ export default function AnalyzerResults() {
     },
   ])), [selected]);
   const dictionaryWarnings = useMemo(() => [...new Set((data?.comparisons ?? []).flatMap((analysis) => analysis.warnings ?? []))], [data]);
-  const analyses = data?.comparisons.length ? data.comparisons : data ? [data] : [];
+  const analyses = useMemo(() => data?.comparisons.length ? data.comparisons : data ? [data] : [], [data]);
   const hasSuggestions = analyses.some((analysis) => analysis.suggestions.length > 0);
+  const resultsPanelClass = resultsExpanded
+    ? "w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm transition-[max-height,transform,box-shadow] duration-300 ease-in-out fixed inset-x-0 bottom-0 z-30 max-h-[65dvh] overflow-y-auto rounded-b-none pb-5 shadow-2xl lg:static lg:inset-auto lg:max-h-none lg:overflow-visible lg:rounded-2xl lg:pb-3 lg:shadow-sm"
+    : "w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm transition-[max-height,transform,box-shadow] duration-300 ease-in-out fixed inset-x-0 bottom-0 z-30 max-h-16 overflow-hidden rounded-b-none shadow-2xl lg:static lg:inset-auto lg:max-h-none lg:overflow-visible lg:rounded-2xl lg:pb-3 lg:shadow-sm";
 
   async function expandResults() {
     if (!data) return;
@@ -118,7 +121,7 @@ export default function AnalyzerResults() {
             {rackError && <p role="alert" className="mt-2 text-xs font-semibold text-destructive">{rackError}</p>}
           </div>
         </div>
-        {hasSuggestions ? <div ref={resultsDrawerRef} className={`w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm transition-[max-height,transform,box-shadow] duration-300 ease-in-out ${resultsExpanded ? "fixed inset-x-0 bottom-0 z-30 max-h-[65dvh] overflow-y-auto rounded-b-none pb-5 shadow-2xl lg:left-64 lg:right-0 xl:static xl:inset-auto xl:max-h-none xl:overflow-visible xl:rounded-2xl xl:pb-3 xl:shadow-sm" : "fixed inset-x-0 bottom-0 z-30 max-h-16 overflow-hidden rounded-b-none shadow-2xl lg:left-64 lg:right-0 xl:static xl:inset-auto xl:max-h-none xl:overflow-visible xl:rounded-2xl xl:shadow-sm"}`}><button type="button" aria-expanded={resultsExpanded} onClick={() => setResultsExpanded((current) => !current)} className="sticky top-0 z-10 mb-2 flex w-full items-center justify-center gap-2 rounded-lg bg-card py-2 text-xs font-semibold text-muted-foreground xl:hidden"><span className="h-1.5 w-12 rounded-full bg-border" /><span>{resultsExpanded ? "Hide move options" : "Show all move options"}</span></button><SuggestionList analyses={analyses} onSelect={(move) => { setSelected(move); setResultsExpanded(true); }} onExpand={expandResults} expanding={expanding} /></div> : <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">No legal moves were found for this rack.</p>}
+        {hasSuggestions ? <div ref={resultsDrawerRef} className={resultsPanelClass}><button type="button" aria-expanded={resultsExpanded} onClick={() => setResultsExpanded((current) => !current)} className="sticky top-0 z-10 mb-2 flex w-full items-center justify-center gap-2 rounded-lg bg-card py-2 text-xs font-semibold text-muted-foreground lg:hidden"><span className="h-1.5 w-12 rounded-full bg-border" /><span>{resultsExpanded ? "Hide move options" : "Show all move options"}</span></button><SuggestionList analyses={analyses} onSelect={(move) => { setSelected(move); setResultsExpanded(false); }} onExpand={expandResults} expanding={expanding} /></div> : <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">No legal moves were found for this rack.</p>}
       </div>}
     </section>
   );

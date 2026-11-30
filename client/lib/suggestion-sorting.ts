@@ -18,7 +18,11 @@ function comparePosition(a: Move, b: Move): number {
 export function sortSuggestionMoves(moves: Move[], state: SuggestionSortState): Move[] {
   if (state.mode === "letters") {
     const grouped = new Map<number, Move[]>();
-    moves.forEach((move) => grouped.set(move.wordLength, [...(grouped.get(move.wordLength) ?? []), move]));
+    moves.forEach((move) => {
+      const group = grouped.get(move.wordLength);
+      if (group) group.push(move);
+      else grouped.set(move.wordLength, [move]);
+    });
     return [...grouped.keys()]
       .sort((a, b) => state.direction === "ascending" ? a - b : b - a)
       .flatMap((length) => grouped.get(length) ?? []);
