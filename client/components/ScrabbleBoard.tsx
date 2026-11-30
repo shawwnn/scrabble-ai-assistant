@@ -48,7 +48,7 @@ export default function ScrabbleBoard({
         <div className="pointer-events-none absolute inset-y-[clamp(2px,0.4vw,4px)] -left-1 z-10 grid grid-rows-[repeat(15,minmax(0,1fr))] gap-[clamp(3px,0.65vw,8px)] text-center text-[clamp(5px,1vw,8px)] font-bold leading-none text-slate-400 sm:-left-2" aria-label="Board rows 1 through 15">
           {rows.map((row) => <span key={row} className="grid place-items-center leading-none">{row}</span>)}
         </div>
-        <div className="[container-type:inline-size] grid aspect-square w-full min-w-0 grid-cols-15 gap-[clamp(3px,0.65vw,8px)] overflow-visible rounded-[1.1rem] border border-board-edge bg-board-deep p-[clamp(1px,0.3vw,3px)]">
+        <div className="[container-type:inline-size] grid aspect-square w-full min-w-0 grid-cols-15 grid-rows-[repeat(15,minmax(0,1fr))] gap-[clamp(3px,0.65vw,8px)] overflow-visible rounded-[1.1rem] border border-board-edge bg-board-deep p-[clamp(1px,0.3vw,3px)]">
           {Array.from({ length: 225 }, (_, index) => {
             const row = Math.floor(index / 15);
             const col = index % 15;
