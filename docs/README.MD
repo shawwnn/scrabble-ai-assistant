@@ -29,10 +29,34 @@ Available in the current web app:
 * Manual board and rack editing
 * Reviewed-fixture workflow: only fixtures with `"reviewed": true` appear in Manual mode; new or edited fixtures marked false remain in Fixture Lab
 * Keyboard hotkeys, Quick Place, collapsible controls, and undo support
+* Copy-paste JSON board/rack loading with format preview and validation
 * Board-aware move generation, dictionary checks, wildcard handling, ranking, sorting, and score filtering
 * Gameplay reference review and Fixture Lab correction workflows
 
 The app opens at `/analyzer/manual`. `/analyzer/fixtures` and `/analyzer/gameplay` are supported companion routes, while `/analyzer/results` is reached after analysis. Other analyzer routes remain in the router for the surrounding workflow but are not presented as primary navigation destinations.
+
+### Copy-paste board and rack JSON
+
+Manual mode includes **Paste JSON** beside the fixture loader. The recommended compact format uses human Scrabble coordinates and a rack string:
+
+```json
+{
+  "board": {
+    "H8": "A",
+    "I8": "T"
+  },
+  "rack": "LITRETO"
+}
+```
+
+The loader also accepts these common variants:
+
+* Fixture-shaped data: `{ "occupied_tiles": { "H8": "A" }, "rack": ["L", "I", "T"] }`
+* Coordinate tile lists: `{ "board": [{ "coordinate": "H8", "letter": "A" }], "rack": "LITRETO" }`
+* Engine row/column lists: `{ "board": [{ "row": 7, "col": 7, "letter": "A" }], "rack": "LITRETO" }` where row and column are zero-based.
+* One-based row/column data when explicitly marked with `"coordinateSystem": "one-based"`.
+
+Rack input can be a compact string, a letter array, or `{ "tiles": [...] }`; use `?` for a blank rack tile. Existing blank board tiles can use `{ "letter": "Q", "blank": true }`. Use **Preview** to validate and see normalized coordinates before **Load JSON** changes the board.
 
 ### Local and deployment configuration
 
