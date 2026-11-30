@@ -2,9 +2,11 @@
 
 ## What changed
 
-The mobile Quick place control now remains pinned below the app header while the user scrolls the board. After a letter is selected, the alphabet palette collapses into a compact status bar that reads `Selected A · tap squares to place`.
+The mobile Quick place control now remains pinned below the app header while the user scrolls the board. After a letter is selected, the alphabet palette collapses into a single-row status bar that reads `Selected A · tap squares to place`.
 
 The palette can be reopened at any time to change the selected letter. Undo and Clear remain available inside the expanded control.
+
+The compact status row keeps the sticky positioning at `top-[5.5rem]`, below the app header. Once expanded, the picker returns to normal document flow so the full alphabet palette does not remain pinned over the board.
 
 ## UX decision
 

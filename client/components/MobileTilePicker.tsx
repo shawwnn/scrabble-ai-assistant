@@ -13,7 +13,7 @@ export default function MobileTilePicker({ selectedLetter, canUndo, onSelect, on
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <section className={`sticky top-[5.5rem] z-10 space-y-1.5 rounded-xl border p-2 backdrop-blur lg:hidden ${selectedLetter || expanded ? "border-primary/40 bg-background/95 shadow-md shadow-primary/10" : "border-primary/20 bg-primary/95 text-primary-foreground shadow-sm"}`} aria-label="Mobile quick place controls">
+    <section className={`${expanded ? "relative" : "sticky top-[5.5rem] z-10"} rounded-xl border p-2 backdrop-blur lg:hidden ${selectedLetter || expanded ? "border-primary/40 bg-background/95 shadow-md shadow-primary/10" : "border-primary/20 bg-primary/95 text-primary-foreground shadow-sm"}`} aria-label="Mobile quick place controls">
       <button
         type="button"
         onClick={() => setExpanded((current) => !current)}
