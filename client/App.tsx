@@ -21,6 +21,7 @@ import AnalyzerError from "./pages/AnalyzerError";
 import AnalyzerFixtures from "./pages/AnalyzerFixtures";
 import AnalyzerManual from "./pages/AnalyzerManual";
 import AnalyzerGameplay from "./pages/AnalyzerGameplay";
+import { AuthProvider } from "./auth/AuthProvider";
 
 const queryClient = new QueryClient();
 
@@ -34,12 +35,13 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route element={<AppShell />}>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route element={<AppShell />}>
             <Route path="/" element={<Navigate to="/analyzer/manual" replace />} />
             <Route path="/analyzer" element={<AnalyzerLayout />}>
               <Route index element={<Navigate to="/analyzer/manual" replace />} />
@@ -57,10 +59,11 @@ const App = () => (
             <Route path="/history" element={<History />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 

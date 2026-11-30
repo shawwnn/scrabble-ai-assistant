@@ -12,6 +12,10 @@ The board-aware analyzer behavior and its controlled dictionary-mismatch workflo
 * [Case Study: Board-Aware Scrabble Analysis for a Live Physical Board](case-studies/board-aware-scrabble-analysis.md)
 * [Beginner Deployment Guide](DEPLOYMENT.md)
 
+Authentication and access-control planning is documented in:
+
+* [Google Owner Authentication and Guest Access](1-plans/google-owner-authentication-and-guest-access.md)
+
 ## Technology used
 
 The app is deployed as an installable Progressive Web App (PWA) in addition to being

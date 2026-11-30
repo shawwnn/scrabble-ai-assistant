@@ -9,6 +9,7 @@ import validateMoveRouter from "./routes/validateMove.js";
 import { handleGeminiHealth } from "./routes/gemini-health.js";
 import { handleFixture, handleFixtures, updateFixture } from "./routes/fixtures.js";
 import { handleGameplayReference, handleGameplayReferences, updateGameplayTurn } from "./routes/gameplayReferences.js";
+import authRouter from "./routes/auth.js";
 
 export function createServer() {
   const app = express();
@@ -28,6 +29,7 @@ export function createServer() {
   app.post("/api/analyze", handleAnalyze);
   app.post("/api/analyze-image", handleImageAnalyze);
   app.get("/api/gemini-health", handleGeminiHealth);
+  app.use("/api/auth", authRouter);
   app.get("/api/fixtures", handleFixtures);
   app.get("/api/fixtures/:name", handleFixture);
   app.put("/api/fixtures/:name", updateFixture);
