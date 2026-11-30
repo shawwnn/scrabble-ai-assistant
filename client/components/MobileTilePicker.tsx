@@ -13,17 +13,39 @@ export default function MobileTilePicker({ selectedLetter, canUndo, onSelect, on
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <section className={`${expanded ? "relative" : "sticky top-[5.5rem] z-10"} rounded-xl border p-2 backdrop-blur lg:hidden ${selectedLetter || expanded ? "border-primary/40 bg-background/95 shadow-md shadow-primary/10" : "border-primary/20 bg-primary/95 text-primary-foreground shadow-sm"}`} aria-label="Mobile quick place controls">
-      <button
-        type="button"
-        onClick={() => setExpanded((current) => !current)}
-        aria-expanded={expanded}
-        className={`flex w-full min-w-0 items-center gap-1.5 text-left ${selectedLetter && !expanded ? "text-foreground" : ""}`}
-      >
-        <span className={`text-xs font-semibold uppercase tracking-wider ${selectedLetter || expanded ? "text-primary" : "text-primary-foreground"}`}>Quick place</span>
-        <span className={`truncate text-xs font-semibold ${selectedLetter || expanded ? "text-muted-foreground" : "text-primary-foreground/80"}`}>{selectedLetter ? `Selected ${selectedLetter} · tap squares to place` : "Choose a tile"}</span>
-        <span aria-hidden="true" className={`ml-auto text-xs ${selectedLetter || expanded ? "text-muted-foreground" : "text-primary-foreground/80"}`}>{expanded ? "▴" : "▾"}</span>
-      </button>
+    <section className={`relative rounded-xl border p-2 lg:hidden ${selectedLetter || expanded ? "border-primary/40 bg-background shadow-md shadow-primary/10" : "border-primary/20 bg-primary/95 text-primary-foreground shadow-sm"}`} aria-label="Mobile quick place controls">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setExpanded((current) => !current)}
+          aria-expanded={expanded}
+          className={`flex min-w-0 flex-1 items-center gap-1.5 text-left ${selectedLetter && !expanded ? "text-foreground" : ""}`}
+        >
+          <span className={`shrink-0 text-xs font-semibold uppercase tracking-wider ${selectedLetter || expanded ? "text-primary" : "text-primary-foreground"}`}>Quick place</span>
+          <span className={`truncate text-xs font-semibold ${selectedLetter || expanded ? "text-muted-foreground" : "text-primary-foreground/80"}`}>{selectedLetter ? `Selected ${selectedLetter} · tap squares to place` : "Choose a tile or type a letter"}</span>
+          <span aria-hidden="true" className={`ml-auto shrink-0 text-xs ${selectedLetter || expanded ? "text-muted-foreground" : "text-primary-foreground/80"}`}>{expanded ? "▴" : "▾"}</span>
+        </button>
+        <label className={`flex h-9 w-[4.5rem] shrink-0 items-center rounded-md border px-2 ${selectedLetter || expanded ? "border-primary/30 bg-background" : "border-primary-foreground/40 bg-primary-foreground/10"}`}>
+          <span className="sr-only">Type a letter to select</span>
+          <input
+            type="text"
+            inputMode="text"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={1}
+            placeholder="Type"
+            aria-label="Type a letter to select"
+            onInput={(event) => {
+              const input = event.currentTarget;
+              const letter = input.value.toUpperCase().replace(/[^A-Z?]/g, "").slice(-1);
+              input.value = "";
+              if (letter) onSelect(letter);
+            }}
+            className={`w-full min-w-0 bg-transparent text-center text-sm font-bold uppercase outline-none placeholder:text-xs placeholder:font-semibold ${selectedLetter || expanded ? "text-foreground placeholder:text-muted-foreground" : "text-primary-foreground placeholder:text-primary-foreground/70"}`}
+          />
+        </label>
+      </div>
       {expanded && <div className="border-t border-primary/20 pt-2">
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0 text-xs text-muted-foreground">Choose once, then tap multiple board squares.</p>

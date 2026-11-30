@@ -154,7 +154,7 @@ export default function AnalyzerGameplay() {
         <div className="grid gap-6 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)] xl:items-start">
           <div className="space-y-3">
             <KeyboardTileStatus enabled={editor.keyboardHotkeysEnabled} armed={editor.keyboardBoardArmed} selectedLetter={editor.selectedLetter} onToggle={editor.toggleKeyboardHotkeys} />
-            <MobileTilePicker selectedLetter={editor.selectedLetter} canUndo={editor.canUndo} onSelect={(letter) => { editor.setSelectedLetter((current) => current === letter ? "" : letter); editor.setSelectedRackIndex(null); }} onClear={() => editor.setSelectedLetter("")} onUndo={editor.undoLastPlacement} />
+            <MobileTilePicker selectedLetter={editor.selectedLetter} canUndo={editor.canUndo} onSelect={(letter) => { editor.setSelectedLetter(letter); editor.setSelectedRackIndex(null); }} onClear={() => editor.setSelectedLetter("")} onUndo={editor.undoLastPlacement} />
             <ScrabbleBoard board={editor.board} onCellClick={editor.clickCell} onCellDrop={editor.dropTile} onBoardTileDragStart={editor.setDraggedBoardKey} />
             {!hasVerifiedBoard && !turn.boardAfter && <p className="rounded-xl border border-dashed border-amber-300 bg-amber-50 p-3 text-sm leading-5 text-amber-800">This turn has no confirmed board coordinates yet. Place the board manually, then save this turn correction.</p>}
             <div className="rounded-xl bg-muted p-4 text-sm"><p><strong>Rack:</strong> {turn.rack.join(" ")}</p><p className="mt-1"><strong>Bag:</strong> {turn.bagCount} tiles · <strong>Direction:</strong> {turn.played.direction}</p>{turn.scoreAfter && <p className="mt-1"><strong>Score:</strong> You {turn.scoreAfter.you} — Opponent {turn.scoreAfter.opponent}</p>}</div>

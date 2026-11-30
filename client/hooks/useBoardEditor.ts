@@ -23,7 +23,7 @@ export function useBoardEditor() {
       if (target?.tagName === "BUTTON" && target.dataset.boardCell !== "true") return;
       const key = event.key.toUpperCase();
       if (!/^[A-Z?]$/.test(key)) return;
-      setSelectedLetter((current) => current === key ? "" : key);
+      setSelectedLetter(key);
       setSelectedRackIndex(null);
     }
 
