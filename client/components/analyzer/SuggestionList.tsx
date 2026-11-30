@@ -5,18 +5,18 @@ import UsedTiles from "@/components/analyzer/UsedTiles";
 import goldBadge from "@/assets/rank-badges/rank-gold.svg";
 import silverBadge from "@/assets/rank-badges/rank-silver.svg";
 import threeBadge from "@/assets/rank-badges/rank-three.svg";
+import { nextSuggestionSortState, sortSuggestionMoves, type SuggestionSortMode, type SuggestionSortState } from "@/lib/suggestion-sorting";
 
 type Props = { analyses: DictionaryAnalysis[]; onSelect?: (move: Move) => void; onExpand?: () => void; expanding?: boolean };
-type SortMode = "letters" | "points";
 
 function hooks(move: Move): string {
   return move.hooks.length ? move.hooks.map((hook) => `${hook.letter} (${formatCoordinate(hook.row, hook.col)})`).join(", ") : "—";
 }
 
-function groups(moves: Move[]): Array<[number, Move[]]> {
+function groups(moves: Move[], direction: SuggestionSortState["direction"]): Array<[number, Move[]]> {
   const grouped = new Map<number, Move[]>();
   moves.forEach((move) => grouped.set(move.wordLength, [...(grouped.get(move.wordLength) ?? []), move]));
-  return [...grouped.entries()].sort(([a], [b]) => b - a);
+  return [...grouped.entries()].sort(([a], [b]) => direction === "ascending" ? a - b : b - a);
 }
 
 function moveKey(move: Move): string {
@@ -26,10 +26,6 @@ function moveKey(move: Move): string {
 function globalRanks(moves: Move[]): Map<string, number> {
   // Preserve the engine's canonical full-result order while assigning one rank sequence across every length group.
   return new Map(moves.map((move, index) => [moveKey(move), index + 1]));
-}
-
-function sortByPoints(moves: Move[]): Move[] {
-  return [...moves].sort((a, b) => b.score - a.score || a.row - b.row || a.col - b.col || a.word.localeCompare(b.word));
 }
 
 function rankRowClass(rank: number): string {
@@ -51,7 +47,8 @@ function rankBadge(rank: number): string | null {
 
 export default function SuggestionList({ analyses, onSelect, onExpand, expanding = false }: Props) {
   const [scoreFilter, setScoreFilter] = useState(false);
-  const [sortMode, setSortMode] = useState<SortMode>("letters");
+  const [sortState, setSortState] = useState<SuggestionSortState>({ mode: "letters", direction: "descending" });
+  const sortButtons: Array<[SuggestionSortMode, string]> = [["letters", "Letters"], ["points", "Points"], ["alphabetical", "Alphabetical"]];
   const wordDictionaries = useMemo(() => {
     const result = new Map<string, number>();
     analyses.forEach((analysis) => new Set(analysis.suggestions.map((move) => move.word)).forEach((word) => result.set(word, (result.get(word) ?? 0) + 1)));
@@ -65,12 +62,13 @@ export default function SuggestionList({ analyses, onSelect, onExpand, expanding
     return Math.min(available, 100) > loaded;
   }));
   return <div className="min-w-0 space-y-5">
-    <div className="flex min-w-0 flex-wrap items-center gap-3"><p className="text-sm font-semibold">Move options</p><div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" aria-label="Sort move options"><span className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Sort</span><button type="button" aria-pressed={sortMode === "letters"} onClick={() => setSortMode("letters")} className={`rounded-md px-2 py-1 text-xs font-semibold ${sortMode === "letters" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Letters</button><button type="button" aria-pressed={sortMode === "points"} onClick={() => setSortMode("points")} className={`rounded-md px-2 py-1 text-xs font-semibold ${sortMode === "points" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Points</button></div><label className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted-foreground"><input type="checkbox" checked={scoreFilter} onChange={(event) => setScoreFilter(event.target.checked)} /><span>30+ points</span></label></div>
-    {analyses.map((analysis) => { const orderedMoves = sortMode === "points" ? sortByPoints(analysis.suggestions) : analysis.suggestions; const ranks = globalRanks(orderedMoves); const sections = sortMode === "points" ? [[0, orderedMoves] as [number, Move[]]] : groups(orderedMoves); return <section key={analysis.dictionary} className="overflow-hidden rounded-xl border border-border">
+    <div className="flex min-w-0 flex-wrap items-center gap-3"><p className="text-sm font-semibold">Move options</p><div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" aria-label="Sort move options"><span className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Sort</span>{sortButtons.map(([mode, label]) => <button key={mode} type="button" aria-pressed={sortState.mode === mode} aria-label={`${label} sort, ${sortState.mode === mode ? sortState.direction : "default"}`} onClick={() => setSortState((current) => nextSuggestionSortState(current, mode))} className={`rounded-md px-2 py-1 text-xs font-semibold ${sortState.mode === mode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{label}{sortState.mode === mode ? (sortState.direction === "ascending" ? " ↑" : " ↓") : ""}</button>)}</div><label className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted-foreground"><input type="checkbox" checked={scoreFilter} onChange={(event) => setScoreFilter(event.target.checked)} /><span>30+ points</span></label></div>
+    {analyses.map((analysis) => { const orderedMoves = sortSuggestionMoves(analysis.suggestions, sortState); const ranks = globalRanks(orderedMoves); const sections = sortState.mode === "letters" ? groups(orderedMoves, sortState.direction) : [[0, orderedMoves] as [number, Move[]]]; return <section key={analysis.dictionary} className="overflow-hidden rounded-xl border border-border">
       <div className="border-b border-border bg-muted/40 px-3 py-2 text-sm font-bold">{analysis.dictionary}</div>
       {sections.map(([length, moves]) => {
         const visible = scoreFilter ? moves.filter((move) => move.score >= 30) : moves;
-        return <div key={`${analysis.dictionary}-${length}`} className="min-w-0 border-b border-border last:border-b-0"><h3 className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{sortMode === "points" ? "All moves · highest points" : `${length} letters`}</h3><div className="w-full min-w-0 overflow-x-auto"><table className="w-full min-w-0 table-fixed text-left text-sm sm:min-w-[520px] md:min-w-[624px] lg:min-w-[736px]"><thead className="text-xs text-muted-foreground"><tr><th className="w-12 whitespace-nowrap px-2 py-2 sm:px-3">Rank</th><th className="hidden w-16 whitespace-nowrap px-3 py-2 sm:table-cell">Letters</th><th className="w-28 whitespace-nowrap px-2 py-2 sm:px-3">Move</th><th className="w-16 whitespace-nowrap px-2 py-2 sm:px-3">Points</th><th className="w-32 whitespace-nowrap px-2 py-2 sm:w-40 sm:px-3">Used tiles</th><th className="hidden w-24 whitespace-nowrap px-3 py-2 md:table-cell">Direction</th><th className="hidden w-28 whitespace-nowrap px-3 py-2 lg:table-cell">Hooks</th><th className="hidden w-20 whitespace-nowrap px-3 py-2 sm:table-cell">Location</th></tr></thead><tbody>{visible.map((move, index) => { const rank = ranks.get(moveKey(move)) ?? index + 1; const badge = rankBadge(rank); return <tr key={moveKey(move)} onClick={() => onSelect?.(move)} className={`cursor-pointer border-t border-border transition-colors hover:bg-primary/5 ${rankRowClass(rank)}`}><td className="px-2 py-2 font-semibold sm:px-3">{badge ? <img src={badge} alt={`Rank ${rank}`} className="h-7 w-7" /> : rank}</td><td className="hidden px-3 py-2 sm:table-cell">{move.wordLength}</td><td className="break-words px-2 py-2 font-bold sm:px-3 md:whitespace-nowrap md:break-normal">{move.word}{(wordDictionaries.get(move.word) ?? 0) < analyses.length && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">{analysis.dictionary} only</span>}<span className="block text-[10px] font-normal text-muted-foreground sm:hidden">{move.direction === "horizontal" ? "Across" : "Down"} · {formatCoordinate(move.row, move.col)}</span></td><td className="px-2 py-2 font-bold text-primary sm:px-3">{move.score}</td><td className="px-2 py-2 sm:px-3"><UsedTiles tiles={move.tiles} /></td><td className="hidden whitespace-nowrap px-3 py-2 capitalize md:table-cell">{move.direction === "horizontal" ? "Across" : "Down"}</td><td className="hidden whitespace-nowrap px-3 py-2 lg:table-cell">{hooks(move)}</td><td className="hidden whitespace-nowrap px-3 py-2 sm:table-cell">{formatCoordinate(move.row, move.col)}</td></tr>; })}</tbody></table></div></div>;
+        const heading = sortState.mode === "points" ? `All moves · ${sortState.direction === "ascending" ? "lowest" : "highest"} points` : sortState.mode === "alphabetical" ? `All moves · ${sortState.direction === "ascending" ? "A to Z" : "Z to A"}` : `${length} letters`;
+        return <div key={`${analysis.dictionary}-${length}`} className="min-w-0 border-b border-border last:border-b-0"><h3 className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{heading}</h3><div className="w-full min-w-0 overflow-x-auto"><table className="w-full min-w-0 table-fixed text-left text-sm sm:min-w-[520px] md:min-w-[624px] lg:min-w-[736px]"><thead className="text-xs text-muted-foreground"><tr><th className="w-12 whitespace-nowrap px-2 py-2 sm:px-3">Rank</th><th className="hidden w-16 whitespace-nowrap px-3 py-2 sm:table-cell">Letters</th><th className="w-28 whitespace-nowrap px-2 py-2 sm:px-3">Move</th><th className="w-16 whitespace-nowrap px-2 py-2 sm:px-3">Points</th><th className="w-32 whitespace-nowrap px-2 py-2 sm:w-40 sm:px-3">Used tiles</th><th className="hidden w-24 whitespace-nowrap px-3 py-2 md:table-cell">Direction</th><th className="hidden w-28 whitespace-nowrap px-3 py-2 lg:table-cell">Hooks</th><th className="hidden w-20 whitespace-nowrap px-3 py-2 sm:table-cell">Location</th></tr></thead><tbody>{visible.map((move, index) => { const rank = ranks.get(moveKey(move)) ?? index + 1; const badge = rankBadge(rank); return <tr key={moveKey(move)} onClick={() => onSelect?.(move)} className={`cursor-pointer border-t border-border transition-colors hover:bg-primary/5 ${rankRowClass(rank)}`}><td className="px-2 py-2 font-semibold sm:px-3">{badge ? <img src={badge} alt={`Rank ${rank}`} className="h-7 w-7" /> : rank}</td><td className="hidden px-3 py-2 sm:table-cell">{move.wordLength}</td><td className="break-words px-2 py-2 font-bold sm:px-3 md:whitespace-nowrap md:break-normal">{move.word}{(wordDictionaries.get(move.word) ?? 0) < analyses.length && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">{analysis.dictionary} only</span>}<span className="block text-[10px] font-normal text-muted-foreground sm:hidden">{move.direction === "horizontal" ? "Across" : "Down"} · {formatCoordinate(move.row, move.col)}</span></td><td className="px-2 py-2 font-bold text-primary sm:px-3">{move.score}</td><td className="px-2 py-2 sm:px-3"><UsedTiles tiles={move.tiles} /></td><td className="hidden whitespace-nowrap px-3 py-2 capitalize md:table-cell">{move.direction === "horizontal" ? "Across" : "Down"}</td><td className="hidden whitespace-nowrap px-3 py-2 lg:table-cell">{hooks(move)}</td><td className="hidden whitespace-nowrap px-3 py-2 sm:table-cell">{formatCoordinate(move.row, move.col)}</td></tr>; })}</tbody></table></div></div>;
       })}
     </section>; })}
     <button type="button" onClick={onExpand} disabled={expanding || !hasMore} className="w-full rounded-lg border border-primary/30 px-3 py-2 text-sm font-semibold text-primary disabled:cursor-not-allowed disabled:opacity-60">{expanding ? "Loading more…" : hasMore ? "Show more moves" : "No more moves"}</button>
