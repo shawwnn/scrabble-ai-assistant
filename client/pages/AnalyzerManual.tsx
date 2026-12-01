@@ -11,7 +11,7 @@ import { fixtureToBoard, type AnalyzerFixture } from "@/lib/analyzer-fixture";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { tilePoints } from "@shared/tiles";
 import JsonBoardLoader from "@/components/analyzer/JsonBoardLoader";
-import { X } from "lucide-react";
+import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
 
 type FixtureListResponse = { fixtures: string[]; reviewed?: Record<string, boolean> };
 type FixtureResponse = { name: string; fixture: AnalyzerFixture };
@@ -121,10 +121,12 @@ export default function AnalyzerManual() {
         <label className="block text-sm font-semibold">Current rack<RackInputTiles value={editor.rack} onChange={editor.setRack} /></label>
         <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rack tiles</p><div className="mt-2 flex flex-wrap gap-2">{[...editor.rack].map((letter, index) => <button type="button" key={`${letter}-${index}`} draggable onPointerDown={(event) => editor.startPointerDrag({ kind: "rack", index }, event)} onClick={() => { if (editor.consumeSuppressedClick()) return; editor.setSelectedRackIndex(index); }} onDragStart={() => editor.setDraggedRackIndex(index)} onDragEnd={() => editor.setDraggedRackIndex(null)} className={`relative grid h-11 w-9 touch-none place-items-center rounded-lg border text-lg font-extrabold text-slate-800 shadow-sm ${editor.selectedRackIndex === index ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}>{letter}<small className="absolute bottom-1 right-1 text-[9px]">{letter === "?" ? 0 : tilePoints[letter] ?? 0}</small></button>)}</div></div>
         <div className="hidden lg:block"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Letter palette</p><div className="mt-2 flex flex-wrap gap-1">{[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => <button type="button" key={letter} onClick={() => { editor.setSelectedLetter(letter); editor.setSelectedRackIndex(null); }} className={`grid h-8 w-8 place-items-center rounded-md border text-xs font-bold ${editor.selectedLetter === letter && editor.selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{letter}</button>)}</div></div>
-        <div className="flex gap-2">
-          <button type="button" onClick={() => { void analyzeCurrentBoard(); }} disabled={analyzing} aria-busy={analyzing} className="min-w-0 flex-1 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60">{analyzing ? "Analyzing…" : "Analyze"}</button>
-          <button type="button" onClick={clearBoard} disabled={analyzing || Object.keys(editor.board).length === 0} aria-label="Clear board" title="Clear board" className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-muted-foreground transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-40"><X className="h-4 w-4" aria-hidden="true" /><span>Clear board</span></button>
-        </div>
+        <AnalyzerActionButtons
+          primaryLabel="Analyze"
+          onPrimary={() => { void analyzeCurrentBoard(); }}
+          onClear={clearBoard}
+          clearDisabled={analyzing || Object.keys(editor.board).length === 0}
+        />
       </aside>
     </div>
     {error && <p role="alert" className="mx-auto w-full max-w-[720px] break-words rounded-lg bg-rose-50 p-3 text-sm font-semibold leading-5 text-rose-700">{error}</p>}

@@ -2,6 +2,7 @@ import ProcessingSpinner from "@/components/analyzer/ProcessingSpinner";
 import RackInputTiles from "@/components/RackInputTiles";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import SuggestionList from "@/components/analyzer/SuggestionList";
+import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
 import { useAnalyzerSuggestions } from "@/hooks/useAnalyzerSuggestions";
 import { requestAnalysis } from "@/lib/analyze-api";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
@@ -80,6 +81,11 @@ export default function AnalyzerResults() {
     }
   }
 
+  function clearBoard(): void {
+    setAnalysisResult(null);
+    navigate("/analyzer/manual", { replace: true });
+  }
+
   return (
     <section className="min-w-0 space-y-6">
       {isLoading && (
@@ -115,7 +121,7 @@ export default function AnalyzerResults() {
               </div>
               <form onSubmit={reanalyzeRack} className="flex w-full min-w-0 items-end gap-2 sm:w-auto sm:flex-1">
                 <label className="min-w-0 flex-1 text-xs font-semibold text-muted-foreground sm:max-w-48">New rack<RackInputTiles value={rackInput} onChange={(value) => { setRackInput(value); setRackError(""); }} className="mt-1 h-9 text-sm" /></label>
-                <button type="submit" disabled={reanalyzing} className="h-9 shrink-0 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60">{reanalyzing ? "Analyzing…" : "Reanalyze"}</button>
+                <AnalyzerActionButtons primaryLabel="Reanalyze" primaryType="submit" primaryBusy={reanalyzing} onClear={clearBoard} clearDisabled={reanalyzing} className="shrink-0" />
               </form>
             </div>
             {rackError && <p role="alert" className="mt-2 text-xs font-semibold text-destructive">{rackError}</p>}
