@@ -50,7 +50,7 @@ The app opens at `/analyzer/manual`. `/analyzer/fixtures` and `/analyzer/gamepla
 
 ### Copy-paste board and rack JSON
 
-Manual mode includes **Paste JSON** beside the fixture loader. The recommended compact format uses human Scrabble coordinates and a rack string:
+Manual mode includes **Paste JSON** beside the fixture loader, and Fixture Lab exposes the same loader for pasting a position before reviewing it. In Fixture Lab, **Load JSON** updates the existing board editor; **Save & mark reviewed** then saves that board and rack as the reviewed fixture. The recommended compact format uses human Scrabble coordinates and a rack string:
 
 ```json
 {

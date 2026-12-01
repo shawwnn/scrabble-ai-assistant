@@ -162,7 +162,7 @@ The intended workflow is:
 
 Manual Analyzer lists both reviewed and unreviewed fixtures, but it will not load an unreviewed fixture into the analysis board. Instead, it directs the user back to Fixture Lab for approval. This prevents an unverified capture from being mistaken for a trusted test position.
 
-The loader is positioned directly below Quick Place so the board-editing workflow remains visible: choose a tile, load a reviewed fixture, then inspect or adjust the board before analysis.
+The shared JSON loader is available in Manual Analyzer and Fixture Lab. In Fixture Lab, paste and preview a board/rack position, choose **Load JSON**, inspect it in the existing board editor, and then use **Save & mark reviewed** to persist the reviewed fixture. In Manual Analyzer, the same loader changes the current analysis board without changing fixture data.
 
 ## Scoring behavior
 
