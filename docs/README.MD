@@ -42,6 +42,7 @@ Available in the current web app:
 * Manual board and rack editing
 * Reviewed-fixture workflow: only fixtures with `"reviewed": true` appear in Manual mode; new or edited fixtures marked false remain in Fixture Lab
 * Keyboard hotkeys, Quick Place, collapsible controls, and undo support
+* Shared desktop and mobile touch drag-and-drop tile placement
 * Copy-paste JSON board/rack loading with format preview and validation
 * Board-aware move generation, dictionary checks, wildcard handling, ranking, sorting, and score filtering
 * Gameplay reference review and Fixture Lab correction workflows
@@ -70,6 +71,14 @@ The loader also accepts these common variants:
 * One-based row/column data when explicitly marked with `"coordinateSystem": "one-based"`.
 
 Rack input can be a compact string, a letter array, or `{ "tiles": [...] }`; use `?` for a blank rack tile. Existing blank board tiles can use `{ "letter": "Q", "blank": true }`. Use **Preview** to validate and see normalized coordinates before **Load JSON** changes the board.
+
+### Shared board drag-and-drop
+
+`ScrabbleBoard` is the reusable 15×15 board surface for Manual Analyzer, Fixture Lab, Gameplay Review, and the live game. Board pages provide their own state mutation callbacks; the board owns the common cell target contract and interaction surface.
+
+Desktop browsers use the existing HTML5 `dragstart`/`dragover`/`drop` path. Mobile browsers do not reliably complete that native lifecycle for touch, so the shared `usePointerDragDrop` hook adds a small pointer-based path for touch and pen input. It finds the board cell under the pointer using the board’s `data-board-cell` and `data-board-key` attributes, then sends the same row/column drop callback used by desktop.
+
+When a new editable page renders `ScrabbleBoard`, it should reuse the board editor or pointer-drag hook, pass pointer-start callbacks for rack and board tiles, and pass the click-suppression callback to the board. Rack tiles use `touch-none` so the browser does not interpret the gesture as page scrolling. Quick Place remains the intentional tap-based fallback for users who prefer selecting a letter and tapping squares.
 
 ### Local and deployment configuration
 

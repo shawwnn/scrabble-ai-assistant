@@ -14,6 +14,12 @@ The control is inline rather than sticky. A persistent overlay made the board an
 
 This shared component is used by Manual board, Gameplay review, and Fixture Lab on mobile. Desktop keeps its existing sidebar letter palette.
 
+## Drag-and-drop compatibility
+
+The first mobile board implementation relied on native HTML5 `draggable` and `drop` events. Those events are dependable with a mouse but are not consistently emitted by mobile Safari or Chrome for touch gestures, which made dragging a rack tile onto the Manual board appear to do nothing.
+
+The reusable `ScrabbleBoard` now exposes the same board-cell target surface to both interaction paths. Desktop keeps native drag-and-drop. Touch and pen input use `client/hooks/usePointerDragDrop.ts`, which tracks a pointer after a small movement threshold, resolves the `data-board-key` under the pointer, and invokes the page’s existing drop callback. Manual board, Fixture Lab, Gameplay Review, and the live game share this behavior. Quick Place remains available as the tap-first fallback.
+
 ## Validation
 
 - `pnpm typecheck` — passed.

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import type { BoardTile } from "@/lib/game-data";
+import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
 import { tilePoints } from "@shared/tiles";
 
 export function useBoardEditor() {
   type PlacementAction = { key: string; previous?: BoardTile; returnedRackLetter?: string };
+  type EditorDragSource = { kind: "rack"; index: number } | { kind: "board"; key: string };
   const [board, setBoard] = useState<Record<string, BoardTile>>({});
   const [rack, setRack] = useState("");
   const [selectedLetter, setSelectedLetter] = useState("");
@@ -47,8 +49,7 @@ export function useBoardEditor() {
     setPlacementHistory((current) => [...current, { key, previous, returnedRackLetter }]);
   }
 
-  function placeRackTile(row: number, col: number): void {
-    const rackIndex = draggedRackIndex ?? selectedRackIndex;
+  function placeRackTile(row: number, col: number, rackIndex = draggedRackIndex ?? selectedRackIndex): void {
     if (rackIndex === null) return;
     const letter = rack[rackIndex];
     if (!letter) return;
@@ -61,17 +62,29 @@ export function useBoardEditor() {
     if (letter === "?") setWildcardKey(`${row},${col}`);
   }
 
+  function moveBoardTile(fromKey: string, row: number, col: number): void {
+    const tile = board[fromKey];
+    if (!tile) return;
+    setBoard((current) => { const next = { ...current }; delete next[fromKey]; next[`${row},${col}`] = tile; return next; });
+    if (wildcardKey === fromKey) setWildcardKey(`${row},${col}`);
+    setDraggedBoardKey(null);
+    setPlacementHistory([]);
+  }
+
   function dropTile(row: number, col: number): void {
     if (draggedBoardKey) {
-      const tile = board[draggedBoardKey];
-      if (!tile) return;
-      setBoard((current) => { const next = { ...current }; delete next[draggedBoardKey]; next[`${row},${col}`] = tile; return next; });
-      if (wildcardKey === draggedBoardKey) setWildcardKey(`${row},${col}`);
-      setDraggedBoardKey(null);
-      setPlacementHistory([]);
+      moveBoardTile(draggedBoardKey, row, col);
       return;
     }
     placeRackTile(row, col);
+  }
+
+  function dropPointerTile(source: EditorDragSource, row: number, col: number): void {
+    if (source.kind === "board") {
+      moveBoardTile(source.key, row, col);
+      return;
+    }
+    placeRackTile(row, col, source.index);
   }
 
   function clickCell(row: number, col: number): void {
@@ -126,5 +139,7 @@ export function useBoardEditor() {
     setKeyboardBoardArmed(false);
   }
 
-  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, keyboardBoardArmed, toggleKeyboardHotkeys, canUndo: placementHistory.length > 0, undoLastPlacement, load, clickCell, dropTile };
+  const pointerDrag = usePointerDragDrop<EditorDragSource>({ onDrop: dropPointerTile });
+
+  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, keyboardBoardArmed, toggleKeyboardHotkeys, canUndo: placementHistory.length > 0, undoLastPlacement, load, clickCell, dropTile, startPointerDrag: pointerDrag.startPointerDrag, consumeSuppressedClick: pointerDrag.consumeSuppressedClick };
 }

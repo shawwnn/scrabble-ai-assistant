@@ -49,9 +49,9 @@ The pager appears below the turn content as `Previous | current of total | Next`
 
 Gameplay Review, Fixture Lab, and Manual board reuse the same board-editor behavior:
 
-- click or drag a rack tile onto a square;
+- click or drag a rack tile onto a square on desktop or touch devices;
 - click a placed tile to return it to the rack;
-- drag a placed board tile to another square;
+- drag a placed board tile to another square on desktop or touch devices;
 - use the A–Z and `?` palette;
 - after the board is focused, use keyboard tile selection;
 - use mobile Quick Place to select a letter once and place it on multiple squares;
@@ -76,6 +76,7 @@ Ranks are global within each dictionary result set, not restarted for every leng
 - Typed rack input renders as individual tile-shaped previews with the normal letter values; `?` remains a zero-point blank tile.
 - The result table can sort by the default letter-length grouping or by one overall points order. “Show more moves” is disabled and labeled `No more moves` when there is nothing else to load.
 - Desktop and mobile layouts use the same board/editor state. Responsive visual verification is still required for each viewport because the browser/device chrome can change the available width.
+- Native HTML5 drag events remain the desktop path; touch/pen dragging uses the shared pointer-drag hook and the same `ScrabbleBoard` drop callbacks.
 
 ## Intentional boundaries
 

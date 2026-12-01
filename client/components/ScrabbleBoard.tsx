@@ -2,6 +2,7 @@ import { seededTiles, type BoardTile } from "@/lib/game-data";
 import { formatCoordinate } from "@shared/coordinates";
 import { getPremium } from "@shared/premiums";
 import { tilePoints } from "@shared/tiles";
+import type { PointerEvent as ReactPointerEvent } from "react";
 
 const premiumStyles = {
   tw: "bg-premium-tw text-white",
@@ -18,7 +19,10 @@ type Props = {
   onCellClick?: (row: number, col: number) => void;
   onCellDrop?: (row: number, col: number) => void;
   onPendingDragStart?: (key: string) => void;
+  onPendingTilePointerDown?: (key: string, event: ReactPointerEvent<HTMLButtonElement>) => void;
   onBoardTileDragStart?: (key: string) => void;
+  onBoardTilePointerDown?: (key: string, event: ReactPointerEvent<HTMLButtonElement>) => void;
+  shouldSuppressClick?: () => boolean;
   validationStatus?: "unchanged" | "valid" | "invalid";
   affectedKeys?: string[];
   moveScore?: number;
@@ -30,7 +34,10 @@ export default function ScrabbleBoard({
   onCellClick,
   onCellDrop,
   onPendingDragStart,
+  onPendingTilePointerDown,
   onBoardTileDragStart,
+  onBoardTilePointerDown,
+  shouldSuppressClick,
   validationStatus = "unchanged",
   affectedKeys = [],
   moveScore = 0,
@@ -67,13 +74,15 @@ export default function ScrabbleBoard({
                 key={key}
                 data-coordinate={coordinate}
                 data-board-cell="true"
+                data-board-key={key}
                 aria-label={tile ? `${tile.letter} at ${coordinate} (zero-based row ${row}, column ${col})${isPending ? ", pending" : ""}` : `Empty board square ${coordinate} (zero-based row ${row}, column ${col})`}
-                onClick={() => onCellClick?.(row, col)}
-                draggable={isPending || Boolean(tile && onBoardTileDragStart)}
+                onClick={() => { if (shouldSuppressClick?.()) return; onCellClick?.(row, col); }}
+                onPointerDown={(event) => { if (isPending) onPendingTilePointerDown?.(key, event); else if (tile) onBoardTilePointerDown?.(key, event); }}
+                draggable={isPending || Boolean(tile && (onBoardTileDragStart || onBoardTilePointerDown))}
                 onDragStart={() => { if (isPending) onPendingDragStart?.(key); else if (tile) onBoardTileDragStart?.(key); }}
                 onDragOver={(event) => { if (onCellDrop) event.preventDefault(); }}
                 onDrop={(event) => { event.preventDefault(); onCellDrop?.(row, col); }}
-                className={`board-cell relative min-h-0 min-w-0 rounded-[clamp(4px,0.75vw,10px)] text-[clamp(6px,1.45vw,11px)] font-black shadow-[inset_0_0_0_1px_rgba(148,163,184,.08)] ${premium ? premiumStyles[premium] : "bg-board"} ${isAffected && validationStatus === "valid" ? "ring-2 ring-inset ring-emerald-400" : ""} ${isAffected && validationStatus === "invalid" ? "ring-2 ring-inset ring-rose-500" : ""} ${isPending && validationStatus === "unchanged" ? "ring-2 ring-inset ring-amber-300" : ""} ${onCellClick ? "cursor-pointer hover:brightness-110 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-primary" : "cursor-default"}`}
+                className={`board-cell relative min-h-0 min-w-0 rounded-[clamp(4px,0.75vw,10px)] text-[clamp(6px,1.45vw,11px)] font-black shadow-[inset_0_0_0_1px_rgba(148,163,184,.08)] ${premium ? premiumStyles[premium] : "bg-board"} ${isAffected && validationStatus === "valid" ? "ring-2 ring-inset ring-emerald-400" : ""} ${isAffected && validationStatus === "invalid" ? "ring-2 ring-inset ring-rose-500" : ""} ${isPending && validationStatus === "unchanged" ? "ring-2 ring-inset ring-amber-300" : ""} ${onCellDrop ? "touch-none" : ""} ${onCellClick ? "cursor-pointer hover:brightness-110 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-primary" : "cursor-default"}`}
               >
                 {premium && !tile && <span className="absolute inset-0 grid place-items-center tracking-tight opacity-90">{premiumLabels[premium]}</span>}
                 {tile && (
