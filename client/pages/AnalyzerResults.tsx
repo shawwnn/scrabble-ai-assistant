@@ -8,7 +8,7 @@ import { requestAnalysis } from "@/lib/analyze-api";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { tilePoints } from "@shared/tiles";
 import type { Move } from "@shared/api";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 export default function AnalyzerResults() {
@@ -16,18 +16,12 @@ export default function AnalyzerResults() {
   const { data, error, isLoading } = useAnalyzerSuggestions();
   const [selected, setSelected] = useState<Move | null>(null);
   const [expanding, setExpanding] = useState(false);
-  const [resultsExpanded, setResultsExpanded] = useState(false);
   const [rackInput, setRackInput] = useState("");
   const [reanalyzing, setReanalyzing] = useState(false);
   const [rackError, setRackError] = useState("");
-  const resultsDrawerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setSelected(data?.recommendation ?? null), [data]);
   useEffect(() => setRackInput(data?.rack.join("") ?? ""), [data]);
-
-  useEffect(() => {
-    if (!resultsExpanded) resultsDrawerRef.current?.scrollTo({ top: 0 });
-  }, [resultsExpanded]);
 
   useEffect(() => {
     if (!data) navigate("/analyzer/manual", { replace: true });
@@ -45,10 +39,6 @@ export default function AnalyzerResults() {
   const dictionaryWarnings = useMemo(() => [...new Set((data?.comparisons ?? []).flatMap((analysis) => analysis.warnings ?? []))], [data]);
   const analyses = useMemo(() => data?.comparisons.length ? data.comparisons : data ? [data] : [], [data]);
   const hasSuggestions = analyses.some((analysis) => analysis.suggestions.length > 0);
-  const resultsPanelClass = resultsExpanded
-    ? "w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm transition-[max-height,transform,box-shadow] duration-300 ease-in-out fixed inset-x-0 bottom-0 z-30 max-h-[65dvh] overflow-y-auto rounded-b-none pb-5 shadow-2xl lg:static lg:inset-auto lg:max-h-none lg:overflow-visible lg:rounded-2xl lg:pb-3 lg:shadow-sm"
-    : "w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm transition-[max-height,transform,box-shadow] duration-300 ease-in-out fixed inset-x-0 bottom-0 z-30 max-h-16 overflow-hidden rounded-b-none shadow-2xl lg:static lg:inset-auto lg:max-h-none lg:overflow-visible lg:rounded-2xl lg:pb-3 lg:shadow-sm";
-
   async function expandResults() {
     if (!data) return;
     setExpanding(true);
@@ -73,7 +63,6 @@ export default function AnalyzerResults() {
     try {
       const result = await requestAnalysis({ board: data.board, rack, dictionaries: analyses.map((analysis) => analysis.dictionary), limitPerWordLength: 5, allowInvalidBoardWords: dictionaryWarnings.length > 0 });
       setAnalysisResult(result);
-      setResultsExpanded(false);
     } catch (reason) {
       setRackError(reason instanceof Error ? reason.message : "Analysis failed.");
     } finally {
@@ -127,7 +116,7 @@ export default function AnalyzerResults() {
             {rackError && <p role="alert" className="mt-2 text-xs font-semibold text-destructive">{rackError}</p>}
           </div>
         </div>
-        {hasSuggestions ? <div ref={resultsDrawerRef} className={resultsPanelClass}><button type="button" aria-expanded={resultsExpanded} onClick={() => setResultsExpanded((current) => !current)} className="sticky top-0 z-10 mb-2 flex min-w-0 w-full items-center justify-center gap-2 rounded-lg bg-card py-2 text-xs font-semibold text-muted-foreground lg:hidden"><span className="h-1.5 w-12 shrink-0 rounded-full bg-border" /><span className="min-w-0 text-center leading-tight">{resultsExpanded ? "Hide options" : "Show options"}</span></button><SuggestionList analyses={analyses} onSelect={(move) => { setSelected(move); setResultsExpanded(false); }} onExpand={expandResults} expanding={expanding} /></div> : <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">No legal moves were found for this rack.</p>}
+        {hasSuggestions ? <div className="w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm"><SuggestionList analyses={analyses} onSelect={setSelected} onExpand={expandResults} expanding={expanding} /></div> : <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">No legal moves were found for this rack.</p>}
       </div>}
     </section>
   );
