@@ -45,6 +45,17 @@ export function useBoardEditor() {
     setPlacementHistory([]);
   }
 
+  function clearBoard(): void {
+    setBoard({});
+    setSelectedLetter("");
+    setSelectedRackIndex(null);
+    setDraggedRackIndex(null);
+    setDraggedBoardKey(null);
+    setWildcardKey(null);
+    setKeyboardBoardArmed(false);
+    setPlacementHistory([]);
+  }
+
   function rememberPlacement(key: string, previous: BoardTile | undefined, returnedRackLetter?: string): void {
     setPlacementHistory((current) => [...current, { key, previous, returnedRackLetter }]);
   }
@@ -141,5 +152,5 @@ export function useBoardEditor() {
 
   const pointerDrag = usePointerDragDrop<EditorDragSource>({ onDrop: dropPointerTile });
 
-  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, keyboardBoardArmed, toggleKeyboardHotkeys, canUndo: placementHistory.length > 0, undoLastPlacement, load, clickCell, dropTile, startPointerDrag: pointerDrag.startPointerDrag, consumeSuppressedClick: pointerDrag.consumeSuppressedClick };
+  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, keyboardBoardArmed, toggleKeyboardHotkeys, canUndo: placementHistory.length > 0, undoLastPlacement, load, clearBoard, clickCell, dropTile, startPointerDrag: pointerDrag.startPointerDrag, consumeSuppressedClick: pointerDrag.consumeSuppressedClick };
 }
