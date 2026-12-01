@@ -1,8 +1,8 @@
 # Google Owner Authentication and Guest Access
 
-Status: Phase 1 and Phase 2 implemented; provider configuration pending
+Status: Phase 1, Phase 2, and Phase 3 implemented; production owner and rejection paths verified
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 ## Decision
 
@@ -21,15 +21,46 @@ analyzer or game experience into a login-only application.
 
 The current repository has:
 
-- Supabase server access in `server/db/supabase.ts`.
-- No client login/session provider in `client/App.tsx`.
-- No login controls in `client/components/AppShell.tsx`.
-- No authentication middleware on the Express routes.
-- A future-authentication placeholder in `docs/API.md`.
-- Existing hardcoded presentation identity such as `QwithU` in the shell.
+- Supabase client session handling and Google sign-in in the app shell.
+- Server bearer-token validation and an owner-only `/api/auth/session` route.
+- Owner profile mapping code keyed by the stable Supabase Auth user ID.
+- The Supabase profile table migration applied in the project.
+- Existing guest-accessible game and analyzer views.
 
 The current feature set should continue to work without login while this plan
 is implemented in small, independently verifiable phases.
+
+## Current game persistence boundary
+
+The games currently visible in the application are existing code-based/static
+game views. There is currently no account-backed Save button or game
+persistence workflow in scope.
+
+Some review workflows already have Save actions for fixture or turn-correction
+data. Those existing writes are separate from saving a game to the approved
+owner's account.
+
+Creating or authenticating the approved Google account does not automatically
+save a game. The authentication work only establishes the owner identity and
+profile foundation needed if Save or Edit is planned later.
+
+Save, Edit, and account-backed game persistence remain separate future work.
+
+## Progress checklist
+
+- [x] Documented guest versus approved-owner behavior.
+- [x] Added client Supabase session handling and Google sign-in UI.
+- [x] Added server bearer-token validation and owner allowlist checks.
+- [x] Added owner profile mapping keyed by Supabase `auth.users.id`.
+- [x] Configured Google Cloud OAuth consent, web client, callback, and one test user.
+- [x] Enabled Google provider in the Scrabble Supabase project.
+- [x] Apply `supabase/migrations/20261201_owner_profiles.sql` in Supabase.
+- [x] Add the local Supabase URL, publishable client key, and owner email.
+- [x] Add `SUPABASE_SERVICE_ROLE_KEY` to the local and deployment environments.
+- [x] Configure the production Vercel variables and redeploy.
+- [x] Verify approved-owner sign-in and session persistence after refresh locally and in production.
+- [x] Verify that a different Google account is rejected in production.
+- [ ] Plan and implement a future protected capability such as Save or Edit.
 
 ## Product rules
 
@@ -222,11 +253,12 @@ Scope:
 - Preserve guest presentation when there is no session.
 - Do not change current feature availability.
 
-### Phase 4 — First protected capability
+### Phase 4 — Future protected capability (not current scope)
 
 Code budget: approximately 200 lines per capability
 
-Implement one future capability at a time, for example:
+When a future Save or Edit feature is explicitly planned, implement one
+capability at a time, for example:
 
 1. Save.
 2. Edit.
