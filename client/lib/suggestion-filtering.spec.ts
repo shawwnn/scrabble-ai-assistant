@@ -58,4 +58,15 @@ describe("targeted suggestion filtering", () => {
       filterSuggestionMoves(moves, { letter: "P", coordinate: "Z99" }),
     ).toEqual([]);
   });
+
+  it("supports letter-only and target-only filters", () => {
+    const moves = [
+      move("PANE", 5, 5, "horizontal"),
+      move("APPLE", 5, 3, "horizontal"),
+      move("MOP", 3, 5, "vertical"),
+    ];
+
+    expect(filterSuggestionMoves(moves, { letter: "P" }).map((item) => item.word)).toEqual(["PANE", "APPLE", "MOP"]);
+    expect(filterSuggestionMoves(moves, { coordinate: "F6" }).map((item) => item.word)).toEqual(["PANE", "APPLE", "MOP"]);
+  });
 });

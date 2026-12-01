@@ -40,3 +40,28 @@ Covered by existing tests: empty-board seven-tile bingo, seven-tile extension to
 Three empty-board OCR contract fixtures were added in `server/routes/ocr-validation.test.ts`. They verify zero occupied tiles, exact seven-letter rack extraction with order and duplicates preserved, and move analysis through the real CSW2024 dictionary.
 
 Two cases match the expected top move (`FAZES` and `JUD`). For `YGSVEZO`, the expected `GYVES` is a valid word, but the current CSW2024 analyzer ranks `ZYGOSE` higher. A dictionary-version explanation is possible but unproven. This is recorded as a positive two-of-three move-validation signal, not as a full three-case pass. The fixtures do not hardcode the production analyzer's result.
+
+## Session: mobile analyzer UX and results controls
+
+### Scope
+
+This release consolidates the mobile analyzer workflow and removes the interaction conflicts caused by the former fixed results drawer.
+
+### Changes implemented
+
+1. **Responsive results layout:** Results remain in normal document flow on mobile, so the page can scroll naturally and board controls are not covered by a fixed sheet.
+2. **Board focus control:** A mobile-only `Board` button appears only after the board leaves the viewport. It opens the existing board in a focused overlay, locks background scrolling, and can be dismissed with `Minimize`, the backdrop, or Escape. Selecting a result row also opens this board overlay when the board is not visible.
+3. **Clear action:** The external action label is shortened from `Clear board` to `Clear`. The board-focus overlay contains only the `Minimize` action.
+4. **Manual-board CTA hierarchy:** `Load fixture` is expanded by default, visually promoted, and ordered before Hotkeys, Quick place, and Paste JSON. Those other controls remain available as secondary collapsibles with quieter styling.
+5. **Used-tile layout:** Used-tile chips use a fixed square size and no horizontal padding, preventing variable-width chips and score text from overlapping on narrow result tables.
+6. **Independent result filtering:** The button is labeled `Filter`. The filter accepts a letter, a target square, or both:
+   - letter only: matches moves containing that letter;
+   - target only: matches moves covering that square;
+   - both: matches a move placing that letter on that square.
+
+### Verification
+
+- `pnpm typecheck`: passed.
+- `pnpm build:client`: passed.
+- Suggestion filtering tests: passed, including letter-only and target-only cases.
+- The full Vitest run completed 76 passing tests and 4 skipped tests; the existing HTTP suite remains blocked in this restricted environment because binding a localhost socket returns `EPERM`.

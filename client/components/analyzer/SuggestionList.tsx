@@ -54,6 +54,12 @@ function rankBadge(rank: number): string | null {
   return null;
 }
 
+function describeTargetFilter(filter: TargetedMoveFilter): string {
+  if (filter.letter && filter.coordinate) return `${filter.letter} at ${filter.coordinate}`;
+  if (filter.letter) return `Letter ${filter.letter}`;
+  return `Target ${filter.coordinate}`;
+}
+
 export default function SuggestionList({ analyses, onSelect, onExpand, expanding = false }: Props) {
   const [scoreFilter, setScoreFilter] = useState(false);
   const [letterFilter, setLetterFilter] = useState("");
@@ -129,11 +135,19 @@ export default function SuggestionList({ analyses, onSelect, onExpand, expanding
   function applyTargetFilter() {
     const letter = letterFilter.trim().toUpperCase();
     const coordinate = coordinateFilter.trim().toUpperCase();
-    if (!/^[A-Z]$/.test(letter) || !/^[A-O](1[0-5]|[1-9])$/.test(coordinate)) {
-      setFilterError("Enter one letter and a square such as F6.");
+    if (!letter && !coordinate) {
+      setFilterError("Enter a letter, a target square, or both.");
       return;
     }
-    setActiveFilter({ letter, coordinate });
+    if (letter && !/^[A-Z]$/.test(letter)) {
+      setFilterError("Letter must be one A–Z character.");
+      return;
+    }
+    if (coordinate && !/^[A-O](1[0-5]|[1-9])$/.test(coordinate)) {
+      setFilterError("Target must be a square such as F6.");
+      return;
+    }
+    setActiveFilter({ ...(letter ? { letter } : {}), ...(coordinate ? { coordinate } : {}) });
     setFilterError("");
   }
 
@@ -150,14 +164,14 @@ export default function SuggestionList({ analyses, onSelect, onExpand, expanding
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
         <label className="min-w-0 text-[11px] font-semibold text-muted-foreground">Letter<input value={letterFilter} maxLength={1} onChange={(event) => setLetterFilter(event.target.value.toUpperCase())} placeholder="P" aria-label="Letter at target square" className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-sm font-bold uppercase" /></label>
         <label className="min-w-0 text-[11px] font-semibold text-muted-foreground">Target<input value={coordinateFilter} maxLength={3} onChange={(event) => setCoordinateFilter(event.target.value.toUpperCase())} placeholder="F6" aria-label="Target square" className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-sm font-bold uppercase" /></label>
-        <button type="submit" className="h-9 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">Apply</button>
+        <button type="submit" className="h-9 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">Filter</button>
       </div>
-      {activeFilter && <div className="mt-2 flex items-center justify-between rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"><span>{activeFilter.letter} at {activeFilter.coordinate}</span><button type="button" onClick={clearTargetFilter} className="rounded px-1 text-base leading-none" aria-label="Clear target filter">×</button></div>}
+      {activeFilter && <div className="mt-2 flex items-center justify-between rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"><span>{describeTargetFilter(activeFilter)}</span><button type="button" onClick={clearTargetFilter} className="rounded px-1 text-base leading-none" aria-label="Clear target filter">×</button></div>}
       {filterError && <p className="mt-2 text-xs font-semibold text-destructive" role="alert">{filterError}</p>}
     </form>
     {renderedAnalyses.map(({ analysis, ranks, sections }) => <section key={analysis.dictionary} className="overflow-hidden rounded-xl border border-border">
       <div className="border-b border-border bg-muted/40 px-3 py-2 text-sm font-bold">{analysis.dictionary}</div>
-      {!sections.length && <p className="px-3 py-4 text-sm text-muted-foreground">{scoreFilter ? activeFilter ? `No moves match ${activeFilter.letter} at ${activeFilter.coordinate} with 30+ points.` : "No moves score 30+ points." : `No moves match ${activeFilter?.letter} at ${activeFilter?.coordinate}.`}</p>}
+      {!sections.length && <p className="px-3 py-4 text-sm text-muted-foreground">{scoreFilter ? activeFilter ? `No moves match ${describeTargetFilter(activeFilter)} with 30+ points.` : "No moves score 30+ points." : activeFilter ? `No moves match ${describeTargetFilter(activeFilter)}.` : "No moves match the current filter."}</p>}
       {sections.map(({ length, moves }) => {
         const heading = sortState.mode === "points" ? `All moves · ${sortState.direction === "ascending" ? "lowest" : "highest"} points` : sortState.mode === "alphabetical" ? `All moves · ${sortState.direction === "ascending" ? "A to Z" : "Z to A"}` : `${length} letters`;
         return <div key={`${analysis.dictionary}-${length}`} className="min-w-0 border-b border-border last:border-b-0"><h3 className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{heading}</h3><div className="w-full min-w-0 overflow-x-auto"><table className="w-full min-w-0 table-fixed text-left text-sm sm:min-w-[520px] md:min-w-[624px] lg:min-w-[736px]"><thead className="text-xs text-muted-foreground"><tr><th className="w-12 whitespace-nowrap px-2 py-2 sm:px-3">Rank</th><th className="hidden w-16 whitespace-nowrap px-3 py-2 sm:table-cell">Letters</th><th className="w-28 whitespace-nowrap px-2 py-2 sm:px-3">Move</th><th className="w-16 whitespace-nowrap px-2 py-2 sm:px-3">Points</th><th className="w-32 whitespace-nowrap px-2 py-2 sm:w-40 sm:px-3">Used tiles</th><th className="hidden w-24 whitespace-nowrap px-3 py-2 md:table-cell">Direction</th><th className="hidden w-28 whitespace-nowrap px-3 py-2 lg:table-cell">Hooks</th><th className="hidden w-20 whitespace-nowrap px-3 py-2 sm:table-cell">Location</th></tr></thead><tbody>{moves.map((move, index) => { const rank = ranks.get(moveKey(move)) ?? index + 1; const badge = rankBadge(rank); return <tr key={moveKey(move)} onClick={() => { markAnalyzer("move-selected"); onSelect?.(move); }} className={`cursor-pointer border-t border-border transition-colors hover:bg-primary/5 ${rankRowClass(rank)}`}><td className="px-2 py-2 font-semibold sm:px-3">{badge ? <img src={badge} alt={`Rank ${rank}`} className="h-7 w-7" /> : rank}</td><td className="hidden px-3 py-2 sm:table-cell">{move.wordLength}</td><td className="break-words px-2 py-2 font-bold sm:px-3 md:whitespace-nowrap md:break-normal">{move.word}{(wordDictionaries.get(move.word) ?? 0) < analyses.length && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">{analysis.dictionary} only</span>}<span className="block text-[10px] font-normal text-muted-foreground sm:hidden">{move.direction === "horizontal" ? "Across" : "Down"} · {formatCoordinate(move.row, move.col)}</span></td><td className="px-2 py-2 font-bold text-primary sm:px-3">{move.score}</td><td className="px-2 py-2 sm:px-3"><UsedTiles tiles={move.tiles} /></td><td className="hidden whitespace-nowrap px-3 py-2 capitalize md:table-cell">{move.direction === "horizontal" ? "Across" : "Down"}</td><td className="hidden whitespace-nowrap px-3 py-2 lg:table-cell">{hooks(move)}</td><td className="hidden whitespace-nowrap px-3 py-2 sm:table-cell">{formatCoordinate(move.row, move.col)}</td></tr>; })}</tbody></table></div></div>;

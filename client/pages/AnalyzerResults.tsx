@@ -8,7 +8,8 @@ import { requestAnalysis } from "@/lib/analyze-api";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { tilePoints } from "@shared/tiles";
 import type { Move } from "@shared/api";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Maximize2, Minimize2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 export default function AnalyzerResults() {
@@ -16,9 +17,12 @@ export default function AnalyzerResults() {
   const { data, error, isLoading } = useAnalyzerSuggestions();
   const [selected, setSelected] = useState<Move | null>(null);
   const [expanding, setExpanding] = useState(false);
+  const [boardFocused, setBoardFocused] = useState(false);
+  const [boardVisible, setBoardVisible] = useState(true);
   const [rackInput, setRackInput] = useState("");
   const [reanalyzing, setReanalyzing] = useState(false);
   const [rackError, setRackError] = useState("");
+  const boardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setSelected(data?.recommendation ?? null), [data]);
   useEffect(() => setRackInput(data?.rack.join("") ?? ""), [data]);
@@ -26,6 +30,30 @@ export default function AnalyzerResults() {
   useEffect(() => {
     if (!data) navigate("/analyzer/manual", { replace: true });
   }, [data, navigate]);
+
+  useEffect(() => {
+    if (!boardFocused) return;
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setBoardFocused(false);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [boardFocused]);
+
+  useEffect(() => {
+    const boardElement = boardRef.current;
+    if (!boardElement || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setBoardVisible(entry.isIntersecting && entry.intersectionRatio >= 0.15);
+    }, { threshold: [0, 0.15] });
+    observer.observe(boardElement);
+    return () => observer.disconnect();
+  }, [data]);
 
   const board = useMemo(() => Object.fromEntries((data?.board ?? []).map((tile) => [`${tile.row},${tile.col}`, { letter: tile.letter, points: tile.blank ? 0 : tilePoints[tile.letter] ?? 0, ...(tile.blank ? { wildcard: true } : {}) }])), [data]);
   const pending = useMemo(() => Object.fromEntries((selected?.tiles ?? []).map((tile) => [
@@ -75,8 +103,17 @@ export default function AnalyzerResults() {
     navigate("/analyzer/manual", { replace: true });
   }
 
+  function focusBoard(): void {
+    setBoardFocused(true);
+  }
+
+  function selectMove(move: Move): void {
+    setSelected(move);
+    if (!boardVisible) focusBoard();
+  }
+
   return (
-    <section className="min-w-0 space-y-6">
+    <section className="min-w-0 space-y-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       {isLoading && (
         <div className="flex justify-center py-10">
           <ProcessingSpinner />
@@ -97,9 +134,33 @@ export default function AnalyzerResults() {
         </div>
       )}
 
-      {data && <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)] xl:items-start">
+      {data && <>
+        {boardFocused && <button type="button" aria-label="Minimize focused board" onClick={() => setBoardFocused(false)} className="fixed inset-0 z-40 bg-slate-950/35 lg:hidden" />}
+        {!boardVisible && !boardFocused && <button type="button" onClick={focusBoard} className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-11 items-center gap-2 rounded-full border border-primary/20 bg-card px-4 text-sm font-bold text-primary shadow-lg shadow-slate-900/15 lg:hidden" aria-label="Bring board to front">
+          <Maximize2 className="h-4 w-4" aria-hidden="true" />
+          Board
+        </button>}
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)] xl:items-start">
         <div className="min-w-0 space-y-3">
-          <ScrabbleBoard board={board} pending={pending} validationStatus={selected ? "valid" : "unchanged"} moveScore={selected?.score ?? 0} />
+          <div
+            ref={boardRef}
+            id="analyzer-board"
+            role={boardFocused ? "dialog" : undefined}
+            aria-modal={boardFocused ? "true" : undefined}
+            aria-labelledby={boardFocused ? "analyzer-board-focus-title" : undefined}
+            className={boardFocused
+              ? "fixed inset-x-3 top-3 z-50 max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-primary/30 bg-background p-3 shadow-2xl ring-2 ring-primary/15 lg:static lg:inset-auto lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:ring-0"
+              : "relative"}
+          >
+            {boardFocused && <div className="mb-2 flex items-center justify-between gap-2 lg:hidden">
+              <p id="analyzer-board-focus-title" className="text-xs font-bold uppercase tracking-wider text-primary">Board in focus</p>
+              <button type="button" onClick={() => setBoardFocused(false)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-primary px-2 text-xs font-semibold text-primary-foreground" aria-label="Minimize board">
+                <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Minimize
+              </button>
+            </div>}
+            <ScrabbleBoard board={board} pending={pending} validationStatus={selected ? "valid" : "unchanged"} moveScore={selected?.score ?? 0} />
+          </div>
           <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
             <div className="flex min-w-0 flex-wrap items-end gap-3">
               <div className="min-w-0 flex-1">
@@ -110,14 +171,14 @@ export default function AnalyzerResults() {
               </div>
               <form onSubmit={reanalyzeRack} className="flex w-full min-w-0 items-end gap-2 sm:w-auto sm:flex-1">
                 <label className="min-w-0 flex-1 text-xs font-semibold text-muted-foreground sm:max-w-48">New rack<RackInputTiles value={rackInput} onChange={(value) => { setRackInput(value); setRackError(""); }} className="mt-1 h-9 text-sm" /></label>
-                <AnalyzerActionButtons primaryLabel="Reanalyze" primaryType="submit" primaryBusy={reanalyzing} onClear={clearBoard} clearDisabled={reanalyzing} className="shrink-0" />
+                <AnalyzerActionButtons primaryLabel="Reanalyze" primaryType="submit" primaryBusy={reanalyzing} onClear={clearBoard} clearDisabled={reanalyzing} clearLabel="Clear" className="shrink-0" />
               </form>
             </div>
             {rackError && <p role="alert" className="mt-2 text-xs font-semibold text-destructive">{rackError}</p>}
           </div>
         </div>
-        {hasSuggestions ? <div className="w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm"><SuggestionList analyses={analyses} onSelect={setSelected} onExpand={expandResults} expanding={expanding} /></div> : <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">No legal moves were found for this rack.</p>}
-      </div>}
+        {hasSuggestions ? <div className="w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm"><SuggestionList analyses={analyses} onSelect={selectMove} onExpand={expandResults} expanding={expanding} /></div> : <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">No legal moves were found for this rack.</p>}
+      </div></>}
     </section>
   );
 }

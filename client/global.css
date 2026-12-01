@@ -83,6 +83,72 @@
   }
 }
 
+@layer components {
+  .manual-analyzer > .grid > .justify-center > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .manual-analyzer > .grid > .justify-center > div > * + * {
+    margin-top: 0;
+  }
+
+  .manual-analyzer section[aria-label="Load fixture controls"] {
+    order: -1;
+  }
+
+  .manual-analyzer section[aria-label="Load fixture controls"] {
+    border-width: 2px;
+    border-color: hsl(var(--primary) / 0.42);
+    border-radius: 1rem;
+    background-color: hsl(var(--primary) / 0.1);
+    padding: 0.75rem;
+    box-shadow: 0 10px 24px hsl(var(--primary) / 0.12);
+  }
+
+  .manual-analyzer section[aria-label="Load fixture controls"] > button {
+    padding: 0.25rem;
+  }
+
+  .manual-analyzer section[aria-label="Load fixture controls"] > button > span:first-child {
+    color: hsl(var(--primary));
+    font-size: 0.875rem;
+    font-weight: 800;
+  }
+
+  .manual-analyzer section[aria-label="Load fixture controls"] > div button {
+    border-color: hsl(var(--primary));
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    box-shadow: 0 4px 10px hsl(var(--primary) / 0.18);
+  }
+
+  .manual-analyzer section[aria-label="Load fixture controls"] > div button:disabled {
+    background-color: hsl(var(--primary) / 0.45);
+    box-shadow: none;
+  }
+
+  .manual-analyzer section[aria-label="Keyboard hotkey controls"],
+  .manual-analyzer section[aria-label="Load board and rack JSON"] {
+    border-color: hsl(var(--border));
+    background-color: hsl(var(--card));
+    box-shadow: none;
+  }
+
+  .manual-analyzer section[aria-label="Mobile quick place controls"] {
+    border-color: hsl(var(--border));
+    background-color: hsl(var(--card));
+    color: hsl(var(--foreground));
+    box-shadow: none;
+  }
+
+  .manual-analyzer section[aria-label="Mobile quick place controls"] .text-primary-foreground,
+  .manual-analyzer section[aria-label="Mobile quick place controls"] .text-primary-foreground\/80 {
+    color: hsl(var(--muted-foreground));
+  }
+}
+
 @layer base {
   * {
     @apply border-border;

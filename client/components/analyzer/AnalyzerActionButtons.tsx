@@ -21,7 +21,7 @@ export default function AnalyzerActionButtons({
   onPrimary,
   onClear,
   clearDisabled = false,
-  clearLabel = "Clear board",
+  clearLabel = "Clear",
   className,
 }: Props) {
   return (

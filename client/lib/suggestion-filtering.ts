@@ -2,8 +2,8 @@ import type { Move } from "@shared/api";
 import { parseCoordinate } from "@shared/coordinates";
 
 export type TargetedMoveFilter = {
-  letter: string;
-  coordinate: string;
+  letter?: string;
+  coordinate?: string;
 };
 
 export const MINIMUM_SCORE_FILTER = 30;
@@ -21,23 +21,17 @@ export function filterSuggestionMoves(
   moves: Move[],
   filter: TargetedMoveFilter,
 ): Move[] {
-  const target = parseCoordinate(filter.coordinate);
-  const letter = filter.letter.trim().toUpperCase();
-  if (!target || !/^[A-Z]$/.test(letter)) return [];
+  const coordinate = filter.coordinate?.trim().toUpperCase() ?? "";
+  const target = coordinate ? parseCoordinate(coordinate) : null;
+  const letter = filter.letter?.trim().toUpperCase() ?? "";
+  if ((!target && coordinate) || (!letter && !target) || (letter && !/^[A-Z]$/.test(letter))) return [];
 
   return moves.filter((move) => {
-    const index =
-      move.direction === "horizontal"
-        ? target.row === move.row
-          ? target.col - move.col
-          : -1
-        : target.col === move.col
-          ? target.row - move.row
-          : -1;
-    return (
-      index >= 0 &&
-      index < move.word.length &&
-      move.word[index]?.toUpperCase() === letter
-    );
+    if (!target) return move.word.toUpperCase().includes(letter);
+    const index = move.direction === "horizontal"
+      ? target.row === move.row ? target.col - move.col : -1
+      : target.col === move.col ? target.row - move.row : -1;
+    if (index < 0 || index >= move.word.length) return false;
+    return !letter || move.word[index]?.toUpperCase() === letter;
   });
 }
