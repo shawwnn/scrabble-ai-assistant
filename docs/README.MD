@@ -51,7 +51,7 @@ The app opens at `/analyzer/manual`. `/analyzer/fixtures` and `/analyzer/gamepla
 
 ### Copy-paste board and rack JSON
 
-Manual mode includes **Paste JSON** beside the fixture loader, and Fixture Lab exposes the same loader for pasting a position before reviewing it. In Fixture Lab, **Load JSON** updates the existing board editor; **Save & mark reviewed** then saves that board and rack as the reviewed fixture. The recommended compact format uses human Scrabble coordinates and a rack string:
+Manual mode puts **Paste JSON** first as the primary collapsed control; the reviewed-fixture picker remains available as a secondary collapsed control. Fixture Lab exposes the same loader for pasting a position before reviewing it. In Fixture Lab, **Load JSON** updates the existing board editor; **Save & mark reviewed** then saves that board and rack as the reviewed fixture. The recommended compact format uses human Scrabble coordinates and a rack string:
 
 ```json
 {
@@ -71,6 +71,8 @@ The loader also accepts these common variants:
 * One-based row/column data when explicitly marked with `"coordinateSystem": "one-based"`.
 
 Rack input can be a compact string, a letter array, or `{ "tiles": [...] }`; use `?` for a blank rack tile. Existing blank board tiles can use `{ "letter": "Q", "blank": true }`. Use **Preview** to validate and see normalized coordinates before **Load JSON** changes the board.
+
+Manual Analyzer also has a dedicated **Reload board** button at the top of the page. It performs a full page reload, which is easier to reach than the browser navigation controls on a phone or installed PWA.
 
 ### Shared board drag-and-drop
 

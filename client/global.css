@@ -94,11 +94,8 @@
     margin-top: 0;
   }
 
-  .manual-analyzer section[aria-label="Load fixture controls"] {
+  .manual-analyzer section[aria-label="Load board and rack JSON"] {
     order: -1;
-  }
-
-  .manual-analyzer section[aria-label="Load fixture controls"] {
     border-width: 2px;
     border-color: hsl(var(--primary) / 0.42);
     border-radius: 1rem;
@@ -107,14 +104,25 @@
     box-shadow: 0 10px 24px hsl(var(--primary) / 0.12);
   }
 
-  .manual-analyzer section[aria-label="Load fixture controls"] > button {
+  .manual-analyzer section[aria-label="Load board and rack JSON"] > button {
     padding: 0.25rem;
   }
 
-  .manual-analyzer section[aria-label="Load fixture controls"] > button > span:first-child {
+  .manual-analyzer section[aria-label="Load board and rack JSON"] > button > span:first-child {
     color: hsl(var(--primary));
     font-size: 0.875rem;
     font-weight: 800;
+  }
+
+  .manual-analyzer section[aria-label="Load fixture controls"] {
+    border-color: hsl(var(--border));
+    background-color: hsl(var(--card));
+    box-shadow: none;
+  }
+
+  .manual-analyzer section[aria-label="Load fixture controls"] > button > span:first-child {
+    color: hsl(var(--muted-foreground));
+    font-weight: 700;
   }
 
   .manual-analyzer section[aria-label="Load fixture controls"] > div button {
@@ -129,8 +137,7 @@
     box-shadow: none;
   }
 
-  .manual-analyzer section[aria-label="Keyboard hotkey controls"],
-  .manual-analyzer section[aria-label="Load board and rack JSON"] {
+  .manual-analyzer section[aria-label="Keyboard hotkey controls"] {
     border-color: hsl(var(--border));
     background-color: hsl(var(--card));
     box-shadow: none;

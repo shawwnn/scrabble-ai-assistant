@@ -65,3 +65,19 @@ This release consolidates the mobile analyzer workflow and removes the interacti
 - `pnpm build:client`: passed.
 - Suggestion filtering tests: passed, including letter-only and target-only cases.
 - The full Vitest run completed 76 passing tests and 4 skipped tests; the existing HTTP suite remains blocked in this restricted environment because binding a localhost socket returns `EPERM`.
+
+## Session: restore manual-board input hierarchy
+
+### Scope
+
+The Manual Analyzer CTA hierarchy was corrected after the mobile polish pass promoted the reviewed-fixture picker above the intended JSON entry flow.
+
+### Changes implemented
+
+1. **Paste JSON is primary:** The existing collapsed **Paste JSON** control is ordered first and visually promoted on Manual Analyzer. It remains collapsed until the user opens it.
+2. **Fixture loading is secondary:** The reviewed-fixture picker is collapsed by default and keeps its existing review guard and loading behavior.
+3. **PWA-friendly reload:** Manual Analyzer now exposes a dedicated **Reload board** button that performs a full page reload without requiring the mobile browser/PWA navigation bar.
+
+### Verification
+
+The change is documented here and in `docs/README.MD`; release verification is recorded with the commit that contains the implementation.

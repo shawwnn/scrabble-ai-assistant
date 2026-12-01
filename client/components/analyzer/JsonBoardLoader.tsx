@@ -75,7 +75,7 @@ export default function JsonBoardLoader({ onLoad }: Props) {
         aria-expanded={expanded}
         className="flex w-full min-w-0 items-center gap-1.5 text-left"
       >
-        <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
+        <span className="text-xs font-semibold uppercase tracking-wider text-primary">
           Paste JSON
         </span>
         <span className="truncate text-xs font-semibold text-muted-foreground">
