@@ -31,9 +31,10 @@ export default function AnalyzerActionButtons({
         onClick={onPrimary}
         disabled={primaryBusy}
         aria-busy={primaryBusy}
-        className="h-9 min-w-0 flex-1 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60"
+        className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60"
       >
-        {primaryBusy ? primaryBusyLabel : primaryLabel}
+        {primaryBusy && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground" />}
+        <span>{primaryBusy ? primaryBusyLabel : primaryLabel}</span>
       </button>
       <button
         type="button"
