@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { DictionaryAnalysis, Move } from "@shared/api";
 import { formatCoordinate } from "@shared/coordinates";
 import UsedTiles from "@/components/analyzer/UsedTiles";
-import { filterSuggestionMoves, type TargetedMoveFilter } from "@/lib/suggestion-filtering";
+import { filterMovesByMinimumScore, filterSuggestionMoves, type TargetedMoveFilter } from "@/lib/suggestion-filtering";
 import goldBadge from "@/assets/rank-badges/rank-gold.svg";
 import silverBadge from "@/assets/rank-badges/rank-silver.svg";
 import threeBadge from "@/assets/rank-badges/rank-three.svg";
@@ -71,7 +71,8 @@ export default function SuggestionList({ analyses, onSelect, onExpand, expanding
   }, [analyses]);
 
   const hasMore = useMemo(() => analyses.some((analysis) => Object.keys(analysis.suggestionCountsByLength).some((length) => {
-    const loaded = analysis.suggestions.filter((move) => move.wordLength === Number(length) && (!scoreFilter || move.score >= 30)).length;
+    const loadedMoves = analysis.suggestions.filter((move) => move.wordLength === Number(length));
+    const loaded = scoreFilter ? filterMovesByMinimumScore(loadedMoves).length : loadedMoves.length;
     const available = scoreFilter
       ? analysis.suggestionCountsByLengthAtLeast30?.[length] ?? 0
       : analysis.suggestionCountsByLength[length] ?? 0;
@@ -88,10 +89,12 @@ export default function SuggestionList({ analyses, onSelect, onExpand, expanding
     return {
       analysis,
       ranks,
-      sections: rawSections.map(([length, moves]) => ({
-        length,
-        moves: scoreFilter ? moves.filter((move) => move.score >= 30) : moves,
-      })),
+      sections: rawSections
+        .map(([length, moves]) => ({
+          length,
+          moves: scoreFilter ? filterMovesByMinimumScore(moves) : moves,
+        }))
+        .filter((section) => section.moves.length > 0),
     };
   }), [analyses, activeFilter, scoreFilter, sortState]);
 
@@ -154,7 +157,7 @@ export default function SuggestionList({ analyses, onSelect, onExpand, expanding
     </form>
     {renderedAnalyses.map(({ analysis, ranks, sections }) => <section key={analysis.dictionary} className="overflow-hidden rounded-xl border border-border">
       <div className="border-b border-border bg-muted/40 px-3 py-2 text-sm font-bold">{analysis.dictionary}</div>
-      {!sections.length && <p className="px-3 py-4 text-sm text-muted-foreground">No moves match {activeFilter?.letter} at {activeFilter?.coordinate}.</p>}
+      {!sections.length && <p className="px-3 py-4 text-sm text-muted-foreground">{scoreFilter ? activeFilter ? `No moves match ${activeFilter.letter} at ${activeFilter.coordinate} with 30+ points.` : "No moves score 30+ points." : `No moves match ${activeFilter?.letter} at ${activeFilter?.coordinate}.`}</p>}
       {sections.map(({ length, moves }) => {
         const heading = sortState.mode === "points" ? `All moves · ${sortState.direction === "ascending" ? "lowest" : "highest"} points` : sortState.mode === "alphabetical" ? `All moves · ${sortState.direction === "ascending" ? "A to Z" : "Z to A"}` : `${length} letters`;
         return <div key={`${analysis.dictionary}-${length}`} className="min-w-0 border-b border-border last:border-b-0"><h3 className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{heading}</h3><div className="w-full min-w-0 overflow-x-auto"><table className="w-full min-w-0 table-fixed text-left text-sm sm:min-w-[520px] md:min-w-[624px] lg:min-w-[736px]"><thead className="text-xs text-muted-foreground"><tr><th className="w-12 whitespace-nowrap px-2 py-2 sm:px-3">Rank</th><th className="hidden w-16 whitespace-nowrap px-3 py-2 sm:table-cell">Letters</th><th className="w-28 whitespace-nowrap px-2 py-2 sm:px-3">Move</th><th className="w-16 whitespace-nowrap px-2 py-2 sm:px-3">Points</th><th className="w-32 whitespace-nowrap px-2 py-2 sm:w-40 sm:px-3">Used tiles</th><th className="hidden w-24 whitespace-nowrap px-3 py-2 md:table-cell">Direction</th><th className="hidden w-28 whitespace-nowrap px-3 py-2 lg:table-cell">Hooks</th><th className="hidden w-20 whitespace-nowrap px-3 py-2 sm:table-cell">Location</th></tr></thead><tbody>{moves.map((move, index) => { const rank = ranks.get(moveKey(move)) ?? index + 1; const badge = rankBadge(rank); return <tr key={moveKey(move)} onClick={() => { markAnalyzer("move-selected"); onSelect?.(move); }} className={`cursor-pointer border-t border-border transition-colors hover:bg-primary/5 ${rankRowClass(rank)}`}><td className="px-2 py-2 font-semibold sm:px-3">{badge ? <img src={badge} alt={`Rank ${rank}`} className="h-7 w-7" /> : rank}</td><td className="hidden px-3 py-2 sm:table-cell">{move.wordLength}</td><td className="break-words px-2 py-2 font-bold sm:px-3 md:whitespace-nowrap md:break-normal">{move.word}{(wordDictionaries.get(move.word) ?? 0) < analyses.length && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">{analysis.dictionary} only</span>}<span className="block text-[10px] font-normal text-muted-foreground sm:hidden">{move.direction === "horizontal" ? "Across" : "Down"} · {formatCoordinate(move.row, move.col)}</span></td><td className="px-2 py-2 font-bold text-primary sm:px-3">{move.score}</td><td className="px-2 py-2 sm:px-3"><UsedTiles tiles={move.tiles} /></td><td className="hidden whitespace-nowrap px-3 py-2 capitalize md:table-cell">{move.direction === "horizontal" ? "Across" : "Down"}</td><td className="hidden whitespace-nowrap px-3 py-2 lg:table-cell">{hooks(move)}</td><td className="hidden whitespace-nowrap px-3 py-2 sm:table-cell">{formatCoordinate(move.row, move.col)}</td></tr>; })}</tbody></table></div></div>;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Move } from "@shared/api";
-import { filterSuggestionMoves } from "@/lib/suggestion-filtering";
+import { filterMovesByMinimumScore, filterSuggestionMoves } from "@/lib/suggestion-filtering";
 
 const move = (
   word: string,
@@ -26,6 +26,15 @@ const move = (
 });
 
 describe("targeted suggestion filtering", () => {
+  it("keeps scores at or above 30 for the score toggle", () => {
+    const moves = [
+      { ...move("LOW", 5, 5, "horizontal"), score: 29 },
+      { ...move("THRESHOLD", 5, 5, "horizontal"), score: 30 },
+      { ...move("HIGH", 5, 5, "horizontal"), score: 42 },
+    ];
+
+    expect(filterMovesByMinimumScore(moves).map((item) => item.word)).toEqual(["THRESHOLD", "HIGH"]);
+  });
   it("matches a letter at any position in a horizontal or vertical move", () => {
     const moves = [
       move("PANE", 5, 5, "horizontal"),

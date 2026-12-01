@@ -6,6 +6,16 @@ export type TargetedMoveFilter = {
   coordinate: string;
 };
 
+export const MINIMUM_SCORE_FILTER = 30;
+
+/** Returns moves at or above the score threshold used by the results toggle. */
+export function filterMovesByMinimumScore(
+  moves: Move[],
+  minimumScore = MINIMUM_SCORE_FILTER,
+): Move[] {
+  return moves.filter((move) => move.score >= minimumScore);
+}
+
 /** Returns moves whose main word places the requested letter on the requested square. */
 export function filterSuggestionMoves(
   moves: Move[],
