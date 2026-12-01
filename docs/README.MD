@@ -72,7 +72,9 @@ The loader also accepts these common variants:
 
 Rack input can be a compact string, a letter array, or `{ "tiles": [...] }`; use `?` for a blank rack tile. Existing blank board tiles can use `{ "letter": "Q", "blank": true }`. Use **Preview** to validate and see normalized coordinates before **Load JSON** changes the board.
 
-Manual Analyzer also has a dedicated **Reload board** button at the top of the page. It performs a full page reload, which is easier to reach than the browser navigation controls on a phone or installed PWA.
+Manual Analyzer also has a dedicated **Refresh app** button at the top of the page. It shows the same spinner pattern used by the analyzer's processing actions, briefly changes to **Refreshing…**, and then performs a full page reload. This is easier to reach than the browser navigation controls on a phone or installed PWA. Because this is a full reload, in-memory edits that have not been submitted are discarded.
+
+After analysis, Results exposes **Edit position**. It returns to Manual Analyzer with the analyzed board and rack restored, clears the old recommendations, and makes the existing Paste JSON, fixture, hotkey, and quick-place controls available again. This keeps position editing in one place instead of duplicating editing controls on the read-only Results screen.
 
 ### Shared board drag-and-drop
 

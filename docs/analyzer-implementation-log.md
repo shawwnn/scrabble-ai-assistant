@@ -76,7 +76,10 @@ The Manual Analyzer CTA hierarchy was corrected after the mobile polish pass pro
 
 1. **Paste JSON is primary:** The existing collapsed **Paste JSON** control is ordered first and visually promoted on Manual Analyzer. It remains collapsed until the user opens it.
 2. **Fixture loading is secondary:** The reviewed-fixture picker is collapsed by default and keeps its existing review guard and loading behavior.
-3. **PWA-friendly reload:** Manual Analyzer now exposes a dedicated **Reload board** button that performs a full page reload without requiring the mobile browser/PWA navigation bar.
+3. **PWA-friendly reload:** Manual Analyzer now exposes a dedicated **Refresh app** button that performs a full page reload without requiring the mobile browser/PWA navigation bar.
+
+4. **Results-to-editor handoff:** Results now exposes **Edit position**. It restores the analyzed board and rack in Manual Analyzer, clears stale recommendations, and returns the user to the existing editing controls rather than duplicating them on the results screen.
+5. **Refresh feedback:** The **Refresh app** button reuses the existing bordered spinner animation, disables duplicate taps, and displays **Refreshing…** for a short paintable interval before reloading the page.
 
 ### Verification
 

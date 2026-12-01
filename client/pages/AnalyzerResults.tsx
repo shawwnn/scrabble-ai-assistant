@@ -8,7 +8,7 @@ import { requestAnalysis } from "@/lib/analyze-api";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { tilePoints } from "@shared/tiles";
 import type { Move } from "@shared/api";
-import { Maximize2, Minimize2 } from "lucide-react";
+import { Maximize2, Minimize2, Pencil } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -103,6 +103,13 @@ export default function AnalyzerResults() {
     navigate("/analyzer/manual", { replace: true });
   }
 
+  function editPosition(): void {
+    if (!data) return;
+    navigate("/analyzer/manual", {
+      state: { board: data.board, rack: data.rack.join("") },
+    });
+  }
+
   function focusBoard(): void {
     setBoardFocused(true);
   }
@@ -135,6 +142,20 @@ export default function AnalyzerResults() {
       )}
 
       {data && <>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight">Analysis results</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Review suggestions or edit this position to try something new.</p>
+          </div>
+          <button
+            type="button"
+            onClick={editPosition}
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold text-muted-foreground shadow-sm hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+            <span>Edit position</span>
+          </button>
+        </div>
         {boardFocused && <button type="button" aria-label="Minimize focused board" onClick={() => setBoardFocused(false)} className="fixed inset-0 z-40 bg-slate-950/35 lg:hidden" />}
         {!boardVisible && !boardFocused && <button type="button" onClick={focusBoard} className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-11 items-center gap-2 rounded-full border border-primary/20 bg-card px-4 text-sm font-bold text-primary shadow-lg shadow-slate-900/15 lg:hidden" aria-label="Bring board to front">
           <Maximize2 className="h-4 w-4" aria-hidden="true" />

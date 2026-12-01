@@ -4,7 +4,7 @@ import BlankTileDialog from "@/components/BlankTileDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
 import MobileTilePicker from "@/components/MobileTilePicker";
 import RackInputTiles from "@/components/RackInputTiles";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
 import { AnalysisRequestError, requestAnalysis } from "@/lib/analyze-api";
@@ -16,12 +16,18 @@ import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
 
 type FixtureListResponse = { fixtures: string[]; reviewed?: Record<string, boolean> };
 type FixtureResponse = { name: string; fixture: AnalyzerFixture };
+type ManualRestoreState = {
+  board?: Array<{ row: number; col: number; letter: string; blank?: boolean }>;
+  rack?: string;
+};
 
 export default function AnalyzerManual() {
+  const location = useLocation();
   const navigate = useNavigate();
   const editor = useBoardEditor();
   const [error, setError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [fixtureNames, setFixtureNames] = useState<string[]>([]);
   const [fixtureReviewStatus, setFixtureReviewStatus] = useState<Record<string, boolean>>({});
   const [selectedFixture, setSelectedFixture] = useState("");
@@ -47,6 +53,26 @@ export default function AnalyzerManual() {
       });
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    const restore = location.state as ManualRestoreState | null;
+    if (!restore || !Array.isArray(restore.board) || typeof restore.rack !== "string") return;
+    const restoredBoard = Object.fromEntries(restore.board.map((tile) => [
+      `${tile.row},${tile.col}`,
+      {
+        letter: tile.letter,
+        points: tile.blank ? 0 : tilePoints[tile.letter] ?? 0,
+        ...(tile.blank ? { wildcard: true } : {}),
+      },
+    ]));
+    editor.load(restoredBoard, restore.rack);
+    setAnalysisResult(null);
+    setError("");
+    setDictionaryOverrideIssues([]);
+    setSelectedFixture("");
+    setLoadedFixture("");
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.key]);
 
   async function loadFixture(): Promise<void> {
     if (!selectedFixture) return;
@@ -115,8 +141,9 @@ export default function AnalyzerManual() {
     setLoadedFixture("");
   }
 
-  function reloadManualBoard(): void {
-    window.location.reload();
+  function refreshApp(): void {
+    setRefreshing(true);
+    window.setTimeout(() => window.location.reload(), 180);
   }
 
   return <section className="manual-analyzer min-w-0 space-y-6">
@@ -127,13 +154,15 @@ export default function AnalyzerManual() {
       </div>
       <button
         type="button"
-        onClick={reloadManualBoard}
-        aria-label="Reload manual board"
-        title="Reload manual board"
-        className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold text-muted-foreground shadow-sm hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
+        onClick={refreshApp}
+        disabled={refreshing}
+        aria-busy={refreshing}
+        aria-label="Refresh app"
+        title="Refresh app"
+        className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold shadow-sm disabled:cursor-wait ${refreshing ? "border border-primary bg-primary text-primary-foreground shadow-primary/20" : "border border-border bg-background text-muted-foreground hover:border-primary/50 hover:bg-primary/5 hover:text-primary"}`}
       >
-        <RefreshCw className="h-4 w-4" aria-hidden="true" />
-        <span>Reload board</span>
+        {refreshing ? <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+        <span>{refreshing ? "Refreshing…" : "Refresh app"}</span>
       </button>
     </div>
     <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
