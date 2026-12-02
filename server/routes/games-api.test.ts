@@ -1,0 +1,302 @@
+import { once } from "node:events";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import express from "express";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+
+vi.mock("../db/supabase.js", () => ({
+  getSupabase: vi.fn(),
+  hasSupabaseConfig: () => true,
+}));
+
+import { createServer } from "../index.js";
+import { getSupabase } from "../db/supabase.js";
+
+const ownerId = "owner-1";
+const userPlayerId = "player-user";
+const opponentPlayerId = "player-opponent";
+const gameId = "game-1";
+
+type FakeState = {
+  games: Array<Record<string, unknown>>;
+  gamePlayers: Array<Record<string, unknown>>;
+  players: Array<Record<string, unknown>>;
+  turns: Array<Record<string, unknown>>;
+};
+
+let state: FakeState;
+let server: Server;
+let baseUrl: string;
+
+function freshState(): FakeState {
+  return {
+    games: [
+      {
+        id: gameId,
+        owner_id: ownerId,
+        status: "ongoing",
+        dictionary: "TWL",
+        opponent_name: "Opponent",
+        current_player_id: userPlayerId,
+        board: {},
+        bag: [{ id: "bag-a", letter: "A", points: 1 }],
+        pass_streak: 0,
+        ended_reason: null,
+        ended_by: null,
+        ended_at: null,
+        updated_at: "2026-12-02T00:00:00.000Z",
+      },
+    ],
+    gamePlayers: [
+      {
+        game_id: gameId,
+        player_id: userPlayerId,
+        role: "user",
+        score: 0,
+        rack: [{ id: "rack-a", letter: "A", points: 1 }],
+        turn_order: 1,
+      },
+      {
+        game_id: gameId,
+        player_id: opponentPlayerId,
+        role: "opponent",
+        score: 0,
+        rack: null,
+        turn_order: 2,
+      },
+    ],
+    players: [
+      { id: userPlayerId, name: "You" },
+      { id: opponentPlayerId, name: "Opponent" },
+    ],
+    turns: [],
+  };
+}
+
+function matches(
+  row: Record<string, unknown>,
+  filters: Array<[string, unknown]>,
+) {
+  return filters.every(([column, value]) => row[column] === value);
+}
+
+function queryFor(table: keyof FakeState) {
+  let filters: Array<[string, unknown]> = [];
+  let operation: "select" | "insert" | "update" = "select";
+  let payload: unknown;
+  const query: Record<string, any> = {
+    select: () => query,
+    eq: (column: string, value: unknown) => {
+      filters = [...filters, [column, value]];
+      return query;
+    },
+    in: (column: string, values: unknown[]) => {
+      query._in = [...(query._in ?? []), [column, values]];
+      return query;
+    },
+    order: () => query,
+    maybeSingle: async () => {
+      const rows = executeSelect();
+      return { data: rows[0] ?? null, error: null };
+    },
+    single: async () => {
+      const rows = executeSelect();
+      return rows[0]
+        ? { data: rows[0], error: null }
+        : { data: null, error: { message: "not found" } };
+    },
+    insert: (value: unknown) => {
+      operation = "insert";
+      payload = value;
+      return query;
+    },
+    update: (value: unknown) => {
+      operation = "update";
+      payload = value;
+      return query;
+    },
+    then: (
+      resolve: (value: unknown) => unknown,
+      reject: (reason: unknown) => unknown,
+    ) => Promise.resolve(executeMutation()).then(resolve, reject),
+  };
+
+  function filteredRows() {
+    const rows = state[table] as Array<Record<string, unknown>>;
+    return rows.filter(
+      (row) =>
+        matches(row, filters) &&
+        (query._in ?? []).every(([column, values]: [string, unknown[]]) =>
+          values.includes(row[column]),
+        ),
+    );
+  }
+
+  function executeSelect() {
+    return filteredRows();
+  }
+
+  function executeMutation() {
+    const rows = state[table] as Array<Record<string, unknown>>;
+    if (operation === "select") return { data: executeSelect(), error: null };
+    if (operation === "insert") {
+      const inserted = Array.isArray(payload) ? payload : [payload];
+      if (
+        table === "turns" &&
+        inserted.some((value) =>
+          rows.some(
+            (row) =>
+              row.game_id === (value as Record<string, unknown>).game_id &&
+              row.turn_number ===
+                (value as Record<string, unknown>).turn_number,
+          ),
+        )
+      )
+        return { data: null, error: { message: "duplicate key value" } };
+      rows.push(...(inserted as Array<Record<string, unknown>>));
+    }
+    if (operation === "update") {
+      for (const row of filteredRows()) Object.assign(row, payload);
+    }
+    return { data: null, error: null };
+  }
+
+  return query;
+}
+
+function fakeSupabase() {
+  const tableMap = {
+    games: "games",
+    game_players: "gamePlayers",
+    players: "players",
+    turns: "turns",
+  } as const;
+  return {
+    auth: {
+      getUser: async () => ({
+        data: {
+          user: {
+            id: ownerId,
+            email: "owner@example.com",
+            user_metadata: { full_name: "You" },
+            app_metadata: { provider: "google" },
+          },
+        },
+        error: null,
+      }),
+    },
+    from: (table: keyof typeof tableMap) => queryFor(tableMap[table]),
+  };
+}
+
+async function request(path: string, body?: Record<string, unknown>) {
+  return fetch(`${baseUrl}${path}`, {
+    method: body ? "POST" : "GET",
+    headers: {
+      authorization: "Bearer test-token",
+      ...(body ? { "content-type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+}
+
+beforeAll(async () => {
+  vi.stubEnv("OWNER_GOOGLE_EMAIL", "owner@example.com");
+  vi.stubEnv("OWNER_GOOGLE_USER_ID", "");
+  vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-key");
+  server = createServer().listen(0);
+  await once(server, "listening");
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+beforeEach(() => {
+  state = freshState();
+  vi.mocked(getSupabase).mockReturnValue(fakeSupabase() as never);
+});
+
+afterAll(() => {
+  server.close();
+});
+
+describe("private annotated game routes", () => {
+  it("scopes the game list to the authenticated owner", async () => {
+    state.games.push({
+      ...state.games[0],
+      id: "other-owner-game",
+      owner_id: "owner-2",
+    });
+
+    const response = await request("/api/games?status=ongoing");
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.games.map((game: { id: string }) => game.id)).toEqual([gameId]);
+  });
+
+  it("rejects actions for a completed game", async () => {
+    state.games[0].status = "completed";
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "pass",
+      playerId: userPlayerId,
+    });
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toContain("already completed");
+  });
+
+  it("warns before the fourth consecutive pass", async () => {
+    state.games[0].pass_streak = 3;
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "pass",
+      playerId: userPlayerId,
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      code: "pass_deadlock_warning",
+    });
+    expect(state.turns).toHaveLength(0);
+  });
+
+  it("ends a game by resignation without creating a turn", async () => {
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "resign",
+      playerId: userPlayerId,
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.games[0]).toMatchObject({
+      status: "completed",
+      ended_reason: "resigned",
+      ended_by: userPlayerId,
+    });
+    expect(state.turns).toHaveLength(0);
+  });
+
+  it("does not append a duplicate turn from a repeated stale submission", async () => {
+    const action = { type: "pass", playerId: userPlayerId } as const;
+    expect((await request(`/api/games/${gameId}/actions`, action)).status).toBe(
+      200,
+    );
+
+    const repeated = await request(`/api/games/${gameId}/actions`, action);
+
+    expect(repeated.status).toBe(409);
+    expect(state.turns).toHaveLength(1);
+    expect(state.turns[0]).toMatchObject({
+      turn_number: 1,
+      action_type: "pass",
+    });
+  });
+});
