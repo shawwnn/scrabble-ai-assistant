@@ -94,6 +94,7 @@ export const IMAGE_ANALYZE_ERROR_CODES = [
   "GEMINI_API_ERROR",
   "IMAGE_NOT_RECOGNIZED",
   "OCR_EXTRACTION_FAILED",
+  "ANALYSIS_FAILED",
 ] as const;
 export type ImageAnalyzeErrorCode = (typeof IMAGE_ANALYZE_ERROR_CODES)[number];
 

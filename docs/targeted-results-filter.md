@@ -29,4 +29,6 @@ The filter does not search the entire dictionary or generate new moves. It only 
 
 Changing the letter or target fields only edits the pending filter. The new filter becomes active after **Filter** is pressed; the active label shows the filter currently being used.
 
+The filter also assumes that the visible results payload belongs to the current rack and board. It cannot repair stale results from an older cached app build or recover from a failed image-analysis request. If the visible rack and move tiles disagree, refresh the app and reanalyze, or use **Edit position** / the manual board workflow.
+
 The pure matching logic is covered by `client/lib/suggestion-filtering.spec.ts`.

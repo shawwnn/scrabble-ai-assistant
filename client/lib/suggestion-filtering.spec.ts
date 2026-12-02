@@ -69,4 +69,14 @@ describe("targeted suggestion filtering", () => {
     expect(filterSuggestionMoves(moves, { letter: "P" }).map((item) => item.word)).toEqual(["PANE", "APPLE", "MOP"]);
     expect(filterSuggestionMoves(moves, { coordinate: "F6" }).map((item) => item.word)).toEqual(["PANE", "APPLE", "MOP"]);
   });
+
+  it("removes unrelated moves from a letter-only filter", () => {
+    const moves = [
+      move("TEEVEE", 12, 1, "horizontal"),
+      move("UT", 6, 7, "vertical"),
+      move("EVE", 5, 7, "vertical"),
+    ];
+
+    expect(filterSuggestionMoves(moves, { letter: "U" }).map((item) => item.word)).toEqual(["UT"]);
+  });
 });

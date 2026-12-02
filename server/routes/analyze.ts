@@ -207,7 +207,7 @@ export const handleImageAnalyze: RequestHandler = async (req, res) => {
   } catch (error) {
     const failure = error instanceof ImageAnalyzeFailure
       ? error
-      : new ImageAnalyzeFailure("GEMINI_API_ERROR", 502, "Unexpected image analysis failure");
+      : new ImageAnalyzeFailure("ANALYSIS_FAILED", 500, error instanceof Error ? error.message : "Unexpected move analysis failure");
     logImageAnalyzeFailure(failure);
     const geminiMessage = failure.reason.includes("credentials")
       ? "The AI service credentials were rejected. Please contact the administrator."
@@ -222,6 +222,7 @@ export const handleImageAnalyze: RequestHandler = async (req, res) => {
       GEMINI_API_ERROR: geminiMessage,
       IMAGE_NOT_RECOGNIZED: "We couldn't find a recognizable Scrabble board and rack in this image.",
       OCR_EXTRACTION_FAILED: "The image was received, but its board and rack data could not be extracted.",
+      ANALYSIS_FAILED: "The board was recognized, but move analysis could not be completed.",
     } satisfies Record<ImageAnalyzeErrorCode, string>;
     res.status(failure.status).json({ code: failure.code, error: messages[failure.code] });
   }
