@@ -327,19 +327,24 @@ router.post("/:gameId/actions", async (req, res) => {
     const now = new Date().toISOString();
 
     if (input.type === "resign") {
-      const { error } = await getSupabase()
-        .from("games")
-        .update({
-          status: "completed",
-          current_player_id: null,
-          ended_reason: "resigned",
-          ended_by: player.id,
-          ended_at: now,
-          updated_at: now,
-        })
-        .eq("id", game.id)
-        .eq("owner_id", currentOwnerId);
-      if (error) throw error;
+      await recordActionWithRpc({
+        game,
+        player,
+        owner: currentOwnerId,
+        actionType: null,
+        move: [],
+        words: [],
+        score: 0,
+        boardAfter: game.board,
+        bagAfter: bag,
+        rackAfter: null,
+        updateRack: false,
+        passStreak: game.passStreak,
+        nextPlayerId: null,
+        endedReason: "resigned",
+        now,
+        turnNumber: 0,
+      });
       return res.json(await loadGame(game.id, currentOwnerId));
     }
 
@@ -365,6 +370,7 @@ router.post("/:gameId/actions", async (req, res) => {
         boardAfter: game.board,
         bagAfter: bag,
         rackAfter: player.rack,
+        updateRack: player.rack !== null,
         passStreak,
         nextPlayerId: nextPlayer.id,
         endedReason: endsGame ? "pass_deadlock" : null,
@@ -436,6 +442,7 @@ router.post("/:gameId/actions", async (req, res) => {
         boardAfter: game.board,
         bagAfter,
         rackAfter,
+        updateRack: player.rack !== null,
         passStreak: 0,
         nextPlayerId: nextPlayer.id,
         endedReason: null,
@@ -548,6 +555,7 @@ router.post("/:gameId/actions", async (req, res) => {
       boardAfter,
       bagAfter: draw.remaining,
       rackAfter,
+      updateRack: player.rack !== null,
       passStreak: 0,
       nextPlayerId: nextPlayer.id,
       endedReason: endsGame ? "empty_bag_and_rack" : null,
@@ -556,9 +564,25 @@ router.post("/:gameId/actions", async (req, res) => {
     });
   } catch (error) {
     console.error("Unable to submit game action", error);
+    if (isActionConflict(error))
+      return res
+        .status(409)
+        .json({
+          error:
+            "The game changed before this action was saved. Reload and try again.",
+        });
     return res.status(500).json({ error: "Unable to submit game action." });
   }
 });
+
+function isActionConflict(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return (
+    message.includes("game_state_conflict") ||
+    message.includes("turn_conflict") ||
+    message.includes("duplicate key value")
+  );
+}
 
 async function persistTurnAction({
   res,
@@ -572,6 +596,7 @@ async function persistTurnAction({
   boardAfter,
   bagAfter,
   rackAfter,
+  updateRack,
   passStreak,
   nextPlayerId,
   endedReason,
@@ -582,61 +607,101 @@ async function persistTurnAction({
   game: Awaited<ReturnType<typeof loadGame>> & object;
   player: NonNullable<Awaited<ReturnType<typeof loadGame>>>["players"][number];
   owner: string;
-  actionType: "play" | "exchange" | "pass";
+  actionType: "play" | "exchange" | "pass" | null;
   move: unknown;
   words: string[];
   score: number;
   boardAfter: Board;
   bagAfter: RackTile[];
   rackAfter: RackTile[] | null;
+  updateRack: boolean;
   passStreak: number;
-  nextPlayerId: string;
+  nextPlayerId: string | null;
   endedReason: "pass_deadlock" | "empty_bag_and_rack" | null;
   now: string;
   turnNumber: number;
 }) {
-  const completed = Boolean(endedReason);
-  const { error: gameError } = await getSupabase()
-    .from("games")
-    .update({
-      status: completed ? "completed" : "ongoing",
-      board: boardAfter,
-      bag: bagAfter,
-      pass_streak: passStreak,
-      current_player_id: completed ? null : nextPlayerId,
-      ended_reason: endedReason,
-      ended_by: completed ? player.id : null,
-      ended_at: completed ? now : null,
-      updated_at: now,
-    })
-    .eq("id", game.id)
-    .eq("owner_id", owner);
-  if (gameError) throw gameError;
-
-  const playerUpdate: Record<string, unknown> = { score: player.score + score };
-  if (rackAfter !== null) playerUpdate.rack = rackAfter;
-  const { error: playerError } = await getSupabase()
-    .from("game_players")
-    .update(playerUpdate)
-    .eq("game_id", game.id)
-    .eq("player_id", player.id);
-  if (playerError) throw playerError;
-
-  const { error: turnError } = await getSupabase().from("turns").insert({
-    game_id: game.id,
-    player_id: player.id,
-    turn_number: turnNumber,
-    action_type: actionType,
+  await recordActionWithRpc({
+    game,
+    player,
+    owner,
+    actionType,
     move,
     words,
     score,
-    rack_before: player.rack,
-    rack_after: rackAfter,
-    board_after: boardAfter,
-    pass_streak_after: passStreak,
+    boardAfter,
+    bagAfter,
+    rackAfter,
+    updateRack,
+    passStreak,
+    nextPlayerId,
+    endedReason,
+    now,
+    turnNumber,
   });
-  if (turnError) throw turnError;
   return res.json(await loadGame(game.id, owner));
+}
+
+async function recordActionWithRpc({
+  game,
+  player,
+  owner,
+  actionType,
+  move,
+  words,
+  score,
+  boardAfter,
+  bagAfter,
+  rackAfter,
+  updateRack,
+  passStreak,
+  nextPlayerId,
+  endedReason,
+  now,
+  turnNumber,
+}: {
+  game: Awaited<ReturnType<typeof loadGame>> & object;
+  player: NonNullable<Awaited<ReturnType<typeof loadGame>>>["players"][number];
+  owner: string;
+  actionType: "play" | "exchange" | "pass" | null;
+  move: unknown;
+  words: string[];
+  score: number;
+  boardAfter: Board;
+  bagAfter: RackTile[];
+  rackAfter: RackTile[] | null;
+  updateRack: boolean;
+  passStreak: number;
+  nextPlayerId: string | null;
+  endedReason: "resigned" | "pass_deadlock" | "empty_bag_and_rack" | null;
+  now: string;
+  turnNumber: number;
+}) {
+  const completed = Boolean(endedReason);
+  const { error } = await getSupabase().rpc("record_annotated_game_action", {
+    p_game_id: game.id,
+    p_owner_id: owner,
+    p_player_id: player.id,
+    p_status: completed ? "completed" : "ongoing",
+    p_board: boardAfter,
+    p_bag: bagAfter,
+    p_current_player_id: completed ? null : nextPlayerId,
+    p_pass_streak: passStreak,
+    p_ended_reason: endedReason,
+    p_ended_by: completed ? player.id : null,
+    p_ended_at: completed ? now : null,
+    p_action_type: actionType,
+    p_move: move,
+    p_words: words,
+    p_score: score,
+    p_rack_before: player.rack,
+    p_rack_after: rackAfter,
+    p_update_rack: updateRack,
+    p_board_after: boardAfter,
+    p_pass_streak_after: passStreak,
+    p_turn_number: turnNumber,
+  });
+  if (error) throw error;
 }
 
 router.post("/:gameId/moves", async (req, res) => {
