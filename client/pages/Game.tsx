@@ -8,7 +8,7 @@ import {
   Sparkles,
   Undo2,
 } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import BlankTileDialog from "@/components/BlankTileDialog";
@@ -65,6 +65,7 @@ type PendingGameTile = BoardTile & { tileId: string };
 
 export default function Game() {
   const { gameId } = useParams();
+  const location = useLocation();
   if (
     gameId &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -73,7 +74,12 @@ export default function Game() {
   ) {
     return <PersistedActionGameShell gameId={gameId} />;
   }
-  return <PrototypeGame />;
+  return (
+    <Navigate
+      to={location.pathname.startsWith("/history/") ? "/history" : "/games"}
+      replace
+    />
+  );
 }
 
 function PersistedGameShell({ gameId }: { gameId: string }) {
