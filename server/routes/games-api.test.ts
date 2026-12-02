@@ -179,6 +179,64 @@ function fakeSupabase() {
     players: "players",
     turns: "turns",
   } as const;
+  const recordAtomicAction = async (args: Record<string, any>) => {
+    const game = state.games.find((row) => row.id === args.p_game_id);
+    if (
+      !game ||
+      game.owner_id !== args.p_owner_id ||
+      game.status !== "ongoing" ||
+      game.current_player_id !== args.p_player_id
+    )
+      return { data: null, error: { message: "game_state_conflict" } };
+
+    const expectedTurnNumber =
+      Math.max(
+        0,
+        ...state.turns
+          .filter((row) => row.game_id === args.p_game_id)
+          .map((row) => Number(row.turn_number)),
+      ) + 1;
+    if (
+      args.p_action_type !== null &&
+      args.p_turn_number !== expectedTurnNumber
+    )
+      return { data: null, error: { message: "turn_conflict" } };
+
+    Object.assign(game, {
+      status: args.p_status,
+      board: args.p_board,
+      bag: args.p_bag,
+      current_player_id: args.p_current_player_id,
+      pass_streak: args.p_pass_streak,
+      ended_reason: args.p_ended_reason,
+      ended_by: args.p_ended_by,
+      ended_at: args.p_ended_at,
+    });
+    const membership = state.gamePlayers.find(
+      (row) =>
+        row.game_id === args.p_game_id && row.player_id === args.p_player_id,
+    );
+    if (membership) {
+      membership.score =
+        Number(membership.score ?? 0) + Number(args.p_score ?? 0);
+      if (args.p_update_rack) membership.rack = args.p_rack_after;
+    }
+    if (args.p_action_type !== null)
+      state.turns.push({
+        id: `turn-${args.p_turn_number}`,
+        game_id: args.p_game_id,
+        player_id: args.p_player_id,
+        turn_number: args.p_turn_number,
+        action_type: args.p_action_type,
+        move: args.p_move,
+        words: args.p_words,
+        score: args.p_score,
+        board_after: args.p_board_after,
+        pass_streak_after: args.p_pass_streak_after,
+        created_at: "2026-12-02T00:00:00.000Z",
+      });
+    return { data: null, error: null };
+  };
   return {
     auth: {
       getUser: async () => ({
@@ -194,6 +252,7 @@ function fakeSupabase() {
       }),
     },
     from: (table: keyof typeof tableMap) => queryFor(tableMap[table]),
+    rpc: (_name: string, args: Record<string, any>) => recordAtomicAction(args),
   };
 }
 
