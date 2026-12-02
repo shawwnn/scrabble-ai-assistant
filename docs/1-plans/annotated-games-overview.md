@@ -28,11 +28,11 @@ opponent's observed moves on one shared board.
 
 ## Three data domains
 
-| Domain | Name | Audience | Storage |
-| --- | --- | --- | --- |
-| Development records | Reference Games | Public | `reference_documents` |
-| Unfinished user games | Ongoing Games | Owner only | `games` and related tables |
-| Finished user games | Game History | Owner only | `games` and related tables |
+| Domain                | Name            | Audience   | Storage                    |
+| --------------------- | --------------- | ---------- | -------------------------- |
+| Development records   | Reference Games | Public     | `reference_documents`      |
+| Unfinished user games | Ongoing Games   | Owner only | `games` and related tables |
+| Finished user games   | Game History    | Owner only | `games` and related tables |
 
 The current `/analyzer/gameplay` page becomes Reference Games. It must not be
 mixed with private user history. Existing deep links may redirect for compatibility.
@@ -41,6 +41,8 @@ mixed with private user history. Existing deep links may redirect for compatibil
 
 Detailed product stories and acceptance examples are documented in
 [annotated-games/user-stories.md](annotated-games/user-stories.md).
+Remaining hardening, cleanup, and verification work is tracked in
+[annotated-games/phase-09-follow-up-workstreams.md](annotated-games/phase-09-follow-up-workstreams.md).
 
 - `/analyzer/references`: public reference-game review.
 - `/games`: authenticated Ongoing Games list.
