@@ -1,0 +1,33 @@
+# Phase 11 — Existing Supabase Schema Compatibility
+
+## Why this phase exists
+
+The configured Supabase project already contains the original prototype tables.
+They have gameplay columns, but they do not yet have the owner, role, turn
+number, completion, or action columns required by private annotated games.
+
+## Implementation
+
+`20261202_annotated_games_compatibility.sql` upgrades those tables in place.
+It uses `add column if not exists`, backfills safe defaults, numbers existing
+turns, creates the private indexes, and recreates owner-scoped RLS policies.
+It does not delete or rewrite captured board, rack, score, or move payloads.
+
+## Apply order
+
+1. `20261201_owner_profiles.sql`
+2. `20261202_annotated_games.sql`
+3. `20261202_annotated_games_compatibility.sql`
+4. `20261202_annotated_games_action_rpc.sql`
+
+On the current project, the first two gameplay tables already exist, so the
+compatibility migration is the required bridge before the RPC can run.
+
+## Verification
+
+- Confirm `games.owner_id` and `games.current_player_id` exist.
+- Confirm `turns.turn_number`, `turns.action_type`, and
+  `turns.pass_streak_after` exist.
+- Confirm the RPC returns the expected owner-conflict error for a zero UUID,
+  rather than a missing-column error.
+- Re-run the private API and manual action checks afterward.
