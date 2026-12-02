@@ -1,0 +1,46 @@
+export type GameParticipantRole = "user" | "opponent";
+
+export type GameTurnAction = "play" | "exchange" | "pass";
+
+export type GameActionType = GameTurnAction | "resign";
+
+export type GamePlacementInput = {
+  row: number;
+  col: number;
+  tileId?: string;
+  letter: string;
+  wildcard?: boolean;
+};
+
+export type GameActionInput = {
+  type: GameActionType;
+  playerId: string;
+  placements?: GamePlacementInput[];
+  tileIds?: string[];
+  letters?: string[];
+  observedRackEmpty?: boolean;
+  confirmEnd?: boolean;
+};
+
+export type GameStatus = "setup" | "ongoing" | "completed";
+
+export type GameEndReason = "resigned" | "pass_deadlock" | "empty_bag_and_rack";
+
+export type ReplayMode = "reference" | "ongoing" | "completed";
+
+export type FirstPlayerRole = GameParticipantRole;
+
+export type CreateGameInput = {
+  opponentName?: string;
+  firstPlayer?: FirstPlayerRole;
+  dictionary?: "TWL" | "CSW";
+};
+
+export type UserGameSummary = {
+  id: string;
+  status: GameStatus;
+  opponentName: string;
+  currentPlayerId: string | null;
+  currentPlayerRole: GameParticipantRole | null;
+  updatedAt: string;
+};

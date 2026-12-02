@@ -51,7 +51,7 @@ Available in the current web app:
 * Board-aware move generation, dictionary checks, wildcard handling, ranking, sorting, and score filtering
 * Gameplay reference review and Fixture Lab correction workflows
 
-The app opens at `/analyzer/manual`. `/analyzer/fixtures` and `/analyzer/gameplay` are supported companion routes, while `/analyzer/results` is reached after analysis. Other analyzer routes remain in the router for the surrounding workflow but are not presented as primary navigation destinations.
+The app opens at `/analyzer/manual`. `/analyzer/fixtures` and `/analyzer/references` are supported companion routes, while `/analyzer/results` is reached after analysis. The legacy `/analyzer/gameplay` route redirects to Reference Games. Other analyzer routes remain in the router for the surrounding workflow but are not presented as primary navigation destinations.
 
 ### Copy-paste board and rack JSON
 
@@ -111,7 +111,7 @@ The core portfolio story is complete with three screens:
 
 1. **Manual board** — responsive board setup, rack entry, Hotkeys, Quick Place, and fixture loading.
 2. **Results and badge ranking** — ranked move recommendations, points, sorting, filtering, and visual rank badges.
-3. **Gameplay review** — verified turns, board correction, recorded alternatives, and review workflow.
+3. **Reference Games** — verified turns, board correction, recorded alternatives, and review workflow.
 
 Before publishing the portfolio, the remaining work is presentation and proof rather than another core feature:
 

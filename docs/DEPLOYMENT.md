@@ -60,6 +60,8 @@ pnpm db:seed-references
 
 The seed command reads fixture and gameplay JSON from the repository and upserts it into Supabase. It is safe to run again when the files change.
 
+Private annotated-game persistence uses [the game migration](../supabase/migrations/20261202_annotated_games.sql). Apply it after the profile migration before enabling user-game creation. Game APIs are server-protected and scope records to the authenticated owner.
+
 ## Normal development flow
 
 ```bash
@@ -82,7 +84,7 @@ When those checks pass:
 After a production deployment, check:
 
 * `/analyzer/manual` opens.
-* `/analyzer/gameplay` opens.
+* `/analyzer/references` opens.
 * `/api/fixtures` returns fixture names.
 * `/api/gameplay-references` returns gameplay records.
 * A fixture or gameplay edit remains present after a refresh.

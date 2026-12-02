@@ -5,7 +5,7 @@ import AuthButton from "@/components/auth/AuthButton";
 
 const analyzerNav = [
   { to: "/analyzer/manual", label: "Manual board", end: false },
-  { to: "/analyzer/gameplay", label: "Gameplay", end: false },
+  { to: "/analyzer/references", label: "Reference Games", end: false },
   { to: "/analyzer/fixtures", label: "Fixtures", end: false },
 ];
 

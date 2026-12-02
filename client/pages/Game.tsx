@@ -1,19 +1,879 @@
-import { useMemo, useState } from "react";
-import { Check, Hand, Menu as MenuIcon, RotateCcw, Shuffle, Sparkles, Undo2 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  Hand,
+  Menu as MenuIcon,
+  RotateCcw,
+  Shuffle,
+  Sparkles,
+  Undo2,
+} from "lucide-react";
+import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import BlankTileDialog from "@/components/BlankTileDialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
+import ReplayStateBanner from "@/components/game/ReplayStateBanner";
+import TurnPager from "@/components/game/TurnPager";
 import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
-import { getUnseenCounts, moveHistory, opponentRack, replacementTiles, suggestions, validateMove, type BoardTile, type Tile } from "@/lib/game-data";
+import { useTurnNavigation } from "@/hooks/useTurnNavigation";
+import {
+  loadPersistedGame,
+  submitGameAction,
+  type PersistedGame,
+} from "@/lib/game-api";
+import {
+  getUnseenCounts,
+  moveHistory,
+  opponentRack,
+  replacementTiles,
+  suggestions,
+  validateMove,
+  type BoardTile,
+  type Tile,
+} from "@/lib/game-data";
 import { tilePoints } from "@shared/tiles";
 
-type GameDragSource = { kind: "rack"; id: string } | { kind: "pending"; key: string };
+type GameDragSource =
+  | { kind: "rack"; id: string }
+  | { kind: "pending"; key: string };
+type PendingGameTile = BoardTile & { tileId: string };
 
 export default function Game() {
+  const { gameId } = useParams();
+  if (
+    gameId &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      gameId,
+    )
+  ) {
+    return <PersistedActionGameShell gameId={gameId} />;
+  }
+  return <PrototypeGame />;
+}
+
+function PersistedGameShell({ gameId }: { gameId: string }) {
+  const [game, setGame] = useState<PersistedGame | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    void loadPersistedGame(gameId)
+      .then((nextGame) => {
+        if (active) setGame(nextGame);
+      })
+      .catch((requestError) => {
+        if (active)
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load this game.",
+          );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [gameId]);
+
+  if (loading)
+    return (
+      <div className="grid min-h-[50vh] place-items-center p-6 text-sm text-muted-foreground">
+        Loading saved game…
+      </div>
+    );
+  if (error || !game)
+    return (
+      <div className="space-y-4 p-4 sm:p-0">
+        <Link to="/games" className="text-sm font-semibold text-primary">
+          ← Back to games
+        </Link>
+        <div
+          role="alert"
+          className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+        >
+          {error ?? "Game not found."}
+        </div>
+      </div>
+    );
+
+  const user = game.players.find((player) => player.role === "user");
+  const opponent = game.players.find((player) => player.role === "opponent");
+  const currentPlayer = game.players.find(
+    (player) => player.id === game.currentPlayerId,
+  );
+  const isCompleted = game.status === "completed";
+
+  return (
+    <div className="space-y-4 pb-6 sm:space-y-5">
+      <header className="flex items-center justify-between gap-3 px-3 pt-2 sm:px-0 sm:pt-0">
+        <Link
+          to="/games"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground hover:text-foreground"
+        >
+          ← Games
+        </Link>
+        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+          {isCompleted ? "Game history" : "Ongoing game"}
+        </span>
+      </header>
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        <ScoreCard
+          name={user?.name ?? "You"}
+          score={String(user?.score ?? 0)}
+          label={currentPlayer?.role === "user" ? "Your turn" : "You"}
+          active={currentPlayer?.role === "user"}
+        />
+        <ScoreCard
+          name={opponent?.name ?? game.opponentName}
+          score={String(opponent?.score ?? 0)}
+          label={
+            currentPlayer?.role === "opponent" ? "Opponent’s turn" : "Opponent"
+          }
+          active={currentPlayer?.role === "opponent"}
+        />
+      </div>
+      <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {isCompleted ? "Final board" : "Current board"}
+            </p>
+            <h1 className="text-lg font-bold">
+              {isCompleted ? "Review this game" : "Annotate the game"}
+            </h1>
+          </div>
+          <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+            {game.turns.length} turns saved
+          </span>
+        </div>
+        <ScrabbleBoard board={game.board} />
+        <div
+          className="mt-2 rounded-xl bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground"
+          aria-live="polite"
+        >
+          {isCompleted
+            ? "This saved game is ready for turn-by-turn review."
+            : `${currentPlayer?.name ?? "The next player"} is next. Turn actions will be enabled in the turn-action phase.`}
+        </div>
+      </section>
+      <section className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Turn actions
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              One action records one observed turn.
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-muted-foreground">
+            Coming next
+          </span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Button disabled className="h-11">
+            Play move
+          </Button>
+          <Button disabled variant="outline" className="h-11">
+            Pass
+          </Button>
+          <Button disabled variant="outline" className="h-11">
+            Exchange
+          </Button>
+          <Button disabled variant="outline" className="h-11">
+            Resign
+          </Button>
+        </div>
+      </section>
+      {game.turns.length > 0 && (
+        <section className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Saved turns
+          </p>
+          <div className="mt-3 space-y-2">
+            {game.turns.map((turn) => (
+              <div
+                key={turn.id}
+                className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm"
+              >
+                <span className="w-8 text-xs text-muted-foreground">
+                  #{turn.turnNumber}
+                </span>
+                <strong className="flex-1">{turn.playerName}</strong>
+                <span className="text-xs text-muted-foreground">
+                  {turn.words.join(", ") || "Observed move"}
+                </span>
+                <span className="font-bold text-primary">{turn.score}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function PersistedActionGameShell({ gameId }: { gameId: string }) {
+  const [game, setGame] = useState<PersistedGame | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [workingRack, setWorkingRack] = useState<Tile[]>([]);
+  const [pending, setPending] = useState<Record<string, PendingGameTile>>({});
+  const [selectedRackId, setSelectedRackId] = useState<string | null>(null);
+  const [wildcardKey, setWildcardKey] = useState<string | null>(null);
+  const [observedEntry, setObservedEntry] = useState("");
+  const [observedRackEmpty, setObservedRackEmpty] = useState(false);
+  const [exchangeSelection, setExchangeSelection] = useState<string[]>([]);
+  const [exchangeOpen, setExchangeOpen] = useState(false);
+  const [passWarningOpen, setPassWarningOpen] = useState(false);
+  const [resignOpen, setResignOpen] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [replayPosition, setReplayPosition] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    void loadPersistedGame(gameId)
+      .then((nextGame) => {
+        if (active) {
+          setGame(nextGame);
+          setReplayPosition(
+            nextGame.status === "ongoing"
+              ? nextGame.turns.length
+              : Math.max(0, nextGame.turns.length - 1),
+          );
+        }
+      })
+      .catch((requestError) => {
+        if (active)
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load this game.",
+          );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [gameId]);
+
+  const orderedTurns = useMemo(
+    () => [...(game?.turns ?? [])].sort((a, b) => a.turnNumber - b.turnNumber),
+    [game?.turns],
+  );
+  const replayMode = game?.status === "completed" ? "completed" : "ongoing";
+  const navigation = useTurnNavigation({
+    itemCount: orderedTurns.length,
+    position: replayPosition,
+    mode: replayMode,
+    onPositionChange: setReplayPosition,
+  });
+  const currentPlayer = game?.players.find(
+    (player) => player.id === game.currentPlayerId,
+  );
+  const displayedBoard =
+    game && navigation.isCurrent
+      ? game.board
+      : (orderedTurns[navigation.position]?.boardAfter ?? {});
+  const validation = useMemo(
+    () => validateMove(displayedBoard, pending),
+    [displayedBoard, pending],
+  );
+
+  useEffect(() => {
+    if (!game) return;
+    const activePlayer = game.players.find(
+      (player) => player.id === game.currentPlayerId,
+    );
+    setWorkingRack(
+      activePlayer?.role === "user"
+        ? (activePlayer.rack ?? []).map((tile) => ({ ...tile }))
+        : [],
+    );
+    setPending({});
+    setSelectedRackId(null);
+    setWildcardKey(null);
+    setObservedEntry("");
+    setObservedRackEmpty(false);
+    setExchangeSelection([]);
+  }, [game]);
+
+  useEffect(() => {
+    if (!navigation.isHistorical) return;
+    setPending({});
+    setSelectedRackId(null);
+    setWildcardKey(null);
+  }, [navigation.isHistorical]);
+
+  const placeTile = (row: number, col: number) => {
+    if (!game || game.status === "completed" || navigation.isHistorical) return;
+    const key = `${row},${col}`;
+    if (game.board[key]) {
+      setFeedback("That square is already occupied.");
+      return;
+    }
+    const existing = pending[key];
+    if (existing) {
+      setPending((current) => {
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
+      setWorkingRack((current) => [
+        ...current,
+        {
+          id: existing.tileId,
+          letter: existing.wildcard ? "?" : existing.letter,
+          points: existing.points,
+          ...(existing.wildcard ? { wildcard: true } : {}),
+        },
+      ]);
+      setSelectedRackId(null);
+      return;
+    }
+    if (!selectedRackId) {
+      setFeedback("Choose a tile first.");
+      return;
+    }
+    const tile = workingRack.find(
+      (candidate) => candidate.id === selectedRackId,
+    );
+    if (!tile) return;
+    setPending((current) => ({
+      ...current,
+      [key]: {
+        tileId: tile.id,
+        letter: tile.wildcard ? "?" : tile.letter,
+        points: tile.points,
+        pending: true,
+        ...(tile.wildcard ? { wildcard: true } : {}),
+      },
+    }));
+    setWorkingRack((current) =>
+      current.filter((candidate) => candidate.id !== selectedRackId),
+    );
+    setSelectedRackId(null);
+    if (tile.wildcard) setWildcardKey(key);
+  };
+
+  const chooseWildcardLetter = (letter: string) => {
+    if (!wildcardKey) return;
+    setPending((current) =>
+      current[wildcardKey]
+        ? { ...current, [wildcardKey]: { ...current[wildcardKey], letter } }
+        : current,
+    );
+    setWildcardKey(null);
+  };
+
+  const addObservedTiles = () => {
+    const letters = observedEntry.toUpperCase().replace(/[^A-Z?]/g, "");
+    if (!letters) return;
+    setWorkingRack((current) => [
+      ...current,
+      ...[...letters].map((letter, index) => ({
+        id: `observed-${Date.now()}-${index}`,
+        letter,
+        points: tilePoints[letter] ?? 0,
+        ...(letter === "?" ? { wildcard: true } : {}),
+      })),
+    ]);
+    setObservedEntry("");
+  };
+
+  const runAction = async (
+    input: Parameters<typeof submitGameAction>[1],
+    successMessage: string,
+  ) => {
+    setActionLoading(true);
+    setFeedback("");
+    try {
+      const nextGame = await submitGameAction(gameId, input);
+      setGame(nextGame);
+      setFeedback(successMessage);
+      setPassWarningOpen(false);
+      setResignOpen(false);
+      setExchangeOpen(false);
+    } catch (requestError) {
+      const actionError = requestError as Error & { code?: string };
+      if (actionError.code === "pass_deadlock_warning")
+        setPassWarningOpen(true);
+      else setFeedback(actionError.message || "Unable to save this action.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const submitPlay = () => {
+    if (!game || !currentPlayer || navigation.isHistorical || wildcardKey)
+      return setFeedback("Choose a letter for every blank tile first.");
+    if (validation.status !== "valid") return setFeedback(validation.reason);
+    const placements = Object.entries(pending).map(([key, tile]) => {
+      const [row, col] = key.split(",").map(Number);
+      return {
+        row,
+        col,
+        tileId: tile.tileId,
+        letter: tile.letter,
+        ...(tile.wildcard ? { wildcard: true } : {}),
+      };
+    });
+    void runAction(
+      {
+        type: "play",
+        playerId: currentPlayer.id,
+        placements,
+        observedRackEmpty:
+          currentPlayer.role === "opponent" && observedRackEmpty,
+      },
+      `Saved ${validation.score} points for ${currentPlayer.name}.`,
+    );
+  };
+
+  const submitPass = (confirmEnd = false) => {
+    if (
+      !currentPlayer ||
+      navigation.isHistorical ||
+      Object.keys(pending).length
+    )
+      return setFeedback("Clear the pending tiles before passing.");
+    void runAction(
+      { type: "pass", playerId: currentPlayer.id, confirmEnd },
+      "Pass saved. The next player is ready.",
+    );
+  };
+
+  const submitExchange = () => {
+    if (
+      !currentPlayer ||
+      navigation.isHistorical ||
+      Object.keys(pending).length ||
+      !exchangeSelection.length
+    )
+      return;
+    const selected = workingRack.filter((tile) =>
+      exchangeSelection.includes(tile.id),
+    );
+    void runAction(
+      {
+        type: "exchange",
+        playerId: currentPlayer.id,
+        ...(currentPlayer.role === "user"
+          ? { tileIds: exchangeSelection }
+          : { letters: selected.map((tile) => tile.letter) }),
+      },
+      "Exchange saved. The next player is ready.",
+    );
+  };
+
+  const resign = () => {
+    if (!currentPlayer || navigation.isHistorical) return;
+    void runAction(
+      { type: "resign", playerId: currentPlayer.id },
+      "The game was marked as resigned.",
+    );
+  };
+
+  if (loading)
+    return (
+      <div className="grid min-h-[50vh] place-items-center p-6 text-sm text-muted-foreground">
+        Loading saved game…
+      </div>
+    );
+  if (error || !game)
+    return (
+      <div className="space-y-4 p-4 sm:p-0">
+        <Link to="/games" className="text-sm font-semibold text-primary">
+          ← Back to games
+        </Link>
+        <div
+          role="alert"
+          className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+        >
+          {error ?? "Game not found."}
+        </div>
+      </div>
+    );
+
+  const user = game.players.find((player) => player.role === "user");
+  const opponent = game.players.find((player) => player.role === "opponent");
+  const isCompleted = game.status === "completed";
+  const canAct =
+    Boolean(currentPlayer) &&
+    !isCompleted &&
+    !navigation.isHistorical &&
+    !actionLoading;
+
+  return (
+    <div className="space-y-4 pb-6 sm:space-y-5">
+      <header className="flex items-center justify-between gap-3 px-3 pt-2 sm:px-0 sm:pt-0">
+        <Link
+          to="/games"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground hover:text-foreground"
+        >
+          ← Games
+        </Link>
+        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+          {isCompleted ? "Game history" : "Ongoing game"}
+        </span>
+      </header>
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        <ScoreCard
+          name={user?.name ?? "You"}
+          score={String(user?.score ?? 0)}
+          label={currentPlayer?.role === "user" ? "Your turn" : "You"}
+          active={currentPlayer?.role === "user"}
+        />
+        <ScoreCard
+          name={opponent?.name ?? game.opponentName}
+          score={String(opponent?.score ?? 0)}
+          label={
+            currentPlayer?.role === "opponent" ? "Opponent’s turn" : "Opponent"
+          }
+          active={currentPlayer?.role === "opponent"}
+        />
+      </div>
+      <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {isCompleted ? "Final board" : "Current board"}
+            </p>
+            <h1 className="text-lg font-bold">
+              {isCompleted ? "Review this game" : "Annotate the game"}
+            </h1>
+          </div>
+          <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+            {game.turns.length} turns saved
+          </span>
+        </div>
+        <ScrabbleBoard
+          board={displayedBoard}
+          pending={pending}
+          onCellClick={
+            isCompleted || navigation.isHistorical ? undefined : placeTile
+          }
+          validationStatus={validation.status}
+          affectedKeys={validation.affectedKeys}
+          moveScore={validation.score}
+        />
+        <div
+          className="mt-2 rounded-xl bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground"
+          aria-live="polite"
+        >
+          {navigation.isHistorical
+            ? `Read-only snapshot for turn ${orderedTurns[navigation.position]?.turnNumber ?? navigation.position + 1}.`
+            : isCompleted
+              ? "This saved game is ready for turn-by-turn review."
+              : `${currentPlayer?.name ?? "The next player"} is next. Choose the observed tiles below, then save exactly one action.`}
+        </div>
+      </section>
+      <ReplayStateBanner
+        isHistorical={navigation.isHistorical}
+        onReturn={
+          replayMode === "ongoing"
+            ? navigation.goToCurrent
+            : () => setReplayPosition(Math.max(0, orderedTurns.length - 1))
+        }
+        returnLabel={
+          replayMode === "ongoing"
+            ? "Return to current turn"
+            : "Go to latest turn"
+        }
+      />
+      {orderedTurns.length > 0 && (
+        <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+          <TurnPager
+            position={navigation.position}
+            total={navigation.totalPositions}
+            canPrevious={navigation.canPrevious}
+            canNext={navigation.canNext}
+            onPrevious={navigation.goPrevious}
+            onNext={navigation.goNext}
+            currentLabel={
+              navigation.isCurrent
+                ? "Current turn"
+                : `Turn ${orderedTurns[navigation.position]?.turnNumber ?? navigation.position + 1}`
+            }
+          />
+        </div>
+      )}
+      {!isCompleted &&
+        !navigation.isHistorical &&
+        currentPlayer?.role === "opponent" && (
+          <section className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Observed opponent rack
+            </p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              Use this as a temporary input aid. It is not saved as the
+              opponent’s hidden rack.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Input
+                value={observedEntry}
+                onChange={(event) => setObservedEntry(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") addObservedTiles();
+                }}
+                placeholder="Letters observed, e.g. CAT"
+                className="h-11 rounded-xl"
+              />
+              <Button
+                variant="outline"
+                className="h-11 shrink-0"
+                onClick={addObservedTiles}
+              >
+                Add
+              </Button>
+            </div>
+            <label className="mt-3 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={observedRackEmpty}
+                onChange={(event) => setObservedRackEmpty(event.target.checked)}
+              />{" "}
+              The observed rack is empty after this play
+            </label>
+          </section>
+        )}
+      {!isCompleted && !navigation.isHistorical && (
+        <section className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {currentPlayer?.role === "opponent"
+                  ? "Observed tiles"
+                  : "Your rack"}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {workingRack.length} tiles available · {game.bagCount} in the
+                bag
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-primary">
+              {validation.status === "valid"
+                ? `${validation.score} pts`
+                : "Tap a tile, then tap the board"}
+            </span>
+          </div>
+          <div className="flex justify-center gap-1.5 sm:gap-2">
+            {workingRack.map((tile) => (
+              <button
+                type="button"
+                key={tile.id}
+                onClick={() => setSelectedRackId(tile.id)}
+                aria-pressed={selectedRackId === tile.id}
+                className={`relative grid h-14 min-w-10 max-w-14 flex-1 place-items-center rounded-lg border text-xl font-extrabold shadow-sm sm:h-16 ${selectedRackId === tile.id ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile text-slate-800"}`}
+              >
+                {tile.letter}
+                <small className="absolute bottom-1 right-1 text-[9px]">
+                  {tile.points}
+                </small>
+              </button>
+            ))}
+          </div>
+          <div
+            className="mt-3 rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
+            aria-live="polite"
+          >
+            {feedback || validation.reason}
+          </div>
+        </section>
+      )}
+      <section className="sticky bottom-2 z-20 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur sm:static sm:p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Turn actions
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              One action records one observed turn.
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-muted-foreground">
+            {game.passStreak}/4 passes
+          </span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Button
+            disabled={!canAct || validation.status !== "valid"}
+            className="h-11"
+            onClick={submitPlay}
+          >
+            Submit play
+          </Button>
+          <Button
+            disabled={!canAct || Object.keys(pending).length > 0}
+            variant="outline"
+            className="h-11"
+            onClick={() => submitPass()}
+          >
+            Pass
+          </Button>
+          <Button
+            disabled={
+              !canAct || Object.keys(pending).length > 0 || !workingRack.length
+            }
+            variant="outline"
+            className="h-11"
+            onClick={() => {
+              setExchangeSelection([]);
+              setExchangeOpen(true);
+            }}
+          >
+            Exchange
+          </Button>
+          <Button
+            disabled={!canAct}
+            variant="outline"
+            className="h-11"
+            onClick={() => setResignOpen(true)}
+          >
+            Resign
+          </Button>
+        </div>
+      </section>
+      <Dialog open={exchangeOpen} onOpenChange={setExchangeOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Exchange tiles</DialogTitle>
+            <DialogDescription>
+              Select one or more tiles. The standard bag rule requires at least
+              seven tiles remaining.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-wrap justify-center gap-2">
+            {workingRack.map((tile) => (
+              <button
+                type="button"
+                key={tile.id}
+                onClick={() =>
+                  setExchangeSelection((current) =>
+                    current.includes(tile.id)
+                      ? current.filter((id) => id !== tile.id)
+                      : current.length < 7
+                        ? [...current, tile.id]
+                        : current,
+                  )
+                }
+                className={`relative grid h-12 w-10 place-items-center rounded-lg border text-lg font-extrabold ${exchangeSelection.includes(tile.id) ? "border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}
+              >
+                {tile.letter}
+              </button>
+            ))}
+          </div>
+          <Button
+            disabled={!exchangeSelection.length || actionLoading}
+            onClick={submitExchange}
+          >
+            Exchange {exchangeSelection.length || ""}
+          </Button>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog open={passWarningOpen} onOpenChange={setPassWarningOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>This pass ends the game</AlertDialogTitle>
+            <AlertDialogDescription>
+              Both players have passed twice in succession. Continue and mark
+              the game completed?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogAction onClick={() => submitPass(true)}>
+              Continue and end game
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={resignOpen} onOpenChange={setResignOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Resign this game?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This ends the saved game immediately. Final-score adjustments are
+              not applied yet.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep playing</AlertDialogCancel>
+            <AlertDialogAction onClick={resign}>Resign game</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <BlankTileDialog
+        open={Boolean(wildcardKey)}
+        onOpenChange={(open) => {
+          if (!open) setWildcardKey(null);
+        }}
+        onSelect={chooseWildcardLetter}
+      />
+      {game.turns.length > 0 && (
+        <section className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Saved turns
+          </p>
+          <div className="mt-3 space-y-2">
+            {orderedTurns.map((turn) => (
+              <div
+                key={turn.id}
+                className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm"
+              >
+                <span className="w-8 text-xs text-muted-foreground">
+                  #{turn.turnNumber}
+                </span>
+                <strong className="flex-1">{turn.playerName}</strong>
+                <span className="text-xs text-muted-foreground">
+                  {turn.actionType}
+                  {turn.words.length ? ` · ${turn.words.join(", ")}` : ""}
+                </span>
+                <span className="font-bold text-primary">{turn.score}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function PrototypeGame() {
   const [board, setBoard] = useState<Record<string, BoardTile>>({});
   const [moveMode, setMoveMode] = useState<"first" | "second" | null>(null);
   const [currentRack, setCurrentRack] = useState<Tile[]>([]);
@@ -28,28 +888,64 @@ export default function Game() {
   const [replenishCount, setReplenishCount] = useState(0);
   const [selectedMoveId, setSelectedMoveId] = useState<string | null>(null);
   const [draggedRackId, setDraggedRackId] = useState<string | null>(null);
-  const [draggedPendingKey, setDraggedPendingKey] = useState<string | null>(null);
+  const [draggedPendingKey, setDraggedPendingKey] = useState<string | null>(
+    null,
+  );
   const [exchangeSelection, setExchangeSelection] = useState<string[]>([]);
   const [manualSelection, setManualSelection] = useState<string[]>([]);
   const [wildcardKey, setWildcardKey] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
-  const [feedback, setFeedback] = useState("Choose a player, then add tiles to your rack.");
+  const [feedback, setFeedback] = useState(
+    "Choose a player, then add tiles to your rack.",
+  );
   const [score, setScore] = useState(301);
 
-  const validation = useMemo(() => validateMove(board, pending), [board, pending]);
-  const counts = useMemo(() => getUnseenCounts({ ...board, ...pending }, currentRack, opponentRack), [board, pending, currentRack]);
-  const remaining = Object.values(counts).reduce((sum, count) => sum + count, 0);
-  const isInitialPosition = !Object.keys(board).length && !Object.keys(pending).length;
+  const validation = useMemo(
+    () => validateMove(board, pending),
+    [board, pending],
+  );
+  const counts = useMemo(
+    () => getUnseenCounts({ ...board, ...pending }, currentRack, opponentRack),
+    [board, pending, currentRack],
+  );
+  const remaining = Object.values(counts).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
+  const isInitialPosition =
+    !Object.keys(board).length && !Object.keys(pending).length;
   const selectedMove = moveHistory.find((move) => move.id === selectedMoveId);
-  const activePersona = moveMode === "first" ? "Q with U" : moveMode === "second" ? "John Doe" : "No persona selected";
-  const firstPlayerLabel = moveMode === "first" ? "You" : moveMode === "second" ? "Opponent" : "Player";
-  const secondPlayerLabel = moveMode === "second" ? "You" : moveMode === "first" ? "Opponent" : "Player";
-  const activeMoveLabel = moveMode === "first" ? "First Move" : moveMode === "second" ? "Second Move / Opponent" : "Choose a player";
+  const activePersona =
+    moveMode === "first"
+      ? "Q with U"
+      : moveMode === "second"
+        ? "John Doe"
+        : "No persona selected";
+  const firstPlayerLabel =
+    moveMode === "first"
+      ? "You"
+      : moveMode === "second"
+        ? "Opponent"
+        : "Player";
+  const secondPlayerLabel =
+    moveMode === "second"
+      ? "You"
+      : moveMode === "first"
+        ? "Opponent"
+        : "Player";
+  const activeMoveLabel =
+    moveMode === "first"
+      ? "First Move"
+      : moveMode === "second"
+        ? "Second Move / Opponent"
+        : "Choose a player";
   const drawCount = replenishCount;
 
   const placeTile = (row: number, col: number, rackId = selectedRackId) => {
     if (!Object.keys(board).length && !moveMode) {
-      setFeedback("Choose First Move or Second Move / Opponent before placing tiles.");
+      setFeedback(
+        "Choose First Move or Second Move / Opponent before placing tiles.",
+      );
       return;
     }
     const key = `${row},${col}`;
@@ -59,16 +955,42 @@ export default function Game() {
         setWildcardKey(key);
         return;
       }
-      setPending((current) => { const next = { ...current }; delete next[key]; return next; });
-      setCurrentRack((current) => [...current, { letter: tile.wildcard ? "?" : tile.letter, points: tile.points, id: `${tile.letter}-returned-${Date.now()}`, ...(tile.wildcard ? { wildcard: true } : {}) }]);
+      setPending((current) => {
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
+      setCurrentRack((current) => [
+        ...current,
+        {
+          letter: tile.wildcard ? "?" : tile.letter,
+          points: tile.points,
+          id: `${tile.letter}-returned-${Date.now()}`,
+          ...(tile.wildcard ? { wildcard: true } : {}),
+        },
+      ]);
       setFeedback("Pending tile removed. The move will be checked again.");
       return;
     }
-    if (board[key]) { setFeedback("That square is already occupied."); return; }
-    if (!rackId) { setFeedback("Choose a rack tile first."); return; }
+    if (board[key]) {
+      setFeedback("That square is already occupied.");
+      return;
+    }
+    if (!rackId) {
+      setFeedback("Choose a rack tile first.");
+      return;
+    }
     const tile = currentRack.find((item) => item.id === rackId);
     if (!tile) return;
-    setPending((current) => ({ ...current, [key]: { letter: tile.letter, points: tile.points, pending: true, ...(tile.wildcard ? { wildcard: true } : {}) } }));
+    setPending((current) => ({
+      ...current,
+      [key]: {
+        letter: tile.letter,
+        points: tile.points,
+        pending: true,
+        ...(tile.wildcard ? { wildcard: true } : {}),
+      },
+    }));
     setCurrentRack((current) => current.filter((item) => item.id !== rackId));
     setSelectedRackId(null);
     if (tile.wildcard) setWildcardKey(key);
@@ -111,18 +1033,26 @@ export default function Game() {
   };
 
   const submitMove = () => {
-    if (validation.status !== "valid") { setFeedback(validation.reason); return; }
+    if (validation.status !== "valid") {
+      setFeedback(validation.reason);
+      return;
+    }
     setReplenishCount(Object.keys(pending).length);
     setBoard((current) => ({ ...current, ...pending }));
     setPending({});
     setScore((current) => current + validation.score);
-    setFeedback(`Move confirmed for ${validation.score} points. Choose how to replenish your rack.`);
+    setFeedback(
+      `Move confirmed for ${validation.score} points. Choose how to replenish your rack.`,
+    );
     setReplenishOpen(true);
   };
 
   const openAi = () => {
     setAiLoading(true);
-    setTimeout(() => { setAiLoading(false); setAiOpen(true); }, 350);
+    setTimeout(() => {
+      setAiLoading(false);
+      setAiOpen(true);
+    }, 350);
   };
 
   const openRackSelection = () => {
@@ -136,11 +1066,18 @@ export default function Game() {
     setCurrentRack((current) => [...current, ...drawn].slice(0, 7));
     setReplenishOpen(false);
     setReplenishCount(0);
-    setFeedback(`${drawn.length} tile${drawn.length === 1 ? "" : "s"} drawn from the remaining bag.`);
+    setFeedback(
+      `${drawn.length} tile${drawn.length === 1 ? "" : "s"} drawn from the remaining bag.`,
+    );
   };
 
   const confirmManual = () => {
-    const selected = manualSelection.map((letter, index) => ({ letter, points: tilePoints[letter], id: `${letter}-picked-${Date.now()}-${index}`, ...(letter === "?" ? { wildcard: true } : {}) }));
+    const selected = manualSelection.map((letter, index) => ({
+      letter,
+      points: tilePoints[letter],
+      id: `${letter}-picked-${Date.now()}-${index}`,
+      ...(letter === "?" ? { wildcard: true } : {}),
+    }));
     setCurrentRack((current) => [...current, ...selected].slice(0, 7));
     setManualSelection([]);
     setReplenishOpen(false);
@@ -148,40 +1085,637 @@ export default function Game() {
     setFeedback("Your rack has been replenished from the tile bag.");
   };
 
-  const shuffleRack = () => setCurrentRack((current) => [...current].sort(() => Math.random() - 0.5));
+  const shuffleRack = () =>
+    setCurrentRack((current) => [...current].sort(() => Math.random() - 0.5));
 
-  return <div className="space-y-5 pb-6">
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-extrabold">Q with U vs. John Doe</h1>
-    </header>
+  return (
+    <div className="space-y-5 pb-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-extrabold">Q with U vs. John Doe</h1>
+      </header>
 
-    <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
-      <main className="min-w-0 space-y-4">
-        <div className="grid grid-cols-2 gap-2 sm:gap-3"><ScoreCard name="Q with U" score={String(score)} label={firstPlayerLabel} active={moveMode === "first"} /><ScoreCard name="John Doe" score="312" label={secondPlayerLabel} active={moveMode === "second"} /></div>
-        <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-1"><div><h2 className="text-lg font-bold">Build your word</h2></div><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${validation.status === "valid" ? "bg-emerald-100 text-emerald-700" : validation.status === "invalid" ? "bg-rose-100 text-rose-700" : "bg-muted text-muted-foreground"}`}>{validation.status === "valid" ? "✓ Valid move" : validation.status === "invalid" ? "✕ Invalid move" : "Ready"}</span></div>
-          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 p-2"><span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Move position</span><Button type="button" variant={moveMode === "first" ? "default" : "outline"} size="sm" className="h-8 rounded-md text-xs" onClick={() => { setMoveMode("first"); if (isInitialPosition && !currentRack.length) setFeedback("Choose tiles for Q with U’s rack."); }}>Q with U — First Move</Button><Button type="button" variant={moveMode === "second" ? "default" : "outline"} size="sm" className="h-8 rounded-md text-xs" onClick={() => { setMoveMode("second"); if (isInitialPosition && !currentRack.length) setFeedback("Choose tiles for John Doe’s rack."); }}>John Doe — Second Move / Opponent</Button><span className="ml-auto text-xs font-semibold text-primary">Playing as: {activePersona} · {activeMoveLabel}</span></div>
-          <ScrabbleBoard board={board} pending={pending} affectedKeys={validation.affectedKeys} validationStatus={validation.status} moveScore={validation.score} onCellClick={placeTile} onPendingDragStart={setDraggedPendingKey} onPendingTilePointerDown={(key, event) => pointerDrag.startPointerDrag({ kind: "pending", key }, event)} shouldSuppressClick={pointerDrag.consumeSuppressedClick} onCellDrop={(row, col) => { if (draggedPendingKey) movePendingTile(draggedPendingKey, row, col); else if (draggedRackId) placeTile(row, col, draggedRackId); setDraggedRackId(null); setDraggedPendingKey(null); }} />
-          <div className={`mt-2 rounded-lg px-3 py-2 text-xs ${validation.status === "valid" ? "bg-emerald-50 text-emerald-700" : validation.status === "invalid" ? "bg-rose-50 text-rose-700" : "bg-muted text-muted-foreground"}`} aria-live="polite">{validation.status === "valid" ? `${validation.reason} Score: ${validation.score} points.` : validation.reason || feedback}</div>
-        </section>
-        <section className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4"><div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{activePersona} — Rack</p><p className="text-sm text-muted-foreground">{currentRack.length} tiles available</p></div>{currentRack.length > 0 && <Button variant="ghost" size="sm" onClick={() => setCurrentRack((current) => [...current].sort((a, b) => a.letter.localeCompare(b.letter)))}><RotateCcw className="h-4 w-4" /> Sort</Button>}</div>{currentRack.length ? <div className="flex justify-center gap-1.5 sm:gap-2">{currentRack.map((tile) => <button type="button" key={tile.id} draggable onPointerDown={(event) => pointerDrag.startPointerDrag({ kind: "rack", id: tile.id }, event)} onDragStart={() => setDraggedRackId(tile.id)} onDragEnd={() => setDraggedRackId(null)} onClick={() => { if (pointerDrag.consumeSuppressedClick()) return; setSelectedRackId(tile.id); }} aria-pressed={selectedRackId === tile.id} className={`relative grid h-14 min-w-10 flex-1 max-w-14 touch-none place-items-center rounded-lg border text-xl font-extrabold shadow-sm sm:h-16 ${selectedRackId === tile.id ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile text-slate-800 hover:-translate-y-0.5"}`}>{tile.letter}<small className="absolute bottom-1 right-1 text-[9px]">{tile.points}</small></button>)}</div> : <div className="rounded-xl border border-dashed border-border p-4 text-center">{isInitialPosition ? <><p className="text-sm font-semibold">{moveMode ? `Choose tiles for ${activePersona}’s rack.` : "Choose a player to get started."}</p><p className="mt-1 text-xs text-muted-foreground">{moveMode ? "Select tiles manually or draw a random rack." : "Select Q with U or John Doe above, then choose your tiles."}</p><div className="mt-3 flex justify-center"><Button size="sm" onClick={openRackSelection} disabled={!moveMode}>Set up rack</Button></div></> : <p className="text-sm text-muted-foreground">Use Undo last tile to return a tile, or submit a valid move to replenish your rack.</p>}</div>}</section>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-[auto_minmax(0,1fr)]"><Button variant="outline" className="h-11" onClick={() => setMenuOpen(true)}><MenuIcon className="h-4 w-4" /> Menu</Button><Button className="h-11 bg-primary text-sm font-extrabold hover:bg-primary/90 sm:text-base" disabled={validation.status !== "valid"} onClick={submitMove}><Check className="h-4 w-4" /> Submit</Button></div>
-        <div className="rounded-xl border border-border bg-muted/40 p-2"><div className="flex flex-wrap gap-2"><Button variant="outline" className="h-10 min-w-[5rem] flex-1 px-2 text-xs sm:text-sm" onClick={openAi} disabled={aiLoading}><Sparkles className="h-4 w-4 shrink-0" /> {aiLoading ? "Analyzing..." : "AI Hint"}</Button><Button variant="outline" className="h-10 min-w-[5rem] flex-1 px-2 text-xs sm:text-sm" onClick={shuffleRack} disabled={!currentRack.length}><Shuffle className="h-4 w-4 shrink-0" /> Shuffle</Button><Button variant="outline" className="h-10 min-w-[5rem] flex-1 px-2 text-xs sm:text-sm" onClick={() => setBagOpen(true)}><span className="font-bold">{remaining}</span> Bag</Button></div><div className="mt-2 flex justify-end border-t border-border/70 pt-1"><Button variant="ghost" size="sm" disabled={!Object.keys(pending).length} onClick={() => { const keys = Object.keys(pending); const key = keys[keys.length - 1]; if (!key) return; const tile = pending[key]; setPending((current) => { const next = { ...current }; delete next[key]; return next; }); setCurrentRack((current) => [...current, { letter: tile.wildcard ? "?" : tile.letter, points: tile.points, id: `${tile.letter}-undo-${Date.now()}`, ...(tile.wildcard ? { wildcard: true } : {}) }]); if (wildcardKey === key) setWildcardKey(null); }}><Undo2 className="h-4 w-4" /> Undo last tile</Button></div></div>
-      </main>
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
+        <main className="min-w-0 space-y-4">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
+            <ScoreCard
+              name="Q with U"
+              score={String(score)}
+              label={firstPlayerLabel}
+              active={moveMode === "first"}
+            />
+            <ScoreCard
+              name="John Doe"
+              score="312"
+              label={secondPlayerLabel}
+              active={moveMode === "second"}
+            />
+          </div>
+          <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-1">
+              <div>
+                <h2 className="text-lg font-bold">Build your word</h2>
+              </div>
+              <span
+                className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${validation.status === "valid" ? "bg-emerald-100 text-emerald-700" : validation.status === "invalid" ? "bg-rose-100 text-rose-700" : "bg-muted text-muted-foreground"}`}
+              >
+                {validation.status === "valid"
+                  ? "✓ Valid move"
+                  : validation.status === "invalid"
+                    ? "✕ Invalid move"
+                    : "Ready"}
+              </span>
+            </div>
+            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 p-2">
+              <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Move position
+              </span>
+              <Button
+                type="button"
+                variant={moveMode === "first" ? "default" : "outline"}
+                size="sm"
+                className="h-8 rounded-md text-xs"
+                onClick={() => {
+                  setMoveMode("first");
+                  if (isInitialPosition && !currentRack.length)
+                    setFeedback("Choose tiles for Q with U’s rack.");
+                }}
+              >
+                Q with U — First Move
+              </Button>
+              <Button
+                type="button"
+                variant={moveMode === "second" ? "default" : "outline"}
+                size="sm"
+                className="h-8 rounded-md text-xs"
+                onClick={() => {
+                  setMoveMode("second");
+                  if (isInitialPosition && !currentRack.length)
+                    setFeedback("Choose tiles for John Doe’s rack.");
+                }}
+              >
+                John Doe — Second Move / Opponent
+              </Button>
+              <span className="ml-auto text-xs font-semibold text-primary">
+                Playing as: {activePersona} · {activeMoveLabel}
+              </span>
+            </div>
+            <ScrabbleBoard
+              board={board}
+              pending={pending}
+              affectedKeys={validation.affectedKeys}
+              validationStatus={validation.status}
+              moveScore={validation.score}
+              onCellClick={placeTile}
+              onPendingDragStart={setDraggedPendingKey}
+              onPendingTilePointerDown={(key, event) =>
+                pointerDrag.startPointerDrag({ kind: "pending", key }, event)
+              }
+              shouldSuppressClick={pointerDrag.consumeSuppressedClick}
+              onCellDrop={(row, col) => {
+                if (draggedPendingKey)
+                  movePendingTile(draggedPendingKey, row, col);
+                else if (draggedRackId) placeTile(row, col, draggedRackId);
+                setDraggedRackId(null);
+                setDraggedPendingKey(null);
+              }}
+            />
+            <div
+              className={`mt-2 rounded-lg px-3 py-2 text-xs ${validation.status === "valid" ? "bg-emerald-50 text-emerald-700" : validation.status === "invalid" ? "bg-rose-50 text-rose-700" : "bg-muted text-muted-foreground"}`}
+              aria-live="polite"
+            >
+              {validation.status === "valid"
+                ? `${validation.reason} Score: ${validation.score} points.`
+                : validation.reason || feedback}
+            </div>
+          </section>
+          <section className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {activePersona} — Rack
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {currentRack.length} tiles available
+                </p>
+              </div>
+              {currentRack.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    setCurrentRack((current) =>
+                      [...current].sort((a, b) =>
+                        a.letter.localeCompare(b.letter),
+                      ),
+                    )
+                  }
+                >
+                  <RotateCcw className="h-4 w-4" /> Sort
+                </Button>
+              )}
+            </div>
+            {currentRack.length ? (
+              <div className="flex justify-center gap-1.5 sm:gap-2">
+                {currentRack.map((tile) => (
+                  <button
+                    type="button"
+                    key={tile.id}
+                    draggable
+                    onPointerDown={(event) =>
+                      pointerDrag.startPointerDrag(
+                        { kind: "rack", id: tile.id },
+                        event,
+                      )
+                    }
+                    onDragStart={() => setDraggedRackId(tile.id)}
+                    onDragEnd={() => setDraggedRackId(null)}
+                    onClick={() => {
+                      if (pointerDrag.consumeSuppressedClick()) return;
+                      setSelectedRackId(tile.id);
+                    }}
+                    aria-pressed={selectedRackId === tile.id}
+                    className={`relative grid h-14 min-w-10 flex-1 max-w-14 touch-none place-items-center rounded-lg border text-xl font-extrabold shadow-sm sm:h-16 ${selectedRackId === tile.id ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile text-slate-800 hover:-translate-y-0.5"}`}
+                  >
+                    {tile.letter}
+                    <small className="absolute bottom-1 right-1 text-[9px]">
+                      {tile.points}
+                    </small>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-border p-4 text-center">
+                {isInitialPosition ? (
+                  <>
+                    <p className="text-sm font-semibold">
+                      {moveMode
+                        ? `Choose tiles for ${activePersona}’s rack.`
+                        : "Choose a player to get started."}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {moveMode
+                        ? "Select tiles manually or draw a random rack."
+                        : "Select Q with U or John Doe above, then choose your tiles."}
+                    </p>
+                    <div className="mt-3 flex justify-center">
+                      <Button
+                        size="sm"
+                        onClick={openRackSelection}
+                        disabled={!moveMode}
+                      >
+                        Set up rack
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Use Undo last tile to return a tile, or submit a valid move
+                    to replenish your rack.
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-[auto_minmax(0,1fr)]">
+            <Button
+              variant="outline"
+              className="h-11"
+              onClick={() => setMenuOpen(true)}
+            >
+              <MenuIcon className="h-4 w-4" /> Menu
+            </Button>
+            <Button
+              className="h-11 bg-primary text-sm font-extrabold hover:bg-primary/90 sm:text-base"
+              disabled={validation.status !== "valid"}
+              onClick={submitMove}
+            >
+              <Check className="h-4 w-4" /> Submit
+            </Button>
+          </div>
+          <div className="rounded-xl border border-border bg-muted/40 p-2">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                className="h-10 min-w-[5rem] flex-1 px-2 text-xs sm:text-sm"
+                onClick={openAi}
+                disabled={aiLoading}
+              >
+                <Sparkles className="h-4 w-4 shrink-0" />{" "}
+                {aiLoading ? "Analyzing..." : "AI Hint"}
+              </Button>
+              <Button
+                variant="outline"
+                className="h-10 min-w-[5rem] flex-1 px-2 text-xs sm:text-sm"
+                onClick={shuffleRack}
+                disabled={!currentRack.length}
+              >
+                <Shuffle className="h-4 w-4 shrink-0" /> Shuffle
+              </Button>
+              <Button
+                variant="outline"
+                className="h-10 min-w-[5rem] flex-1 px-2 text-xs sm:text-sm"
+                onClick={() => setBagOpen(true)}
+              >
+                <span className="font-bold">{remaining}</span> Bag
+              </Button>
+            </div>
+            <div className="mt-2 flex justify-end border-t border-border/70 pt-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!Object.keys(pending).length}
+                onClick={() => {
+                  const keys = Object.keys(pending);
+                  const key = keys[keys.length - 1];
+                  if (!key) return;
+                  const tile = pending[key];
+                  setPending((current) => {
+                    const next = { ...current };
+                    delete next[key];
+                    return next;
+                  });
+                  setCurrentRack((current) => [
+                    ...current,
+                    {
+                      letter: tile.wildcard ? "?" : tile.letter,
+                      points: tile.points,
+                      id: `${tile.letter}-undo-${Date.now()}`,
+                      ...(tile.wildcard ? { wildcard: true } : {}),
+                    },
+                  ]);
+                  if (wildcardKey === key) setWildcardKey(null);
+                }}
+              >
+                <Undo2 className="h-4 w-4" /> Undo last tile
+              </Button>
+            </div>
+          </div>
+        </main>
 
-      <aside className="min-w-0 space-y-4"><section className="rounded-2xl border border-border bg-card p-4 shadow-sm"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Move history</p><p className="mt-1 text-xs text-muted-foreground">Select a move to inspect its board moment.</p><div className="mt-3 space-y-1">{moveHistory.map((move) => <button type="button" key={move.id} onClick={() => setSelectedMoveId(move.id)} className="flex w-full items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 text-left hover:border-primary/20 hover:bg-primary/5"><span className="w-5 text-[10px] text-muted-foreground">{move.turn}</span><strong className="flex-1 text-xs">{move.word}</strong><span className="text-xs font-bold text-primary">{move.score}</span><span className="text-[10px] text-muted-foreground">{move.time}</span></button>)}</div></section><div className="grid grid-cols-2 gap-3"><Info label="Language" value="English" /><Info label="Dictionary" value="Collins Scrabble" /><Info label="Tiles left" value={String(remaining)} /></div></aside>
+        <aside className="min-w-0 space-y-4">
+          <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Move history
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Select a move to inspect its board moment.
+            </p>
+            <div className="mt-3 space-y-1">
+              {moveHistory.map((move) => (
+                <button
+                  type="button"
+                  key={move.id}
+                  onClick={() => setSelectedMoveId(move.id)}
+                  className="flex w-full items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 text-left hover:border-primary/20 hover:bg-primary/5"
+                >
+                  <span className="w-5 text-[10px] text-muted-foreground">
+                    {move.turn}
+                  </span>
+                  <strong className="flex-1 text-xs">{move.word}</strong>
+                  <span className="text-xs font-bold text-primary">
+                    {move.score}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {move.time}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+          <div className="grid grid-cols-2 gap-3">
+            <Info label="Language" value="English" />
+            <Info label="Dictionary" value="Collins Scrabble" />
+            <Info label="Tiles left" value={String(remaining)} />
+          </div>
+        </aside>
+      </div>
+
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="bottom" className="rounded-t-2xl">
+          <SheetHeader>
+            <SheetTitle>Game menu</SheetTitle>
+            <SheetDescription>
+              Secondary actions for this turn.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5 grid gap-2 sm:grid-cols-2">
+            <Button variant="outline" asChild>
+              <Link to="/games" onClick={() => setMenuOpen(false)}>
+                Show all games
+              </Link>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setMenuOpen(false);
+                setPassOpen(true);
+              }}
+            >
+              <Hand className="h-4 w-4" /> Pass turn
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setMenuOpen(false);
+                setExchangeOpen(true);
+              }}
+            >
+              <Shuffle className="h-4 w-4" /> Exchange tiles
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Sheet open={bagOpen} onOpenChange={setBagOpen}>
+        <SheetContent
+          side="right"
+          className="w-full overflow-y-auto sm:max-w-md"
+        >
+          <SheetHeader>
+            <SheetTitle>Tile bag</SheetTitle>
+            <SheetDescription>
+              {remaining} unseen tiles remain after the visible board and racks.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-6 grid grid-cols-3 gap-2">
+            <Info label="Total" value={String(remaining)} />
+            <Info
+              label="Vowels"
+              value={String(
+                ["A", "E", "I", "O", "U"].reduce(
+                  (sum, letter) => sum + counts[letter],
+                  0,
+                ),
+              )}
+            />
+            <Info label="Blanks" value={String(counts["?"])} />
+          </div>
+          <div className="mt-6 grid grid-cols-5 gap-2">
+            {Object.entries(counts).map(([letter, count]) => (
+              <div
+                key={letter}
+                className={`rounded-lg border p-2 text-center ${count ? "border-amber-200 bg-tile" : "border-border bg-muted text-muted-foreground"}`}
+              >
+                <strong className="text-lg">{letter}</strong>
+                <p className="text-[10px] font-bold">{count} left</p>
+              </div>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Sheet open={aiOpen} onOpenChange={setAiOpen}>
+        <SheetContent
+          side="right"
+          className="w-full overflow-y-auto sm:max-w-md"
+        >
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-primary" /> AI Hint
+            </SheetTitle>
+            <SheetDescription>
+              Top 5 legal moves for the current board and rack. Suggestions are
+              informational only.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-6 space-y-2">
+            {suggestions.map((suggestion, index) => (
+              <div
+                key={suggestion.word}
+                className={`w-full rounded-xl border p-3 ${index === 0 ? "border-primary/30 bg-primary/5" : "border-border"}`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="grid h-7 w-7 place-items-center rounded bg-primary text-xs font-bold text-primary-foreground">
+                    {index + 1}
+                  </span>
+                  <strong className="flex-1">{suggestion.word}</strong>
+                  <span className="font-bold text-primary">
+                    {suggestion.score} pts
+                  </span>
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {suggestion.usage} · {suggestion.note}
+                </div>
+              </div>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
+      <BlankTileDialog
+        open={Boolean(wildcardKey)}
+        onOpenChange={(open) => {
+          if (!open) setWildcardKey(null);
+        }}
+        onSelect={chooseWildcardLetter}
+      />
+      <Dialog open={replenishOpen} onOpenChange={setReplenishOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {!currentRack.length && isInitialPosition
+                ? "Build your rack"
+                : "Move submitted successfully"}
+            </DialogTitle>
+            <DialogDescription>
+              {!currentRack.length && isInitialPosition
+                ? `Choose ${drawCount} tiles for ${activePersona} using manual selection or Random Tiles.`
+                : `${drawCount} tile${drawCount === 1 ? "" : "s"} played. Pick ${drawCount} tile${drawCount === 1 ? "" : "s"} from the remaining bag, or draw randomly.`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <Button onClick={drawRandom}>Random Tiles</Button>
+            <div>
+              <p className="mb-2 text-sm font-semibold">
+                Manual tile selection{" "}
+                {manualSelection.length
+                  ? `(${manualSelection.length}/${drawCount})`
+                  : ""}
+              </p>
+              <div className="grid grid-cols-6 gap-1">
+                {Object.entries(counts).map(([letter, count]) => (
+                  <button
+                    type="button"
+                    key={letter}
+                    disabled={
+                      !count ||
+                      manualSelection.length >= drawCount ||
+                      manualSelection.filter(
+                        (selectedLetter) => selectedLetter === letter,
+                      ).length >= count
+                    }
+                    onClick={() =>
+                      setManualSelection((current) => [...current, letter])
+                    }
+                    className="rounded border border-amber-200 bg-tile py-2 text-sm font-bold disabled:opacity-40"
+                  >
+                    {letter}
+                    <small className="block text-[9px]">
+                      {count -
+                        manualSelection.filter(
+                          (selectedLetter) => selectedLetter === letter,
+                        ).length}
+                    </small>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Button
+              variant="secondary"
+              disabled={manualSelection.length !== drawCount}
+              onClick={confirmManual}
+            >
+              Confirm Selection
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog open={passOpen} onOpenChange={setPassOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Pass this turn?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your pending move will be cleared.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep playing</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setPending({});
+                setWildcardKey(null);
+                setPassOpen(false);
+              }}
+            >
+              Pass turn
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={exchangeOpen} onOpenChange={setExchangeOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Exchange tiles</AlertDialogTitle>
+            <AlertDialogDescription>
+              Select up to seven rack tiles to return to the bag.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex flex-wrap justify-center gap-2">
+            {currentRack.map((tile) => (
+              <button
+                type="button"
+                key={tile.id}
+                onClick={() =>
+                  setExchangeSelection((current) =>
+                    current.includes(tile.id)
+                      ? current.filter((id) => id !== tile.id)
+                      : current.length < 7
+                        ? [...current, tile.id]
+                        : current,
+                  )
+                }
+                className={`relative grid h-12 w-10 place-items-center rounded-lg border text-lg font-extrabold ${exchangeSelection.includes(tile.id) ? "border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}
+              >
+                {tile.letter}
+              </button>
+            ))}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setExchangeSelection([])}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={!exchangeSelection.length}
+              onClick={() => {
+                const replacement = replacementTiles(
+                  exchangeSelection.length,
+                  counts,
+                );
+                setCurrentRack((current) => [
+                  ...current.filter(
+                    (tile) => !exchangeSelection.includes(tile.id),
+                  ),
+                  ...replacement,
+                ]);
+                setExchangeSelection([]);
+                setExchangeOpen(false);
+              }}
+            >
+              Exchange {exchangeSelection.length || ""}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <Dialog
+        open={Boolean(selectedMove)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedMoveId(null);
+        }}
+      >
+        <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedMove?.word} · {selectedMove?.score} points
+            </DialogTitle>
+            <DialogDescription>
+              {selectedMove?.player} played this move on turn{" "}
+              {selectedMove?.turn}.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedMove && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Info label="Direction" value={selectedMove.direction} />
+                <Info label="Position" value={selectedMove.position} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {selectedMove.tiles.map((letter, index) => (
+                  <span
+                    key={`${letter}-${index}`}
+                    className="grid h-11 w-9 place-items-center rounded-lg border border-amber-200 bg-tile text-lg font-extrabold text-slate-800"
+                  >
+                    {letter}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
-
-    <Sheet open={menuOpen} onOpenChange={setMenuOpen}><SheetContent side="bottom" className="rounded-t-2xl"><SheetHeader><SheetTitle>Game menu</SheetTitle><SheetDescription>Secondary actions for this turn.</SheetDescription></SheetHeader><div className="mt-5 grid gap-2 sm:grid-cols-2"><Button variant="outline" asChild><Link to="/games" onClick={() => setMenuOpen(false)}>Show all games</Link></Button><Button variant="outline" onClick={() => { setMenuOpen(false); setPassOpen(true); }}><Hand className="h-4 w-4" /> Pass turn</Button><Button variant="outline" onClick={() => { setMenuOpen(false); setExchangeOpen(true); }}><Shuffle className="h-4 w-4" /> Exchange tiles</Button></div></SheetContent></Sheet>
-    <Sheet open={bagOpen} onOpenChange={setBagOpen}><SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md"><SheetHeader><SheetTitle>Tile bag</SheetTitle><SheetDescription>{remaining} unseen tiles remain after the visible board and racks.</SheetDescription></SheetHeader><div className="mt-6 grid grid-cols-3 gap-2"><Info label="Total" value={String(remaining)} /><Info label="Vowels" value={String(["A", "E", "I", "O", "U"].reduce((sum, letter) => sum + counts[letter], 0))} /><Info label="Blanks" value={String(counts["?"])} /></div><div className="mt-6 grid grid-cols-5 gap-2">{Object.entries(counts).map(([letter, count]) => <div key={letter} className={`rounded-lg border p-2 text-center ${count ? "border-amber-200 bg-tile" : "border-border bg-muted text-muted-foreground"}`}><strong className="text-lg">{letter}</strong><p className="text-[10px] font-bold">{count} left</p></div>)}</div></SheetContent></Sheet>
-    <Sheet open={aiOpen} onOpenChange={setAiOpen}><SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md"><SheetHeader><SheetTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" /> AI Hint</SheetTitle><SheetDescription>Top 5 legal moves for the current board and rack. Suggestions are informational only.</SheetDescription></SheetHeader><div className="mt-6 space-y-2">{suggestions.map((suggestion, index) => <div key={suggestion.word} className={`w-full rounded-xl border p-3 ${index === 0 ? "border-primary/30 bg-primary/5" : "border-border"}`}><div className="flex items-center gap-3"><span className="grid h-7 w-7 place-items-center rounded bg-primary text-xs font-bold text-primary-foreground">{index + 1}</span><strong className="flex-1">{suggestion.word}</strong><span className="font-bold text-primary">{suggestion.score} pts</span></div><div className="mt-1 text-xs text-muted-foreground">{suggestion.usage} · {suggestion.note}</div></div>)}</div></SheetContent></Sheet>
-    <BlankTileDialog open={Boolean(wildcardKey)} onOpenChange={(open) => { if (!open) setWildcardKey(null); }} onSelect={chooseWildcardLetter} />
-    <Dialog open={replenishOpen} onOpenChange={setReplenishOpen}><DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl"><DialogHeader><DialogTitle>{!currentRack.length && isInitialPosition ? "Build your rack" : "Move submitted successfully"}</DialogTitle><DialogDescription>{!currentRack.length && isInitialPosition ? `Choose ${drawCount} tiles for ${activePersona} using manual selection or Random Tiles.` : `${drawCount} tile${drawCount === 1 ? "" : "s"} played. Pick ${drawCount} tile${drawCount === 1 ? "" : "s"} from the remaining bag, or draw randomly.`}</DialogDescription></DialogHeader><div className="grid gap-3"><Button onClick={drawRandom}>Random Tiles</Button><div><p className="mb-2 text-sm font-semibold">Manual tile selection {manualSelection.length ? `(${manualSelection.length}/${drawCount})` : ""}</p><div className="grid grid-cols-6 gap-1">{Object.entries(counts).map(([letter, count]) => <button type="button" key={letter} disabled={!count || manualSelection.length >= drawCount || manualSelection.filter((selectedLetter) => selectedLetter === letter).length >= count} onClick={() => setManualSelection((current) => [...current, letter])} className="rounded border border-amber-200 bg-tile py-2 text-sm font-bold disabled:opacity-40">{letter}<small className="block text-[9px]">{count - manualSelection.filter((selectedLetter) => selectedLetter === letter).length}</small></button>)}</div></div><Button variant="secondary" disabled={manualSelection.length !== drawCount} onClick={confirmManual}>Confirm Selection</Button></div></DialogContent></Dialog>
-    <AlertDialog open={passOpen} onOpenChange={setPassOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Pass this turn?</AlertDialogTitle><AlertDialogDescription>Your pending move will be cleared.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep playing</AlertDialogCancel><AlertDialogAction onClick={() => { setPending({}); setWildcardKey(null); setPassOpen(false); }}>Pass turn</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
-    <AlertDialog open={exchangeOpen} onOpenChange={setExchangeOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Exchange tiles</AlertDialogTitle><AlertDialogDescription>Select up to seven rack tiles to return to the bag.</AlertDialogDescription></AlertDialogHeader><div className="flex flex-wrap justify-center gap-2">{currentRack.map((tile) => <button type="button" key={tile.id} onClick={() => setExchangeSelection((current) => current.includes(tile.id) ? current.filter((id) => id !== tile.id) : current.length < 7 ? [...current, tile.id] : current)} className={`relative grid h-12 w-10 place-items-center rounded-lg border text-lg font-extrabold ${exchangeSelection.includes(tile.id) ? "border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}>{tile.letter}</button>)}</div><AlertDialogFooter><AlertDialogCancel onClick={() => setExchangeSelection([])}>Cancel</AlertDialogCancel><AlertDialogAction disabled={!exchangeSelection.length} onClick={() => { const replacement = replacementTiles(exchangeSelection.length, counts); setCurrentRack((current) => [...current.filter((tile) => !exchangeSelection.includes(tile.id)), ...replacement]); setExchangeSelection([]); setExchangeOpen(false); }}>Exchange {exchangeSelection.length || ""}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
-    <Dialog open={Boolean(selectedMove)} onOpenChange={(open) => { if (!open) setSelectedMoveId(null); }}><DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl"><DialogHeader><DialogTitle>{selectedMove?.word} · {selectedMove?.score} points</DialogTitle><DialogDescription>{selectedMove?.player} played this move on turn {selectedMove?.turn}.</DialogDescription></DialogHeader>{selectedMove && <div className="space-y-4"><div className="grid grid-cols-2 gap-3"><Info label="Direction" value={selectedMove.direction} /><Info label="Position" value={selectedMove.position} /></div><div className="flex flex-wrap gap-2">{selectedMove.tiles.map((letter, index) => <span key={`${letter}-${index}`} className="grid h-11 w-9 place-items-center rounded-lg border border-amber-200 bg-tile text-lg font-extrabold text-slate-800">{letter}</span>)}</div></div>}</DialogContent></Dialog>
-  </div>;
+  );
 }
 
-function ScoreCard({ name, score, label, active = false }: { name: string; score: string; label: string; active?: boolean }) { return <div className={`rounded-2xl border p-3 sm:p-4 ${active ? "border-primary/30 bg-primary/5" : "border-border bg-card"}`}><div className="flex items-center gap-2 sm:gap-3"><div className="grid h-8 w-8 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">{name[0]}</div><div className="flex-1"><p className="text-[10px] text-muted-foreground">{label}</p><p className="text-sm font-semibold">{name}</p></div><strong className="text-xl sm:text-2xl">{score}</strong></div></div>; }
-function Info({ label, value }: { label: string; value: string }) { return <div className="rounded-xl bg-muted p-3"><p className="text-[10px] text-muted-foreground">{label}</p><p className="mt-1 text-sm font-bold">{value}</p></div>; }
+function ScoreCard({
+  name,
+  score,
+  label,
+  active = false,
+}: {
+  name: string;
+  score: string;
+  label: string;
+  active?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-2xl border p-3 sm:p-4 ${active ? "border-primary/30 bg-primary/5" : "border-border bg-card"}`}
+    >
+      <div className="flex items-center gap-2 sm:gap-3">
+        <div className="grid h-8 w-8 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+          {name[0]}
+        </div>
+        <div className="flex-1">
+          <p className="text-[10px] text-muted-foreground">{label}</p>
+          <p className="text-sm font-semibold">{name}</p>
+        </div>
+        <strong className="text-xl sm:text-2xl">{score}</strong>
+      </div>
+    </div>
+  );
+}
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-muted p-3">
+      <p className="text-[10px] text-muted-foreground">{label}</p>
+      <p className="mt-1 text-sm font-bold">{value}</p>
+    </div>
+  );
+}

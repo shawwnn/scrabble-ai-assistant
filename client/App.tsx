@@ -5,9 +5,15 @@ import { createRoot } from "react-dom/client";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import AppShell from "./components/AppShell";
-import NewGame from "./pages/NewGame";
+import GameSetup from "./pages/GameSetup";
 import OngoingGames from "./pages/OngoingGames";
 import Game from "./pages/Game";
 import History from "./pages/History";
@@ -22,6 +28,16 @@ import AnalyzerFixtures from "./pages/AnalyzerFixtures";
 import AnalyzerManual from "./pages/AnalyzerManual";
 import AnalyzerGameplay from "./pages/AnalyzerGameplay";
 import { AuthProvider } from "./auth/AuthProvider";
+
+function LegacyGameplayRedirect() {
+  const location = useLocation();
+  return (
+    <Navigate
+      to={{ pathname: "/analyzer/references", search: location.search }}
+      replace
+    />
+  );
+}
 
 const queryClient = new QueryClient();
 
@@ -42,23 +58,35 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route element={<AppShell />}>
-            <Route path="/" element={<Navigate to="/analyzer/manual" replace />} />
-            <Route path="/analyzer" element={<AnalyzerLayout />}>
-              <Route index element={<Navigate to="/analyzer/manual" replace />} />
-              <Route path="upload" element={<AnalyzerUpload />} />
-              <Route path="fixtures" element={<AnalyzerFixtures />} />
-              <Route path="gameplay" element={<AnalyzerGameplay />} />
-              <Route path="manual" element={<AnalyzerManual />} />
-              <Route path="processing" element={<AnalyzerProcessing />} />
-              <Route path="results" element={<AnalyzerResults />} />
-              <Route path="error" element={<AnalyzerError />} />
-            </Route>
-            <Route path="/new-game" element={<NewGame />} />
-            <Route path="/games" element={<OngoingGames />} />
-            <Route path="/games/:gameId" element={<Game />} />
-            <Route path="/history" element={<History />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="*" element={<NotFound />} />
+              <Route
+                path="/"
+                element={<Navigate to="/analyzer/manual" replace />}
+              />
+              <Route path="/analyzer" element={<AnalyzerLayout />}>
+                <Route
+                  index
+                  element={<Navigate to="/analyzer/manual" replace />}
+                />
+                <Route path="upload" element={<AnalyzerUpload />} />
+                <Route path="fixtures" element={<AnalyzerFixtures />} />
+                <Route path="references" element={<AnalyzerGameplay />} />
+                <Route path="gameplay" element={<LegacyGameplayRedirect />} />
+                <Route path="manual" element={<AnalyzerManual />} />
+                <Route path="processing" element={<AnalyzerProcessing />} />
+                <Route path="results" element={<AnalyzerResults />} />
+                <Route path="error" element={<AnalyzerError />} />
+              </Route>
+              <Route
+                path="/new-game"
+                element={<Navigate to="/games/new" replace />}
+              />
+              <Route path="/games" element={<OngoingGames />} />
+              <Route path="/games/new" element={<GameSetup />} />
+              <Route path="/games/:gameId" element={<Game />} />
+              <Route path="/history" element={<History />} />
+              <Route path="/history/:gameId" element={<Game />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
         </BrowserRouter>

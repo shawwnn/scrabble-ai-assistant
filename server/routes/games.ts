@@ -1,14 +1,47 @@
-import { Router } from "express";
+import { randomUUID } from "node:crypto";
+import { Router, type Response } from "express";
 import { getSupabase } from "../db/supabase.js";
 import { checkWords } from "../lib/dictionary.js";
 import type { DictionaryName } from "@shared/api";
+import type { CreateGameInput, GameActionInput } from "@shared/game";
+import { tilePoints } from "../../shared/tiles.js";
 import { validateMove, type Board, type BoardTile } from "../game/rules.js";
+import type { RequestAuth } from "../auth/request-auth.js";
+import {
+  nextPassStreak,
+  passWouldEndGame,
+  playEndsWithEmptyRack,
+} from "../game/action-rules.js";
+import { createTileBag, drawTiles, shuffleTiles } from "../game/tile-bag.js";
 
 const router: Router = Router();
 
-type RackTile = { id: string; letter: string; points: number; wildcard?: boolean };
-type GameRow = { id: string; status: string; dictionary: string; current_player_id: string | null; board: Board; bag: RackTile[] };
-type GamePlayerRow = { player_id: string; score: number; rack: RackTile[]; turn_order: number };
+type RackTile = {
+  id: string;
+  letter: string;
+  points: number;
+  wildcard?: boolean;
+};
+type GameRow = {
+  id: string;
+  status: string;
+  dictionary: string;
+  opponent_name: string;
+  current_player_id: string | null;
+  board: Board;
+  bag: RackTile[];
+  pass_streak: number;
+  ended_reason: string | null;
+  ended_by: string | null;
+  ended_at: string | null;
+};
+type GamePlayerRow = {
+  player_id: string;
+  role: "user" | "opponent";
+  score: number;
+  rack: RackTile[] | null;
+  turn_order: number;
+};
 
 const dictionaryFor = (dictionary: string): DictionaryName =>
   dictionary === "TWL" || dictionary === "US" ? "NWL2023" : "CSW2024";
@@ -19,11 +52,44 @@ const isRackTile = (value: unknown): value is RackTile => {
   return typeof tile.id === "string" && typeof tile.letter === "string";
 };
 
-async function loadGame(gameId: string) {
+function ownerId(res: Response): string {
+  const auth = res.locals.auth as RequestAuth | undefined;
+  if (!auth?.user.id) throw new Error("Authenticated user is missing.");
+  return auth.user.id;
+}
+
+function displayName(auth: RequestAuth): string {
+  return (
+    String(
+      auth.user.user_metadata?.full_name ??
+        auth.user.user_metadata?.name ??
+        auth.user.email ??
+        "You",
+    ).trim() || "You"
+  );
+}
+
+function normalizedCreateInput(value: unknown): Required<CreateGameInput> {
+  const input = (value ?? {}) as CreateGameInput;
+  const opponentName =
+    typeof input.opponentName === "string"
+      ? input.opponentName.trim().slice(0, 80)
+      : "Opponent";
+  return {
+    opponentName: opponentName || "Opponent",
+    firstPlayer: input.firstPlayer === "opponent" ? "opponent" : "user",
+    dictionary: input.dictionary === "CSW" ? "CSW" : "TWL",
+  };
+}
+
+async function loadGame(gameId: string, currentOwnerId: string) {
   const { data: gameData, error: gameError } = await getSupabase()
     .from("games")
-    .select("id,status,dictionary,current_player_id,board,bag")
+    .select(
+      "id,status,dictionary,opponent_name,current_player_id,board,bag,pass_streak,ended_reason,ended_by,ended_at",
+    )
     .eq("id", gameId)
+    .eq("owner_id", currentOwnerId)
     .maybeSingle();
   if (gameError) throw gameError;
   if (!gameData) return null;
@@ -31,7 +97,7 @@ async function loadGame(gameId: string) {
 
   const { data: membershipData, error: membershipError } = await getSupabase()
     .from("game_players")
-    .select("player_id,score,rack,turn_order")
+    .select("player_id,role,score,rack,turn_order")
     .eq("game_id", gameId)
     .order("turn_order");
   if (membershipError) throw membershipError;
@@ -39,17 +105,22 @@ async function loadGame(gameId: string) {
   const playerIds = memberships.map(({ player_id }) => player_id);
   const names = new Map<string, string>();
   if (playerIds.length) {
-    const { data: players, error: playersError } = await getSupabase().from("players").select("id,name").in("id", playerIds);
+    const { data: players, error: playersError } = await getSupabase()
+      .from("players")
+      .select("id,name")
+      .in("id", playerIds);
     if (playersError) throw playersError;
-    for (const player of players ?? []) names.set(player.id as string, player.name as string);
+    for (const player of players ?? [])
+      names.set(player.id as string, player.name as string);
   }
 
   const { data: turns, error: turnsError } = await getSupabase()
     .from("turns")
-    .select("id,player_id,turn_number,move,words,score,created_at")
+    .select(
+      "id,player_id,turn_number,action_type,move,words,score,board_after,pass_streak_after,created_at",
+    )
     .eq("game_id", gameId)
-    .order("turn_number", { ascending: false })
-    .limit(20);
+    .order("turn_number", { ascending: false });
   if (turnsError) throw turnsError;
   const bag = Array.isArray(game.bag) ? game.bag.filter(isRackTile) : [];
 
@@ -58,13 +129,21 @@ async function loadGame(gameId: string) {
     status: game.status,
     dictionary: game.dictionary,
     currentPlayerId: game.current_player_id,
+    passStreak: game.pass_streak,
+    endedReason: game.ended_reason,
+    endedBy: game.ended_by,
+    endedAt: game.ended_at,
+    opponentName: game.opponent_name,
     board: game.board ?? {},
     bagCount: bag.length,
     players: memberships.map((membership) => ({
       id: membership.player_id,
+      role: membership.role,
       name: names.get(membership.player_id) ?? "Unknown player",
       score: membership.score,
-      rack: Array.isArray(membership.rack) ? membership.rack.filter(isRackTile) : [],
+      rack: Array.isArray(membership.rack)
+        ? membership.rack.filter(isRackTile)
+        : null,
       turnOrder: membership.turn_order,
     })),
     turns: (turns ?? []).map((turn) => ({
@@ -75,68 +154,628 @@ async function loadGame(gameId: string) {
       move: turn.move,
       words: Array.isArray(turn.words) ? turn.words : [],
       score: turn.score,
+      actionType: turn.action_type,
+      boardAfter: turn.board_after,
+      passStreakAfter: turn.pass_streak_after,
       createdAt: turn.created_at,
     })),
   };
 }
 
+router.get("/", async (_req, res) => {
+  try {
+    const currentOwnerId = ownerId(res);
+    const status = String(_req.query.status ?? "");
+    let query = getSupabase()
+      .from("games")
+      .select("id,status,opponent_name,current_player_id,updated_at")
+      .eq("owner_id", currentOwnerId)
+      .order("updated_at", { ascending: false });
+    if (["setup", "ongoing", "completed"].includes(status))
+      query = query.eq("status", status);
+    const { data, error } = await query;
+    if (error) throw error;
+    const rows = data ?? [];
+    const gameIds = rows.map((row) => row.id as string);
+    const memberships = gameIds.length
+      ? await getSupabase()
+          .from("game_players")
+          .select("game_id,player_id,role")
+          .in("game_id", gameIds)
+      : { data: [], error: null };
+    if (memberships.error) throw memberships.error;
+    const currentPlayerRoles = new Map<string, "user" | "opponent">();
+    for (const membership of memberships.data ?? []) {
+      const row = rows.find((candidate) => candidate.id === membership.game_id);
+      if (row?.current_player_id === membership.player_id)
+        currentPlayerRoles.set(
+          row.id as string,
+          membership.role as "user" | "opponent",
+        );
+    }
+    res.json({
+      games: rows.map((row) => ({
+        id: row.id,
+        status: row.status,
+        opponentName: row.opponent_name,
+        currentPlayerId: row.current_player_id,
+        currentPlayerRole: currentPlayerRoles.get(row.id as string) ?? null,
+        updatedAt: row.updated_at,
+      })),
+    });
+  } catch (error) {
+    console.error("Unable to list games", error);
+    res.status(500).json({ error: "Unable to list games." });
+  }
+});
+
+router.post("/", async (req, res) => {
+  try {
+    const auth = res.locals.auth as RequestAuth;
+    const currentOwnerId = ownerId(res);
+    const input = normalizedCreateInput(req.body);
+    const gameId = randomUUID();
+    const userPlayerId = randomUUID();
+    const opponentPlayerId = randomUUID();
+    const firstPlayerId =
+      input.firstPlayer === "user" ? userPlayerId : opponentPlayerId;
+    const { drawn: userRack, remaining: remainingBag } = drawTiles(
+      createTileBag(),
+      7,
+    );
+
+    const { error: playersError } = await getSupabase()
+      .from("players")
+      .insert([
+        { id: userPlayerId, owner_id: currentOwnerId, name: displayName(auth) },
+        {
+          id: opponentPlayerId,
+          owner_id: currentOwnerId,
+          name: input.opponentName,
+        },
+      ]);
+    if (playersError) throw playersError;
+
+    const { error: gameError } = await getSupabase().from("games").insert({
+      id: gameId,
+      owner_id: currentOwnerId,
+      status: "ongoing",
+      dictionary: input.dictionary,
+      opponent_name: input.opponentName,
+      first_player_id: firstPlayerId,
+      current_player_id: firstPlayerId,
+      board: {},
+      bag: remainingBag,
+    });
+    if (gameError) throw gameError;
+
+    const { error: membershipsError } = await getSupabase()
+      .from("game_players")
+      .insert([
+        {
+          game_id: gameId,
+          player_id: userPlayerId,
+          role: "user",
+          rack: userRack,
+          turn_order: input.firstPlayer === "user" ? 1 : 2,
+        },
+        {
+          game_id: gameId,
+          player_id: opponentPlayerId,
+          role: "opponent",
+          rack: null,
+          turn_order: input.firstPlayer === "opponent" ? 1 : 2,
+        },
+      ]);
+    if (membershipsError) throw membershipsError;
+
+    res.status(201).json(await loadGame(gameId, currentOwnerId));
+  } catch (error) {
+    console.error("Unable to create game", error);
+    res.status(500).json({ error: "Unable to create game." });
+  }
+});
+
 router.get("/:gameId", async (req, res) => {
   try {
-    const game = await loadGame(req.params.gameId);
-    return game ? res.json(game) : res.status(404).json({ error: "Game not found." });
+    const game = await loadGame(req.params.gameId, ownerId(res));
+    return game
+      ? res.json(game)
+      : res.status(404).json({ error: "Game not found." });
   } catch (error) {
     console.error("Unable to load game", error);
     return res.status(500).json({ error: "Unable to load game." });
   }
 });
 
+router.post("/:gameId/actions", async (req, res) => {
+  try {
+    const currentOwnerId = ownerId(res);
+    const game = await loadGame(req.params.gameId, currentOwnerId);
+    if (!game) return res.status(404).json({ error: "Game not found." });
+    if (game.status !== "ongoing")
+      return res.status(409).json({ error: "This game is already completed." });
+
+    const input = (req.body ?? {}) as Partial<GameActionInput>;
+    if (!input.playerId || !input.type)
+      return res
+        .status(422)
+        .json({ error: "A player and action type are required." });
+    if (game.currentPlayerId !== input.playerId)
+      return res.status(409).json({ error: "It is not this player's turn." });
+    const player = game.players.find(
+      (candidate) => candidate.id === input.playerId,
+    );
+    if (!player)
+      return res.status(403).json({ error: "Player is not in this game." });
+
+    const { data: gameState, error: gameStateError } = await getSupabase()
+      .from("games")
+      .select("bag")
+      .eq("id", game.id)
+      .eq("owner_id", currentOwnerId)
+      .single();
+    if (gameStateError) throw gameStateError;
+    const bag = Array.isArray(gameState.bag)
+      ? (gameState.bag as RackTile[]).filter(isRackTile)
+      : [];
+    const nextPlayer =
+      game.players.find(
+        (candidate) => candidate.turnOrder !== player.turnOrder,
+      ) ?? player;
+    const turnNumber = (game.turns[0]?.turnNumber ?? 0) + 1;
+    const now = new Date().toISOString();
+
+    if (input.type === "resign") {
+      const { error } = await getSupabase()
+        .from("games")
+        .update({
+          status: "completed",
+          current_player_id: null,
+          ended_reason: "resigned",
+          ended_by: player.id,
+          ended_at: now,
+          updated_at: now,
+        })
+        .eq("id", game.id)
+        .eq("owner_id", currentOwnerId);
+      if (error) throw error;
+      return res.json(await loadGame(game.id, currentOwnerId));
+    }
+
+    if (input.type === "pass") {
+      const passStreak = nextPassStreak(game.passStreak);
+      const endsGame = passWouldEndGame(game.passStreak);
+      if (endsGame && input.confirmEnd !== true) {
+        return res.status(409).json({
+          code: "pass_deadlock_warning",
+          error:
+            "This pass will end the game because both players have passed twice in succession.",
+        });
+      }
+      return persistTurnAction({
+        res,
+        game,
+        player,
+        owner: currentOwnerId,
+        actionType: "pass",
+        move: [],
+        words: [],
+        score: 0,
+        boardAfter: game.board,
+        bagAfter: bag,
+        rackAfter: player.rack,
+        passStreak,
+        nextPlayerId: nextPlayer.id,
+        endedReason: endsGame ? "pass_deadlock" : null,
+        now,
+        turnNumber,
+      });
+    }
+
+    if (input.type === "exchange") {
+      const tileIds = Array.isArray(input.tileIds) ? input.tileIds : [];
+      const letters = Array.isArray(input.letters)
+        ? input.letters.map((letter) => String(letter).toUpperCase())
+        : [];
+      const selectedCount = player.rack ? tileIds.length : letters.length;
+      if (!selectedCount || selectedCount > 7)
+        return res
+          .status(422)
+          .json({ error: "Exchange between one and seven tiles." });
+      if (bag.length < 7)
+        return res.status(409).json({
+          error: "There must be at least seven tiles in the bag to exchange.",
+        });
+
+      let rackAfter: RackTile[] | null = null;
+      let bagAfter = bag;
+      let move: unknown = { letters };
+      if (player.rack) {
+        const selected = tileIds.map((tileId) =>
+          player.rack?.find((tile) => tile.id === tileId),
+        );
+        if (
+          selected.some((tile) => !tile) ||
+          new Set(tileIds).size !== tileIds.length
+        )
+          return res.status(422).json({
+            error:
+              "Every exchanged tile must come from the acting player's rack.",
+          });
+        const returned = selected.filter((tile): tile is RackTile =>
+          Boolean(tile),
+        );
+        const exchangedBag = shuffleTiles([...bag, ...returned]);
+        const draw = drawTiles(exchangedBag, returned.length);
+        rackAfter = [
+          ...player.rack.filter((tile) => !tileIds.includes(tile.id)),
+          ...draw.drawn,
+        ];
+        bagAfter = draw.remaining;
+        move = {
+          tileIds,
+          returned: returned.map((tile) => tile.letter),
+          drawn: draw.drawn.map((tile) => tile.letter),
+        };
+      } else if (letters.some((letter) => !/^[A-Z?]$/.test(letter))) {
+        return res.status(422).json({
+          error: "Observed exchange letters must be A–Z or blank tiles.",
+        });
+      }
+
+      return persistTurnAction({
+        res,
+        game,
+        player,
+        owner: currentOwnerId,
+        actionType: "exchange",
+        move,
+        words: [],
+        score: 0,
+        boardAfter: game.board,
+        bagAfter,
+        rackAfter,
+        passStreak: 0,
+        nextPlayerId: nextPlayer.id,
+        endedReason: null,
+        now,
+        turnNumber,
+      });
+    }
+
+    if (
+      input.type !== "play" ||
+      !Array.isArray(input.placements) ||
+      !input.placements.length
+    )
+      return res
+        .status(422)
+        .json({ error: "A play action needs at least one placement." });
+    const usedTileIds = new Set<string>();
+    const pending: Board = {};
+    const normalizedPlacements: GameActionInput["placements"] = [];
+    for (const placement of input.placements) {
+      if (
+        !Number.isInteger(placement.row) ||
+        !Number.isInteger(placement.col) ||
+        placement.row < 0 ||
+        placement.row > 14 ||
+        placement.col < 0 ||
+        placement.col > 14
+      )
+        return res
+          .status(422)
+          .json({ error: "A placement is outside the board." });
+      const key = keyFor(placement.row, placement.col);
+      if (game.board[key] || pending[key])
+        return res
+          .status(422)
+          .json({ error: "A submitted square is already occupied." });
+      const letter = String(placement.letter ?? "").toUpperCase();
+      if (!/^[A-Z]$/.test(letter))
+        return res
+          .status(422)
+          .json({ error: "A submitted tile letter is invalid." });
+      const rackTile = player.rack?.find(
+        (tile) => tile.id === placement.tileId,
+      );
+      if (player.rack) {
+        if (!rackTile || usedTileIds.has(rackTile.id))
+          return res.status(422).json({
+            error: "A submitted tile is not available in the player's rack.",
+          });
+        if (!rackTile.wildcard && rackTile.letter !== letter)
+          return res
+            .status(422)
+            .json({ error: "A submitted tile letter is invalid." });
+        usedTileIds.add(rackTile.id);
+      }
+      const wildcard = Boolean(rackTile?.wildcard || placement.wildcard);
+      const tileId =
+        rackTile?.id ?? placement.tileId ?? `observed-${randomUUID()}`;
+      pending[key] = {
+        letter,
+        points: wildcard ? 0 : (tilePoints[letter] ?? 0),
+        pending: true,
+        ...(wildcard ? { wildcard: true } : {}),
+      };
+      normalizedPlacements.push({
+        row: placement.row,
+        col: placement.col,
+        tileId,
+        letter,
+        ...(wildcard ? { wildcard: true } : {}),
+      });
+    }
+
+    const validation = validateMove(game.board, pending);
+    if (validation.status !== "valid")
+      return res.status(422).json({ error: validation.reason, validation });
+    const dictionary = checkWords(
+      dictionaryFor(game.dictionary),
+      validation.words,
+    );
+    if (!dictionary.valid)
+      return res.status(422).json({
+        error: `Some words are not valid: ${dictionary.invalidWords.join(", ")}.`,
+      });
+
+    const boardAfter = { ...game.board, ...pending };
+    const draw = player.rack
+      ? drawTiles(bag, usedTileIds.size)
+      : { drawn: [], remaining: bag };
+    const rackAfter = player.rack
+      ? [
+          ...player.rack.filter((tile) => !usedTileIds.has(tile.id)),
+          ...draw.drawn,
+        ]
+      : null;
+    const endsGame = playEndsWithEmptyRack(
+      draw.remaining.length,
+      rackAfter?.length ?? null,
+      input.observedRackEmpty === true,
+    );
+    return persistTurnAction({
+      res,
+      game,
+      player,
+      owner: currentOwnerId,
+      actionType: "play",
+      move: normalizedPlacements,
+      words: validation.words,
+      score: validation.score,
+      boardAfter,
+      bagAfter: draw.remaining,
+      rackAfter,
+      passStreak: 0,
+      nextPlayerId: nextPlayer.id,
+      endedReason: endsGame ? "empty_bag_and_rack" : null,
+      now,
+      turnNumber,
+    });
+  } catch (error) {
+    console.error("Unable to submit game action", error);
+    return res.status(500).json({ error: "Unable to submit game action." });
+  }
+});
+
+async function persistTurnAction({
+  res,
+  game,
+  player,
+  owner,
+  actionType,
+  move,
+  words,
+  score,
+  boardAfter,
+  bagAfter,
+  rackAfter,
+  passStreak,
+  nextPlayerId,
+  endedReason,
+  now,
+  turnNumber,
+}: {
+  res: Response;
+  game: Awaited<ReturnType<typeof loadGame>> & object;
+  player: NonNullable<Awaited<ReturnType<typeof loadGame>>>["players"][number];
+  owner: string;
+  actionType: "play" | "exchange" | "pass";
+  move: unknown;
+  words: string[];
+  score: number;
+  boardAfter: Board;
+  bagAfter: RackTile[];
+  rackAfter: RackTile[] | null;
+  passStreak: number;
+  nextPlayerId: string;
+  endedReason: "pass_deadlock" | "empty_bag_and_rack" | null;
+  now: string;
+  turnNumber: number;
+}) {
+  const completed = Boolean(endedReason);
+  const { error: gameError } = await getSupabase()
+    .from("games")
+    .update({
+      status: completed ? "completed" : "ongoing",
+      board: boardAfter,
+      bag: bagAfter,
+      pass_streak: passStreak,
+      current_player_id: completed ? null : nextPlayerId,
+      ended_reason: endedReason,
+      ended_by: completed ? player.id : null,
+      ended_at: completed ? now : null,
+      updated_at: now,
+    })
+    .eq("id", game.id)
+    .eq("owner_id", owner);
+  if (gameError) throw gameError;
+
+  const playerUpdate: Record<string, unknown> = { score: player.score + score };
+  if (rackAfter !== null) playerUpdate.rack = rackAfter;
+  const { error: playerError } = await getSupabase()
+    .from("game_players")
+    .update(playerUpdate)
+    .eq("game_id", game.id)
+    .eq("player_id", player.id);
+  if (playerError) throw playerError;
+
+  const { error: turnError } = await getSupabase().from("turns").insert({
+    game_id: game.id,
+    player_id: player.id,
+    turn_number: turnNumber,
+    action_type: actionType,
+    move,
+    words,
+    score,
+    rack_before: player.rack,
+    rack_after: rackAfter,
+    board_after: boardAfter,
+    pass_streak_after: passStreak,
+  });
+  if (turnError) throw turnError;
+  return res.json(await loadGame(game.id, owner));
+}
+
 router.post("/:gameId/moves", async (req, res) => {
   try {
-    const game = await loadGame(req.params.gameId);
+    const currentOwnerId = ownerId(res);
+    const game = await loadGame(req.params.gameId, currentOwnerId);
     if (!game) return res.status(404).json({ error: "Game not found." });
-    if (game.status !== "active") return res.status(409).json({ error: "This game is not active." });
+    if (game.status !== "ongoing")
+      return res.status(409).json({ error: "This game is not active." });
 
-    const { playerId, placements } = req.body as { playerId?: string; placements?: Array<{ row: number; col: number; tileId: string; letter: string }> };
-    if (!playerId || !Array.isArray(placements) || !placements.length) return res.status(422).json({ error: "A player and at least one placement are required." });
-    if (game.currentPlayerId !== playerId) return res.status(409).json({ error: "It is not this player's turn." });
+    const { playerId, placements } = req.body as {
+      playerId?: string;
+      placements?: Array<{
+        row: number;
+        col: number;
+        tileId: string;
+        letter: string;
+      }>;
+    };
+    if (!playerId || !Array.isArray(placements) || !placements.length)
+      return res
+        .status(422)
+        .json({ error: "A player and at least one placement are required." });
+    if (game.currentPlayerId !== playerId)
+      return res.status(409).json({ error: "It is not this player's turn." });
     const player = game.players.find((candidate) => candidate.id === playerId);
-    if (!player) return res.status(403).json({ error: "Player is not in this game." });
+    if (!player)
+      return res.status(403).json({ error: "Player is not in this game." });
+    if (!player.rack)
+      return res.status(409).json({
+        error:
+          "This move endpoint requires a known rack; opponent annotation will be added in the turn-action phase.",
+      });
 
     const usedTileIds = new Set<string>();
     const pending: Board = {};
     for (const placement of placements) {
-      if (!Number.isInteger(placement.row) || !Number.isInteger(placement.col) || placement.row < 0 || placement.row > 14 || placement.col < 0 || placement.col > 14) return res.status(422).json({ error: "A placement is outside the board." });
+      if (
+        !Number.isInteger(placement.row) ||
+        !Number.isInteger(placement.col) ||
+        placement.row < 0 ||
+        placement.row > 14 ||
+        placement.col < 0 ||
+        placement.col > 14
+      )
+        return res
+          .status(422)
+          .json({ error: "A placement is outside the board." });
       const key = keyFor(placement.row, placement.col);
       const rackTile = player.rack.find((tile) => tile.id === placement.tileId);
-      if (!rackTile || usedTileIds.has(rackTile.id)) return res.status(422).json({ error: "A submitted tile is not available in the player's rack." });
-      if (game.board[key] || pending[key]) return res.status(422).json({ error: "A submitted square is already occupied." });
+      if (!rackTile || usedTileIds.has(rackTile.id))
+        return res.status(422).json({
+          error: "A submitted tile is not available in the player's rack.",
+        });
+      if (game.board[key] || pending[key])
+        return res
+          .status(422)
+          .json({ error: "A submitted square is already occupied." });
       const letter = String(placement.letter ?? "").toUpperCase();
-      if (!/^[A-Z]$/.test(letter) || (!rackTile.wildcard && letter !== rackTile.letter)) return res.status(422).json({ error: "A submitted tile letter is invalid." });
+      if (
+        !/^[A-Z]$/.test(letter) ||
+        (!rackTile.wildcard && letter !== rackTile.letter)
+      )
+        return res
+          .status(422)
+          .json({ error: "A submitted tile letter is invalid." });
       usedTileIds.add(rackTile.id);
-      pending[key] = { letter, points: rackTile.wildcard ? 0 : rackTile.points, pending: true, ...(rackTile.wildcard ? { wildcard: true } : {}) } as BoardTile;
+      pending[key] = {
+        letter,
+        points: rackTile.wildcard ? 0 : rackTile.points,
+        pending: true,
+        ...(rackTile.wildcard ? { wildcard: true } : {}),
+      } as BoardTile;
     }
 
     const validation = validateMove(game.board, pending);
-    if (validation.status !== "valid") return res.status(422).json({ error: validation.reason, validation });
-    const dictionary = checkWords(dictionaryFor(game.dictionary), validation.words);
-    if (!dictionary.valid) return res.status(422).json({ error: `Some words are not valid: ${dictionary.invalidWords.join(", ")}.` });
+    if (validation.status !== "valid")
+      return res.status(422).json({ error: validation.reason, validation });
+    const dictionary = checkWords(
+      dictionaryFor(game.dictionary),
+      validation.words,
+    );
+    if (!dictionary.valid)
+      return res.status(422).json({
+        error: `Some words are not valid: ${dictionary.invalidWords.join(", ")}.`,
+      });
 
-    const { data: gameState, error: gameStateError } = await getSupabase().from("games").select("bag").eq("id", game.id).single();
+    const { data: gameState, error: gameStateError } = await getSupabase()
+      .from("games")
+      .select("bag")
+      .eq("id", game.id)
+      .eq("owner_id", currentOwnerId)
+      .single();
     if (gameStateError) throw gameStateError;
-    const bag = Array.isArray(gameState.bag) ? (gameState.bag as RackTile[]).filter(isRackTile) : [];
+    const bag = Array.isArray(gameState.bag)
+      ? (gameState.bag as RackTile[]).filter(isRackTile)
+      : [];
     const drawn = bag.slice(0, usedTileIds.size);
-    const rackAfter = [...player.rack.filter((tile) => !usedTileIds.has(tile.id)), ...drawn];
+    const rackAfter = [
+      ...player.rack.filter((tile) => !usedTileIds.has(tile.id)),
+      ...drawn,
+    ];
     const boardAfter = { ...game.board, ...pending };
-    const nextPlayer = game.players.find((candidate) => candidate.turnOrder !== player.turnOrder) ?? player;
+    const nextPlayer =
+      game.players.find(
+        (candidate) => candidate.turnOrder !== player.turnOrder,
+      ) ?? player;
     const turnNumber = (game.turns[0]?.turnNumber ?? 0) + 1;
 
-    const { error: gameUpdateError } = await getSupabase().from("games").update({ board: boardAfter, bag: bag.slice(drawn.length), current_player_id: nextPlayer.id, updated_at: new Date().toISOString() }).eq("id", game.id);
+    const { error: gameUpdateError } = await getSupabase()
+      .from("games")
+      .update({
+        board: boardAfter,
+        bag: bag.slice(drawn.length),
+        current_player_id: nextPlayer.id,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", game.id)
+      .eq("owner_id", currentOwnerId);
     if (gameUpdateError) throw gameUpdateError;
-    const { error: playerUpdateError } = await getSupabase().from("game_players").update({ rack: rackAfter, score: player.score + validation.score }).eq("game_id", game.id).eq("player_id", player.id);
+    const { error: playerUpdateError } = await getSupabase()
+      .from("game_players")
+      .update({ rack: rackAfter, score: player.score + validation.score })
+      .eq("game_id", game.id)
+      .eq("player_id", player.id);
     if (playerUpdateError) throw playerUpdateError;
-    const { error: turnError } = await getSupabase().from("turns").insert({ game_id: game.id, player_id: player.id, turn_number: turnNumber, move: placements, words: validation.words, score: validation.score, rack_before: player.rack, rack_after: rackAfter, board_after: boardAfter });
+    const { error: turnError } = await getSupabase().from("turns").insert({
+      game_id: game.id,
+      player_id: player.id,
+      turn_number: turnNumber,
+      move: placements,
+      words: validation.words,
+      score: validation.score,
+      rack_before: player.rack,
+      rack_after: rackAfter,
+      board_after: boardAfter,
+    });
     if (turnError) throw turnError;
-    return res.json(await loadGame(game.id));
+    return res.json(await loadGame(game.id, currentOwnerId));
   } catch (error) {
     console.error("Unable to submit move", error);
     return res.status(500).json({ error: "Unable to submit move." });

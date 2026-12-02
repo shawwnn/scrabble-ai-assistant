@@ -1,0 +1,126 @@
+import { supabase } from "@/lib/supabase";
+import type { BoardTile } from "@/lib/game-data";
+import type {
+  CreateGameInput,
+  GameActionInput,
+  GameParticipantRole,
+  GameStatus,
+  UserGameSummary,
+} from "@shared/game";
+
+export type PersistedGame = {
+  id: string;
+  status: GameStatus;
+  dictionary: string;
+  opponentName: string;
+  currentPlayerId: string | null;
+  passStreak: number;
+  endedReason: string | null;
+  endedBy: string | null;
+  endedAt: string | null;
+  board: Record<string, BoardTile>;
+  bagCount: number;
+  players: Array<{
+    id: string;
+    role: GameParticipantRole;
+    name: string;
+    score: number;
+    rack: Array<{
+      id: string;
+      letter: string;
+      points: number;
+      wildcard?: boolean;
+    }> | null;
+    turnOrder: number;
+  }>;
+  turns: Array<{
+    id: string;
+    playerId: string;
+    playerName: string;
+    turnNumber: number;
+    move: unknown;
+    words: string[];
+    score: number;
+    actionType: "play" | "exchange" | "pass";
+    boardAfter: Record<string, BoardTile>;
+    passStreakAfter: number;
+    createdAt: string;
+  }>;
+};
+
+async function authenticatedRequest(path: string, init: RequestInit = {}) {
+  if (!supabase) throw new Error("Sign in to save an annotated game.");
+  const { data } = await supabase.auth.getSession();
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has("Content-Type"))
+    headers.set("Content-Type", "application/json");
+  if (data.session?.access_token)
+    headers.set("Authorization", `Bearer ${data.session.access_token}`);
+  return fetch(path, { ...init, headers });
+}
+
+async function readApiError(response: Response) {
+  try {
+    const body = (await response.json()) as { error?: string };
+    return body.error ?? `Request failed with status ${response.status}.`;
+  } catch {
+    return `Request failed with status ${response.status}.`;
+  }
+}
+
+export async function createPersistedGame(
+  input: CreateGameInput,
+): Promise<PersistedGame> {
+  const response = await authenticatedRequest("/api/games", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(await readApiError(response));
+  return response.json() as Promise<PersistedGame>;
+}
+
+export async function loadPersistedGame(
+  gameId: string,
+): Promise<PersistedGame> {
+  const response = await authenticatedRequest(
+    `/api/games/${encodeURIComponent(gameId)}`,
+  );
+  if (!response.ok) throw new Error(await readApiError(response));
+  return response.json() as Promise<PersistedGame>;
+}
+
+export async function submitGameAction(
+  gameId: string,
+  input: GameActionInput,
+): Promise<PersistedGame> {
+  const response = await authenticatedRequest(
+    `/api/games/${encodeURIComponent(gameId)}/actions`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+  if (!response.ok) {
+    const errorBody = response.clone();
+    const error = new Error(await readApiError(response)) as Error & {
+      code?: string;
+    };
+    try {
+      const body = (await errorBody.json()) as { code?: string };
+      error.code = body.code;
+    } catch {
+      // The response already has a useful message.
+    }
+    throw error;
+  }
+  return response.json() as Promise<PersistedGame>;
+}
+
+export async function listPersistedGames(
+  status: "ongoing" | "completed",
+): Promise<UserGameSummary[]> {
+  const response = await authenticatedRequest(`/api/games?status=${status}`);
+  if (!response.ok) throw new Error(await readApiError(response));
+  const body = (await response.json()) as { games?: UserGameSummary[] };
+  return body.games ?? [];
+}

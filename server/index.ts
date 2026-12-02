@@ -10,6 +10,7 @@ import { handleGeminiHealth } from "./routes/gemini-health.js";
 import { handleFixture, handleFixtures, updateFixture } from "./routes/fixtures.js";
 import { handleGameplayReference, handleGameplayReferences, updateGameplayTurn } from "./routes/gameplayReferences.js";
 import authRouter from "./routes/auth.js";
+import { requireOwner } from "./middleware/auth.js";
 
 export function createServer() {
   const app = express();
@@ -36,7 +37,7 @@ export function createServer() {
   app.get("/api/gameplay-references", handleGameplayReferences);
   app.get("/api/gameplay-references/:gameId", handleGameplayReference);
   app.put("/api/gameplay-references/:gameId/turns/:turnNumber", updateGameplayTurn);
-  app.use("/api/games", gamesRouter);
+  app.use("/api/games", requireOwner, gamesRouter);
   app.use("/api/validate-move", validateMoveRouter);
 
   return app;

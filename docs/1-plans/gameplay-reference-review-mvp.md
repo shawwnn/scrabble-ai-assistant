@@ -26,7 +26,7 @@ full-game-###/
 Suggested route:
 
 ```text
-/analyzer/gameplay?game=full-game-001&turn=1
+/analyzer/references?game=full-game-001&turn=1
 ```
 
 Required behavior:

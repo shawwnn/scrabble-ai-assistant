@@ -22,7 +22,7 @@ gameplay-reference/
 - Record the visible UI state alongside each move: screen title, player/opponent scores, bag count, rack, board placement, move score, rank, and displayed alternatives.
 - Put good-play branches or either/or routes under the relevant move as analysis branches, clearly marked as not played.
 - Keep uncertainty and questions in a short note under the move instead of guessing.
-- The read-only review page is available at `/analyzer/gameplay`; it navigates the JSON `turns` array and keeps the selected game and turn in the URL.
+- The public Reference Games page is available at `/analyzer/references`; it navigates the JSON `turns` array and keeps the selected game and turn in the URL. The legacy `/analyzer/gameplay` route redirects there.
 
 ## UI-first move-record format
 

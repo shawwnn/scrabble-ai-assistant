@@ -1,6 +1,131 @@
 import { CalendarDays, ChevronRight, Search, Trophy } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
-import { recentGames } from "@/lib/game-data";
-export default function History() { const [query, setQuery] = useState(""); const filtered = recentGames.filter((game) => game.opponent.toLowerCase().includes(query.toLowerCase())); return <div className="space-y-8"><div><p className="text-sm font-semibold text-primary">Your record</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight">Match history</h1><p className="mt-2 text-muted-foreground">Look back at your best games and close finishes.</p></div><div className="grid gap-4 sm:grid-cols-3"><Metric label="Matches played" value="24" /><Metric label="Wins" value="16" /><Metric label="Average score" value="348" /></div><div className="rounded-2xl border border-border bg-card shadow-sm"><div className="flex flex-wrap items-center justify-between gap-4 border-b border-border p-5"><div><h2 className="font-bold">Completed matches</h2><p className="mt-1 text-xs text-muted-foreground">24 total games</p></div><div className="relative w-full sm:w-64"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search opponents" className="h-9 rounded-lg pl-9" /></div></div><div className="divide-y divide-border">{filtered.map((game) => <div key={game.opponent} className="flex flex-wrap items-center gap-4 p-5 hover:bg-muted/40"><div className={`grid h-10 w-10 place-items-center rounded-full ${game.result === "Won" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-600"}`}><Trophy className="h-4 w-4" /></div><div className="min-w-[130px] flex-1"><p className="font-semibold">{game.opponent}</p><p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3 w-3" /> {game.date}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${game.result === "Won" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-600"}`}>{game.result}</span><span className="w-24 text-right text-sm font-bold">{game.score}</span><button className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={`View ${game.opponent}`}><ChevronRight className="h-4 w-4" /></button></div>)}{!filtered.length && <div className="p-10 text-center text-sm text-muted-foreground">No matches found.</div>}</div></div></div> }
-function Metric({ label, value }: { label: string; value: string }) { return <div className="rounded-2xl border border-border bg-card p-5"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 text-3xl font-extrabold">{value}</p></div> }
+import { listPersistedGames } from "@/lib/game-api";
+import type { UserGameSummary } from "@shared/game";
+
+export default function History() {
+  const [games, setGames] = useState<UserGameSummary[]>([]);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void listPersistedGames("completed")
+      .then((nextGames) => {
+        if (active) setGames(nextGames);
+      })
+      .catch((requestError) => {
+        if (active)
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load game history.",
+          );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filtered = useMemo(
+    () =>
+      games.filter((game) =>
+        game.opponentName.toLowerCase().includes(query.toLowerCase()),
+      ),
+    [games, query],
+  );
+
+  return (
+    <div className="space-y-6 sm:space-y-8">
+      <div>
+        <p className="text-sm font-semibold text-primary">Your record</p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
+          Game history
+        </h1>
+        <p className="mt-2 text-muted-foreground">
+          Replay completed private annotation games turn by turn.
+        </p>
+      </div>
+      <div className="rounded-2xl border border-border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border p-4 sm:p-5">
+          <div>
+            <h2 className="font-bold">Completed games</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {games.length} owner-only game{games.length === 1 ? "" : "s"}
+            </p>
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search opponents"
+              className="h-10 rounded-lg pl-9"
+            />
+          </div>
+        </div>
+        {loading && (
+          <div className="p-10 text-center text-sm text-muted-foreground">
+            Loading your game history…
+          </div>
+        )}
+        {error && (
+          <div
+            role="alert"
+            className="m-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+          >
+            {error}
+          </div>
+        )}
+        {!loading && !error && (
+          <div className="divide-y divide-border">
+            {filtered.map((game) => (
+              <Link
+                to={`/history/${game.id}`}
+                key={game.id}
+                className="flex items-center gap-3 p-4 transition hover:bg-muted/40 sm:gap-4 sm:p-5"
+              >
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+                  <Trophy className="h-4 w-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{game.opponentName}</p>
+                  <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                    <CalendarDays className="h-3 w-3" />{" "}
+                    {formatCompletedAt(game.updatedAt)}
+                  </p>
+                </div>
+                <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-muted-foreground">
+                  Completed
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </Link>
+            ))}
+            {!filtered.length && (
+              <div className="p-10 text-center text-sm text-muted-foreground">
+                {games.length ? "No matches found." : "No completed games yet."}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function formatCompletedAt(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Recently completed"
+    : date.toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+}

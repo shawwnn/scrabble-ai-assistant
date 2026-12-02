@@ -8,11 +8,11 @@ It is separate from the scoring-engine implementation and separate from transien
 
 ## Entry points
 
-- Gameplay review: `/analyzer/gameplay?game=full-game-001&turn=1`
+- Reference Games: `/analyzer/references?game=full-game-001&turn=1`
 - Fixture Lab: `/analyzer/fixtures`
 - Manual board: `/analyzer/manual`
 
-The primary analyzer navigation currently keeps Fixtures, Gameplay, and Manual board clickable. Home, Upload, Processing, Results, and Error remain available by direct route but are disabled in the analyzer navigation.
+The primary analyzer navigation currently keeps Fixtures, Reference Games, and Manual board clickable. Home, Upload, Processing, Results, and Error remain available by direct route but are disabled in the analyzer navigation.
 
 ## Gameplay data contract
 
