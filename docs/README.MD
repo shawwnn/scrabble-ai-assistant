@@ -16,6 +16,10 @@ Authentication and access-control planning is documented in:
 
 * [Google Owner Authentication and Guest Access](1-plans/google-owner-authentication-and-guest-access.md)
 
+The proposed board-first shell migration is documented in:
+
+* [Sidebar Focused Layout Migration Plan](1-plans/sidebar-focused-layout-migration.md)
+
 ## Technology used
 
 The app is deployed as an installable Progressive Web App (PWA) in addition to being
