@@ -2,7 +2,8 @@
 
 ## Status
 
-Documented for the implementation on `feature/annotated-games-replay-plan`.
+Documented for the implementation consolidated into `main` from
+`feature/annotated-games-replay-plan`.
 
 These stories complement the phase plans. The phase documents remain the source
 for implementation sequencing, API contracts, and technical acceptance criteria.
@@ -114,10 +115,10 @@ Acceptance:
 
 ## Traceability
 
-| Stories | Implementation phases |
-| --- | --- |
-| US-01 | 02–03 |
-| US-02 | 04–05 |
-| US-03, US-09 | 04, 07 |
-| US-04–US-07 | 06 |
-| US-08 | 02, 07 |
+| Stories      | Implementation phases |
+| ------------ | --------------------- |
+| US-01        | 02–03                 |
+| US-02        | 04–05                 |
+| US-03, US-09 | 04, 07                |
+| US-04–US-07  | 06                    |
+| US-08        | 02, 07                |

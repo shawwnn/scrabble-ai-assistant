@@ -57,8 +57,12 @@ Provide or formalize:
 POST /api/games
 GET  /api/games?status=ongoing
 GET  /api/games/:gameId
-POST /api/games/:gameId/turns
-GET  /api/games/:gameId/turns
+POST /api/games/:gameId/actions
+
+GET  /api/games/:gameId
+
+The game response includes the ordered saved turns and their board snapshots;
+there is no separate turns endpoint in the current implementation.
 ```
 
 Use one transition endpoint for play, exchange, pass, and resignation only if
