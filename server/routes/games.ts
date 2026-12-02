@@ -3,7 +3,11 @@ import { Router, type Response } from "express";
 import { getSupabase } from "../db/supabase.js";
 import { checkWords } from "../lib/dictionary.js";
 import type { DictionaryName } from "@shared/api";
-import type { CreateGameInput, GameActionInput } from "@shared/game";
+import type {
+  CreateGameInput,
+  GameActionInput,
+  GameEndReason,
+} from "@shared/game";
 import { tilePoints } from "../../shared/tiles.js";
 import { validateMove, type Board, type BoardTile } from "../game/rules.js";
 import type { RequestAuth } from "../auth/request-auth.js";
@@ -168,7 +172,9 @@ router.get("/", async (_req, res) => {
     const status = String(_req.query.status ?? "");
     let query = getSupabase()
       .from("games")
-      .select("id,status,opponent_name,current_player_id,updated_at")
+      .select(
+        "id,status,opponent_name,current_player_id,ended_reason,ended_at,updated_at",
+      )
       .eq("owner_id", currentOwnerId)
       .order("updated_at", { ascending: false });
     if (["setup", "ongoing", "completed"].includes(status))
@@ -180,28 +186,62 @@ router.get("/", async (_req, res) => {
     const memberships = gameIds.length
       ? await getSupabase()
           .from("game_players")
-          .select("game_id,player_id,role")
+          .select("game_id,player_id,role,score")
           .in("game_id", gameIds)
       : { data: [], error: null };
     if (memberships.error) throw memberships.error;
+    const turns = gameIds.length
+      ? await getSupabase()
+          .from("turns")
+          .select("game_id")
+          .in("game_id", gameIds)
+      : { data: [], error: null };
+    if (turns.error) throw turns.error;
     const currentPlayerRoles = new Map<string, "user" | "opponent">();
+    const scores = new Map<string, { user: number; opponent: number }>();
     for (const membership of memberships.data ?? []) {
       const row = rows.find((candidate) => candidate.id === membership.game_id);
+      const gameScores = scores.get(membership.game_id as string) ?? {
+        user: 0,
+        opponent: 0,
+      };
+      if (membership.role === "user")
+        gameScores.user = Number(membership.score ?? 0);
+      if (membership.role === "opponent")
+        gameScores.opponent = Number(membership.score ?? 0);
+      scores.set(membership.game_id as string, gameScores);
       if (row?.current_player_id === membership.player_id)
         currentPlayerRoles.set(
           row.id as string,
           membership.role as "user" | "opponent",
         );
     }
+    const turnCounts = new Map<string, number>();
+    for (const turn of turns.data ?? [])
+      turnCounts.set(
+        turn.game_id as string,
+        (turnCounts.get(turn.game_id as string) ?? 0) + 1,
+      );
     res.json({
-      games: rows.map((row) => ({
-        id: row.id,
-        status: row.status,
-        opponentName: row.opponent_name,
-        currentPlayerId: row.current_player_id,
-        currentPlayerRole: currentPlayerRoles.get(row.id as string) ?? null,
-        updatedAt: row.updated_at,
-      })),
+      games: rows.map((row) => {
+        const gameScores = scores.get(row.id as string) ?? {
+          user: 0,
+          opponent: 0,
+        };
+        return {
+          id: row.id,
+          status: row.status,
+          opponentName: row.opponent_name,
+          currentPlayerId: row.current_player_id,
+          currentPlayerRole: currentPlayerRoles.get(row.id as string) ?? null,
+          userScore: gameScores.user,
+          opponentScore: gameScores.opponent,
+          turnCount: turnCounts.get(row.id as string) ?? 0,
+          endedReason: (row.ended_reason as GameEndReason | null) ?? null,
+          endedAt: row.ended_at ?? null,
+          updatedAt: row.updated_at,
+        };
+      }),
     });
   } catch (error) {
     console.error("Unable to list games", error);
