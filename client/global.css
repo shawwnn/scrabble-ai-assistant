@@ -95,7 +95,6 @@
   }
 
   .manual-analyzer section[aria-label="Load board and rack JSON"] {
-    order: -1;
     border-width: 2px;
     border-color: hsl(var(--primary) / 0.42);
     border-radius: 1rem;
