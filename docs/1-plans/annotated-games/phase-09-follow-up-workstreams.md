@@ -69,7 +69,7 @@ After the branches are merged into a release candidate:
 - Test 320px, 375px, 390px, tablet, and desktop layouts.
 - Verify the production deployment from `main`.
 
-## Explicitly deferred
+## OUT OF SCOPE — NOT IMPLEMENTED IN THIS RELEASE
 
 These are outside the annotated-games release scope. They are not implemented
 or covered by the current release acceptance criteria; deployment does not

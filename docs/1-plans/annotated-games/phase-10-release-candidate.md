@@ -86,7 +86,7 @@ local merge, remote push, and production smoke check are recorded above.
 This phase is merged and deployed after its automated and manual gates passed
 and the SQL migrations were recorded as applied.
 
-## Explicitly out of scope for this release
+## OUT OF SCOPE — NOT IMPLEMENTED IN THIS RELEASE
 
 The deployed feature is an annotation and turn-replay tool, not a live online
 Scrabble match. The following scopes are not implemented, not covered by this
