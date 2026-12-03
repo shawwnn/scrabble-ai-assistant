@@ -287,6 +287,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     "user-rack" | "opponent-tiles" | "replacement" | null
   >(null);
   const [bagSelection, setBagSelection] = useState<string[]>([]);
+  const [highlightPickFromBag, setHighlightPickFromBag] = useState(false);
   const [replenishmentAction, setReplenishmentAction] = useState<{
     input: PersistedAction;
     successMessage: string;
@@ -382,6 +383,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setExchangeSelection([]);
     setBagPickerMode(null);
     setBagSelection([]);
+    setHighlightPickFromBag(false);
     setKeyboardBoardArmed(false);
   }, [game]);
 
@@ -396,6 +398,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setPending({});
     setSelectedRackId(null);
     setWildcardKey(null);
+    setHighlightPickFromBag(false);
     setKeyboardBoardArmed(false);
   }, [navigation.isHistorical]);
 
@@ -450,6 +453,15 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
 
   const placeTile = (row: number, col: number) => {
     if (!game || game.status === "completed" || navigation.isHistorical) return;
+    if (
+      row === 7 &&
+      col === 7 &&
+      currentPlayer?.role === "user" &&
+      (currentPlayer.rack?.length ?? 0) < 7 &&
+      Object.keys(pending).length === 0
+    ) {
+      setHighlightPickFromBag(true);
+    }
     setKeyboardBoardArmed(true);
     const key = `${row},${col}`;
     if (game.board[key]) {
@@ -536,6 +548,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const openBagPicker = (mode: "user-rack" | "opponent-tiles") => {
     if (!game || !currentPlayer) return;
     setBagSelection([]);
+    if (mode === "user-rack") setHighlightPickFromBag(false);
     setBagPickerMode(mode);
   };
 
@@ -1000,12 +1013,17 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                 (currentPlayer.rack?.length ?? 0) < 7 &&
                 Object.keys(pending).length === 0 && (
                   <Button
-                    variant="outline"
+                    variant={highlightPickFromBag ? "default" : "outline"}
                     size="sm"
+                    className={
+                      highlightPickFromBag
+                        ? "ring-2 ring-primary/40 shadow-md"
+                        : undefined
+                    }
                     onClick={() => openBagPicker("user-rack")}
                     disabled={actionLoading}
                   >
-                    Pick from bag
+                    {highlightPickFromBag ? "Pick your tiles" : "Pick from bag"}
                   </Button>
                 )}
               <span className="text-xs font-semibold text-primary">
