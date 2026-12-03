@@ -66,20 +66,20 @@ local merge, remote push, and production smoke check are recorded above.
 
 ## Manual gates
 
-- Apply `20261202_annotated_games.sql`, the compatibility migration when
-  upgrading the existing prototype schema, and then
-  `20261202_annotated_games_action_rpc.sql` in a non-production Supabase
-  project.
-- Verify owner isolation with a second authenticated identity or, for this
-  single-owner deployment, verify that the configured owner gate rejects it.
-- Verify signed-out Reference Games remain public.
-- Test create, play, pass warning, exchange, resignation, empty-bag ending,
-  replay navigation, and return-to-current behavior on mobile widths. The
-  action route matrix covers all of these, and browser checks cover the
-  authenticated pass, exchange, resignation, history, and replay paths.
-- Confirm tablet and desktop layouts after the mobile pass.
-- Verify the production page returns HTTP 200 and the unauthenticated auth
-  session endpoint returns `{"authenticated":false}`.
+- [x] Applied `20261202_annotated_games.sql`, the compatibility migrations,
+  `20261203_annotated_games_legacy_fk_compatibility.sql`, and
+  `20261202_annotated_games_action_rpc.sql` to the configured Supabase project.
+- [x] Verified owner isolation with route fixtures and verified that a second
+  authenticated Google account is rejected by this single-owner deployment's
+  approved-owner gate.
+- [x] Verified signed-out Reference Games remain public.
+- [x] Tested create, play, pass warning, exchange, resignation, empty-bag
+  ending, replay navigation, and return-to-current behavior. The action route
+  matrix covers all of these, and browser checks cover authenticated pass,
+  exchange, resignation, history, and replay paths.
+- [x] Confirmed tablet and desktop layouts after the mobile pass.
+- [x] Verified the production page returns HTTP 200 and the unauthenticated
+  auth session endpoint returns `{"authenticated":false}`.
 
 ## Exit criteria
 
