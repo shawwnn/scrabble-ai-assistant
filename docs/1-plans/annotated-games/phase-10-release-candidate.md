@@ -39,7 +39,10 @@ The candidate must pass all four commands before any merge or deployment.
 - [x] Live schema and RLS smoke checks passed; the guarded RPC returned the
       expected owner-conflict response for a nonexistent game.
 - [x] Signed-out Reference Games checked at 390px and 375px; no horizontal
-      overflow was observed and mobile quick-place controls were present.
+      overflow was observed, mobile quick-place controls were present, and
+      Next/Previous replay navigation moved between turns correctly.
+- [x] Mobile `/games` authentication gating and `/games/new` board-first setup
+      checked at 375px with no horizontal overflow.
 - [ ] Authenticated owner-isolation and action flow manual checks.
 - [ ] Mobile-width replay and action checks, followed by tablet and desktop
       confirmation.
