@@ -1,3 +1,5 @@
+import { normalizeRack } from "@/lib/rack";
+
 type Props = {
   value: string;
   onChange: (value: string) => void;
@@ -8,7 +10,7 @@ export default function RackInputTiles({ value, onChange, className }: Props) {
   return (
     <input
       value={value}
-      onChange={(event) => onChange(event.target.value.toUpperCase().replace(/[^A-Z?]/g, "").slice(0, 7))}
+      onChange={(event) => onChange(normalizeRack(event.target.value))}
       aria-label="Current rack letters"
       placeholder="ABCDEFG"
       maxLength={7}

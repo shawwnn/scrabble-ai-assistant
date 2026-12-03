@@ -3,11 +3,12 @@ import ScrabbleBoard from "@/components/ScrabbleBoard";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
 import MobileTilePicker from "@/components/MobileTilePicker";
+import RackTileRow from "@/components/RackTileRow";
 import JsonBoardLoader from "@/components/analyzer/JsonBoardLoader";
 import { fixtureToBoard, type AnalyzerFixture } from "@/lib/analyzer-fixture";
-import { tilePoints } from "@shared/tiles";
 import { formatCoordinate } from "@shared/coordinates";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
+import { normalizeRack } from "@/lib/rack";
 import { useSearchParams } from "react-router-dom";
 
 type FixtureListResponse = { fixtures: string[] };
@@ -74,7 +75,7 @@ export default function AnalyzerFixtures() {
       const [row, col] = key.split(",").map(Number);
       return [formatCoordinate(row, col), tile.letter];
     }));
-    const rack = editedRack.toUpperCase().replace(/[^A-Z?]/g, "").split("");
+    const rack = normalizeRack(editedRack).split("");
     setSaveState("saving");
     try {
       const response = await fetch(`/api/fixtures/${selected}`, {
@@ -113,7 +114,7 @@ export default function AnalyzerFixtures() {
           {error && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
           {fixture && <>
             <div className="rounded-xl bg-muted p-4"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Recorded suggestion</p><p className="mt-2 text-lg font-bold">{suggestion?.word || suggestedMove?.type || "Not recorded"}</p>{suggestion?.score !== undefined && <p className="text-sm text-muted-foreground">{suggestion.score} points</p>}{suggestedMove?.tiles && <p className="text-sm text-muted-foreground">Tiles: {suggestedMove.tiles.join(" ")}</p>}{suggestion?.reason && <p className="mt-2 text-xs leading-5 text-muted-foreground">{suggestion.reason}</p>}</div>
-            <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rack tiles</p><div className="mt-2 flex flex-wrap gap-2">{[...editedRack].map((letter, index) => <button type="button" key={`${letter}-${index}`} draggable onPointerDown={(event) => editor.startPointerDrag({ kind: "rack", index }, event)} onClick={() => { if (editor.consumeSuppressedClick()) return; setSelectedRackIndex(index); }} onDragStart={() => setDraggedRackIndex(index)} onDragEnd={() => setDraggedRackIndex(null)} className={`relative grid h-11 w-9 touch-none place-items-center rounded-lg border text-lg font-extrabold text-slate-800 shadow-sm ${selectedRackIndex === index ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}>{letter}<small className="absolute bottom-1 right-1 text-[9px]">{letter === "?" ? 0 : tilePoints[letter] ?? 0}</small></button>)}</div></div>
+            <RackTileRow value={editedRack} selectedIndex={selectedRackIndex} draggedIndex={draggedRackIndex} onPointerDown={(index, event) => editor.startPointerDrag({ kind: "rack", index }, event)} onSelectIndex={(index) => { if (editor.consumeSuppressedClick()) return; setSelectedRackIndex(index); }} onDragStart={setDraggedRackIndex} onDragEnd={() => setDraggedRackIndex(null)} onMoveIndex={editor.moveRackTile} onDropIndex={(index) => { if (draggedRackIndex !== null) editor.moveRackTile(draggedRackIndex, index); }} />
             <div className="hidden lg:block"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Letter palette</p><div className="mt-2 flex flex-wrap gap-1">{[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => <button type="button" key={letter} onClick={() => { setSelectedLetter(letter); setSelectedRackIndex(null); }} className={`grid h-8 w-8 place-items-center rounded-md border text-xs font-bold ${selectedLetter === letter && selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{letter}</button>)}</div></div>
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-3"><p className="text-xs font-semibold uppercase tracking-wider text-primary">Review this fixture</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Save the board and rack, mark this fixture reviewed, and refresh the fixture list automatically.</p><button type="button" onClick={captureCorrection} disabled={saveState === "saving" || !selected} aria-busy={saveState === "saving"} className="mt-3 w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60">{saveState === "saving" ? "Saving and refreshing…" : "Save & mark reviewed"}</button></div>
             {saveState === "saved" && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">Saved and fixture list refreshed.</p>}

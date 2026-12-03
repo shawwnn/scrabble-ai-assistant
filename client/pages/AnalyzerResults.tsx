@@ -1,5 +1,6 @@
 import ProcessingSpinner from "@/components/analyzer/ProcessingSpinner";
 import RackInputTiles from "@/components/RackInputTiles";
+import RackTileRow from "@/components/RackTileRow";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import SuggestionList from "@/components/analyzer/SuggestionList";
 import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
@@ -182,9 +183,7 @@ export default function AnalyzerResults() {
             <div className="flex min-w-0 flex-wrap items-end gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Current rack</p>
-                <div className="mt-2 flex flex-wrap gap-1.5" aria-label={`Current rack: ${data.rack.join(" ")}`}>
-                  {data.rack.map((letter, index) => <span key={`${letter}-${index}`} className="relative grid h-10 w-9 place-items-center rounded-lg border border-amber-200 bg-tile text-lg font-extrabold text-slate-800 shadow-sm"><span>{letter}</span><small className="absolute bottom-0.5 right-1 text-[9px]">{letter === "?" ? 0 : tilePoints[letter] ?? 0}</small></span>)}
-                </div>
+                <RackTileRow value={data.rack.join("")} readOnly ariaLabel={`Current rack: ${data.rack.join(" ")}`} className="mt-2" />
               </div>
               <form onSubmit={reanalyzeRack} className="flex w-full min-w-0 items-end gap-2 sm:w-auto sm:flex-1 xl:basis-full xl:flex-none xl:w-full">
                 <label className="min-w-0 flex-1 text-xs font-semibold text-muted-foreground sm:max-w-48">New rack<RackInputTiles value={rackInput} onChange={(value) => { setRackInput(value); setRackError(""); }} className="mt-1 h-9 text-sm" /></label>

@@ -16,6 +16,7 @@ type BoardTarget = {
 
 type Options<Source> = {
   onDrop: (source: Source, row: number, col: number) => void;
+  onRackDrop?: (source: Source, index: number) => void;
 };
 
 const DRAG_THRESHOLD = 8;
@@ -25,14 +26,19 @@ const DRAG_THRESHOLD = 8;
  * desktop HTML5 drag-and-drop unchanged. Board cells identify themselves
  * with data-board-cell and data-board-key attributes.
  */
-export function usePointerDragDrop<Source>({ onDrop }: Options<Source>) {
+export function usePointerDragDrop<Source>({ onDrop, onRackDrop }: Options<Source>) {
   const activeDrag = useRef<ActiveDrag<Source> | null>(null);
   const latestDrop = useRef(onDrop);
+  const latestRackDrop = useRef(onRackDrop);
   const suppressClickUntil = useRef(0);
 
   useEffect(() => {
     latestDrop.current = onDrop;
   }, [onDrop]);
+
+  useEffect(() => {
+    latestRackDrop.current = onRackDrop;
+  }, [onRackDrop]);
 
   useEffect(() => {
     function getBoardTarget(clientX: number, clientY: number): BoardTarget | null {
@@ -42,6 +48,13 @@ export function usePointerDragDrop<Source>({ onDrop }: Options<Source>) {
       if (!key) return null;
       const [row, col] = key.split(",").map(Number);
       return Number.isInteger(row) && Number.isInteger(col) ? { row, col } : null;
+    }
+
+    function getRackTarget(clientX: number, clientY: number): number | null {
+      const element = document.elementFromPoint(clientX, clientY);
+      const tile = element?.closest<HTMLElement>("[data-rack-tile-index]");
+      const index = Number(tile?.dataset.rackTileIndex);
+      return Number.isInteger(index) ? index : null;
     }
 
     function handlePointerMove(event: PointerEvent): void {
@@ -58,6 +71,11 @@ export function usePointerDragDrop<Source>({ onDrop }: Options<Source>) {
       if (!drag || drag.pointerId !== event.pointerId) return;
       activeDrag.current = null;
       if (!drag.moved) return;
+      const rackIndex = getRackTarget(event.clientX, event.clientY);
+      if (rackIndex !== null) {
+        latestRackDrop.current?.(drag.source, rackIndex);
+        return;
+      }
       const target = getBoardTarget(event.clientX, event.clientY);
       if (target) latestDrop.current(drag.source, target.row, target.col);
     }

@@ -4,6 +4,7 @@ import ScrabbleBoard from "@/components/ScrabbleBoard";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
 import MobileTilePicker from "@/components/MobileTilePicker";
+import RackTileRow from "@/components/RackTileRow";
 import TurnPager from "@/components/game/TurnPager";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
 import { useTurnNavigation } from "@/hooks/useTurnNavigation";
@@ -328,36 +329,28 @@ export default function AnalyzerGameplay() {
                   </p>
                 )}
               </div>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Rack tiles
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {[...editor.rack].map((letter, index) => (
-                    <button
-                      type="button"
-                      key={`${letter}-${index}`}
-                      draggable
-                      onPointerDown={(event) =>
-                        editor.startPointerDrag({ kind: "rack", index }, event)
-                      }
-                      onClick={() => {
-                        if (editor.consumeSuppressedClick()) return;
-                        editor.setSelectedRackIndex(index);
-                        editor.setSelectedLetter("");
-                      }}
-                      onDragStart={() => editor.setDraggedRackIndex(index)}
-                      onDragEnd={() => editor.setDraggedRackIndex(null)}
-                      className={`relative grid h-11 w-9 touch-none place-items-center rounded-lg border text-lg font-extrabold text-slate-800 shadow-sm ${editor.selectedRackIndex === index ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}
-                    >
-                      {letter}
-                      <small className="absolute bottom-1 right-1 text-[9px]">
-                        {letter === "?" ? 0 : (tilePoints[letter] ?? 0)}
-                      </small>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <RackTileRow
+                value={editor.rack}
+                selectedIndex={editor.selectedRackIndex}
+                draggedIndex={editor.draggedRackIndex}
+                ariaLabel="Reference rack tiles"
+                onPointerDown={(index, event) =>
+                  editor.startPointerDrag({ kind: "rack", index }, event)
+                }
+                onSelectIndex={(index) => {
+                  if (editor.consumeSuppressedClick()) return;
+                  editor.setSelectedRackIndex(index);
+                  editor.setSelectedLetter("");
+                }}
+                onDragStart={editor.setDraggedRackIndex}
+                onDragEnd={() => editor.setDraggedRackIndex(null)}
+                onMoveIndex={editor.moveRackTile}
+                onDropIndex={(index) => {
+                  if (editor.draggedRackIndex !== null) {
+                    editor.moveRackTile(editor.draggedRackIndex, index);
+                  }
+                }}
+              />
               <div className="hidden lg:block">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Letter palette

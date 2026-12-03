@@ -234,6 +234,45 @@ Features:
 * Reorder letters
 * Replace letters manually
 
+### Rack presentation
+
+The rack must be presented as a physical Scrabble-style tile row, with one
+visible tile for each occupied slot and a maximum of seven slots. The visual
+reference is the supplied rack photo:
+
+Only the bottom rack in the reference is in scope. The board, board tiles,
+premium-square colors, and board layout shown above it are contextual and are
+not part of this rack presentation requirement.
+
+* Tiles remain in a single horizontal row on supported phone widths.
+* Each tile uses a warm cream face, a muted gold border, a subtle lower shadow,
+  a dark high-contrast letter, and a small point value anchored near the
+  bottom-right corner.
+* The row is centered within its available width and respects the device safe
+  area and horizontal page padding.
+* Empty slots do not render as fake letters; the empty state instead preserves
+  the rack's structure and makes the next available slot clear.
+* A selected tile, drag/reorder state, blank tile, and disabled state must be
+  distinguishable without relying on color alone.
+* The rack remains editable with touch, keyboard, and assistive technology.
+
+### Responsive rack requirements
+
+The iPhone 17 Pro portrait layout is the primary mobile target. The rack must
+fit without horizontal page scrolling at the device's portrait CSS viewport;
+the implementation should use the exact simulator/device viewport when
+available and also be checked at 375px, 390px, and 430px widths. On desktop,
+the rack should remain a compact centered row rather than stretching tiles to
+fill the full page.
+
+The rack interaction model must be preserved across breakpoints:
+
+* tap a tile to select it;
+* drag or keyboard-reorder tiles;
+* add, replace, and remove letters;
+* represent `?` as a blank tile worth zero points;
+* cap the rack at seven tiles and keep letter validation unchanged.
+
 ---
 
 ## 7.5 Tile Bag Tracking
@@ -368,6 +407,37 @@ Desktop
 Tablet
 
 Mobile
+
+Rack-specific responsive acceptance:
+
+* Seven populated tiles are fully visible at the iPhone 17 Pro portrait
+  target without clipping, wrapping, or page-level horizontal scrolling.
+* The rack remains legible and touchable at the smallest supported mobile test
+  width.
+* Desktop keeps the same tile proportions and interaction semantics while
+  allowing comfortable spacing around the rack.
+
+---
+
+## 8.1 Rack UI verification requirements
+
+The rack change is complete only after the following states are checked on
+mobile and desktop:
+
+* empty rack;
+* one tile;
+* seven ordinary tiles;
+* seven tiles containing a blank (`?`);
+* duplicate letters and mixed-case input;
+* selected tile and reordered tile;
+* add/remove/replace at the seven-tile limit;
+* invalid characters and input beyond seven letters;
+* narrow viewport with the on-screen keyboard open;
+* keyboard navigation and screen-reader labels.
+
+Regression checks must confirm that analysis receives the same normalized rack
+string as before and that no server endpoint or persisted game data contract
+changes are required.
 
 ---
 

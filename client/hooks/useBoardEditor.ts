@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { BoardTile } from "@/lib/game-data";
 import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
 import { tilePoints } from "@shared/tiles";
+import { reorderRack } from "@/lib/rack";
 
 export function useBoardEditor() {
   type PlacementAction = { key: string; previous?: BoardTile; returnedRackLetter?: string };
@@ -145,12 +146,23 @@ export function useBoardEditor() {
     setWildcardKey(null);
   }
 
+  function moveRackTile(fromIndex: number, toIndex: number): void {
+    setRack((current) => reorderRack(current, fromIndex, toIndex));
+    setSelectedRackIndex(toIndex);
+    setDraggedRackIndex(null);
+  }
+
   function toggleKeyboardHotkeys(): void {
     setKeyboardHotkeysEnabled((current) => !current);
     setKeyboardBoardArmed(false);
   }
 
-  const pointerDrag = usePointerDragDrop<EditorDragSource>({ onDrop: dropPointerTile });
+  const pointerDrag = usePointerDragDrop<EditorDragSource>({
+    onDrop: dropPointerTile,
+    onRackDrop: (source, index) => {
+      if (source.kind === "rack") moveRackTile(source.index, index);
+    },
+  });
 
-  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, keyboardBoardArmed, toggleKeyboardHotkeys, canUndo: placementHistory.length > 0, undoLastPlacement, load, clearBoard, clickCell, dropTile, startPointerDrag: pointerDrag.startPointerDrag, consumeSuppressedClick: pointerDrag.consumeSuppressedClick };
+  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, keyboardBoardArmed, toggleKeyboardHotkeys, canUndo: placementHistory.length > 0, undoLastPlacement, load, clearBoard, clickCell, dropTile, moveRackTile, startPointerDrag: pointerDrag.startPointerDrag, consumeSuppressedClick: pointerDrag.consumeSuppressedClick };
 }

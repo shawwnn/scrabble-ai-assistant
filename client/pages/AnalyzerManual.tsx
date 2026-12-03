@@ -11,9 +11,11 @@ import { useBoardEditor } from "@/hooks/useBoardEditor";
 import { AnalysisRequestError, requestAnalysis } from "@/lib/analyze-api";
 import { fixtureToBoard, type AnalyzerFixture } from "@/lib/analyzer-fixture";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
+import { normalizeRack } from "@/lib/rack";
 import { tilePoints } from "@shared/tiles";
 import JsonBoardLoader from "@/components/analyzer/JsonBoardLoader";
 import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
+import RackTileRow from "@/components/RackTileRow";
 
 type FixtureListResponse = {
   fixtures: string[];
@@ -123,10 +125,7 @@ export default function AnalyzerManual() {
   }
 
   async function analyzeCurrentBoard(allowInvalidBoardWords = false) {
-    const rack = editor.rack
-      .toUpperCase()
-      .replace(/[^A-Z?]/g, "")
-      .split("");
+    const rack = normalizeRack(editor.rack).split("");
     if (
       Object.values(editor.board).some(
         (tile) => tile.wildcard && tile.letter === "?",
@@ -229,7 +228,7 @@ export default function AnalyzerManual() {
           }}
         />
       </div>
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] lg:items-start">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(360px,420px)_minmax(0,1fr)] lg:items-start">
         <aside className="order-first h-fit space-y-4 rounded-2xl border-2 border-primary/20 bg-card p-4 shadow-sm shadow-primary/5 lg:sticky lg:top-24">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
@@ -259,35 +258,27 @@ export default function AnalyzerManual() {
             onClear={clearBoard}
             clearDisabled={analyzing || Object.keys(editor.board).length === 0}
           />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Rack tiles
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {[...editor.rack].map((letter, index) => (
-                <button
-                  type="button"
-                  key={`${letter}-${index}`}
-                  draggable
-                  onPointerDown={(event) =>
-                    editor.startPointerDrag({ kind: "rack", index }, event)
-                  }
-                  onClick={() => {
-                    if (editor.consumeSuppressedClick()) return;
-                    editor.setSelectedRackIndex(index);
-                  }}
-                  onDragStart={() => editor.setDraggedRackIndex(index)}
-                  onDragEnd={() => editor.setDraggedRackIndex(null)}
-                  className={`relative grid h-11 w-9 touch-none place-items-center rounded-lg border text-lg font-extrabold text-slate-800 shadow-sm ${editor.selectedRackIndex === index ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}
-                >
-                  {letter}
-                  <small className="absolute bottom-1 right-1 text-[9px]">
-                    {letter === "?" ? 0 : (tilePoints[letter] ?? 0)}
-                  </small>
-                </button>
-              ))}
-            </div>
-          </div>
+          <RackTileRow
+            value={editor.rack}
+            selectedIndex={editor.selectedRackIndex}
+            draggedIndex={editor.draggedRackIndex}
+            className="mt-1"
+            onPointerDown={(index, event) =>
+              editor.startPointerDrag({ kind: "rack", index }, event)
+            }
+            onSelectIndex={(index) => {
+              if (editor.consumeSuppressedClick()) return;
+              editor.setSelectedRackIndex(index);
+            }}
+            onDragStart={editor.setDraggedRackIndex}
+            onDragEnd={() => editor.setDraggedRackIndex(null)}
+            onMoveIndex={editor.moveRackTile}
+            onDropIndex={(index) => {
+              if (editor.draggedRackIndex !== null) {
+                editor.moveRackTile(editor.draggedRackIndex, index);
+              }
+            }}
+          />
           <div className="hidden lg:block">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Letter palette

@@ -71,3 +71,94 @@ Status: planned, pending Phase 2 measurements.
   move analysis to a warm long-lived backend.
 - Keep the filesystem-dependent dictionary engine on Node.js rather than an
   Edge function unless the engine is redesigned for Edge compatibility.
+
+## Phase 4 — mobile-first rack presentation
+
+Status: implemented 2026-12-03.
+
+Roadmap alignment: Phase 9 — MVP Polish.
+
+### Problem addressed
+
+The current manual analyzer represents the rack primarily as a text input with
+small secondary tile buttons. The target experience is the supplied physical
+Scrabble rack reference: one compact, readable row of up to seven cream tiles
+with dark letters, point values, gold edging, and a light lower shadow. The
+layout must work on an iPhone 17 Pro in portrait without forcing page-level
+horizontal scrolling, while remaining compact on desktop.
+
+Only the bottom rack in the supplied image is a visual reference. The board
+shown above it is out of scope for this phase; no board layout, premium-square
+styling, or board-tile redesign is implied.
+
+### Implementation
+
+- Added a shared seven-slot `RackTileRow` with cream tile faces, gold edging,
+  point values, empty slots, selected/dragged states, and accessible labels.
+- Applied the shared rack presentation to manual analysis, fixture review,
+  gameplay reference, and analysis result views.
+- Centralized rack normalization and added keyboard, desktop drag/drop, and
+  touch reorder behavior without changing the analyzer payload.
+- Widened the manual analyzer rack column at the large breakpoint so desktop
+  tiles remain readable instead of compressing to the old narrow sidebar size.
+- Kept the board UI and server/data contracts unchanged.
+
+### Scope
+
+- Make the visible rack row the primary representation of the current rack.
+- Keep the existing normalized rack behavior: `A-Z` and `?` only, maximum seven
+  tiles, uppercase display, and blank tiles worth zero points.
+- Preserve tap selection, touch/drag reorder, keyboard access, and the existing
+  analyzer request payload.
+- Define responsive sizing and spacing for the exact iPhone 17 Pro portrait
+  viewport when available, with additional checks at 375px, 390px, and 430px.
+- Keep desktop tiles centered and visually close to the reference proportions
+  rather than stretching across the page.
+- Avoid a server endpoint, database migration, or persisted-data change.
+
+### Acceptance criteria
+
+- Seven tiles render in one row at the primary iPhone portrait target with no
+  clipping, wrapping, or page-level horizontal overflow.
+- Tile styling matches the reference direction: cream face, muted gold border,
+  dark bold letter, bottom-right point value, and a restrained lower shadow.
+- Empty, selected, dragged, blank, disabled, and focused states are distinct
+  and accessible.
+- Add, remove, replace, reorder, duplicate letters, and `?` all behave exactly
+  as they do before the visual change.
+- Desktop, tablet, and mobile layouts preserve the same rack semantics.
+
+### Verification matrix
+
+| State or action | Mobile | Desktop | Expected result |
+| --- | --- | --- | --- |
+| Empty rack | ✓ | ✓ | Stable empty structure; no phantom letters |
+| 1, 7, and mixed-value tiles | ✓ | ✓ | Correct row sizing, values, and contrast |
+| Blank tile (`?`) | ✓ | ✓ | Visible blank treatment; value is `0` |
+| Select and focus | ✓ | ✓ | Clear non-color-only state; accessible name present |
+| Touch/drag reorder | ✓ | ✓ | Order changes without accidental navigation |
+| Add/remove/replace | ✓ | ✓ | Rack caps at seven and stays normalized |
+| Narrow width + keyboard open | ✓ | N/A | No page-level horizontal scroll or clipped controls |
+| Analyze after edits | ✓ | ✓ | Existing normalized rack payload is unchanged |
+
+### Test plan
+
+1. Maintain focused rack contract tests for normalization, seven-tile capping,
+   blank tiles, and reorder behavior.
+2. Run the existing typecheck and Vitest suite.
+3. Run a responsive browser pass at the iPhone 17 Pro portrait profile and at
+   375px, 390px, 430px, tablet, and desktop widths.
+4. Check keyboard traversal, focus visibility, accessible labels, and the
+   on-screen keyboard state on mobile.
+5. Confirm no horizontal overflow and no regression in the analyzer request
+   payload after editing the rack.
+
+### Completed verification — 2026-12-03
+
+- `pnpm typecheck` passed.
+- Full `pnpm test` passed: 21 test files, 110 tests.
+- `pnpm build` passed for both client and server bundles.
+- Browser checks passed at 375px, 390px, 402px, 430px, 768px, 1024px, and
+  1440px viewport widths with no page-level horizontal overflow.
+- Verified empty, one-tile, seven-tile, blank-tile, invalid-input, selected,
+  and keyboard-reordered states.
