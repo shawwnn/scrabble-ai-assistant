@@ -75,8 +75,8 @@ function freshState(): FakeState {
       },
     ],
     players: [
-      { id: userPlayerId, name: "You" },
-      { id: opponentPlayerId, name: "Opponent" },
+      { id: userPlayerId, owner_id: ownerId, name: "You" },
+      { id: opponentPlayerId, owner_id: ownerId, name: "Opponent" },
     ],
     turns: [],
     gameInsertError: false,
@@ -269,9 +269,13 @@ function fakeSupabase() {
   };
 }
 
-async function request(path: string, body?: Record<string, unknown>) {
+async function request(
+  path: string,
+  body?: Record<string, unknown>,
+  method = body ? "POST" : "GET",
+) {
   return fetch(`${baseUrl}${path}`, {
-    method: body ? "POST" : "GET",
+    method,
     headers: {
       authorization: "Bearer test-token",
       ...(body ? { "content-type": "application/json" } : {}),
@@ -325,6 +329,14 @@ describe("private annotated game routes", () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "Game not found." });
+  });
+
+  it("deletes an owner-scoped game and its players", async () => {
+    const response = await request(`/api/games/${gameId}`, undefined, "DELETE");
+
+    expect(response.status).toBe(204);
+    expect(state.games).toHaveLength(0);
+    expect(state.players).toHaveLength(0);
   });
 
   it("cleans up players when game creation fails", async () => {

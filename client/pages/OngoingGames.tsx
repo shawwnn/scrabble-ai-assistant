@@ -1,14 +1,20 @@
-import { Clock3, Plus, Users } from "lucide-react";
+import { Clock3, Plus, Trash2, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import DeleteGameDialog from "@/components/DeleteGameDialog";
 import { Button } from "@/components/ui/button";
-import { listPersistedGames } from "@/lib/game-api";
+import { deletePersistedGame, listPersistedGames } from "@/lib/game-api";
 import type { UserGameSummary } from "@shared/game";
 
 export default function OngoingGames() {
   const [games, setGames] = useState<UserGameSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<UserGameSummary | null>(
+    null,
+  );
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -32,6 +38,27 @@ export default function OngoingGames() {
     };
   }, []);
 
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteLoading(true);
+    setDeleteError(null);
+    try {
+      await deletePersistedGame(deleteTarget.id);
+      setGames((currentGames) =>
+        currentGames.filter((game) => game.id !== deleteTarget.id),
+      );
+      setDeleteTarget(null);
+    } catch (requestError) {
+      setDeleteError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to delete this game.",
+      );
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -49,51 +76,78 @@ export default function OngoingGames() {
       </div>
       {loading && <LoadingState label="Loading your ongoing games…" />}
       {error && <ErrorState message={error} />}
+      {deleteError && <ErrorState message={deleteError} />}
       {!loading && !error && !games.length && <EmptyState />}
       {!loading && !error && games.length > 0 && (
         <div className="grid gap-3 lg:grid-cols-2">
           {games.map((game) => (
-            <Link
-              to={`/games/${game.id}`}
+            <article
               key={game.id}
               className="group rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:border-primary/40 hover:shadow-md sm:p-6"
             >
-              <div className="flex items-center gap-4">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary/10 font-bold text-primary">
-                  {game.opponentName[0]?.toUpperCase() ?? "O"}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="truncate font-bold">{game.opponentName}</h2>
-                    <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-700">
-                      {game.currentPlayerRole === "user"
-                        ? "Your turn"
-                        : game.currentPlayerRole === "opponent"
-                          ? "Opponent turn"
-                          : "Saved"}
-                    </span>
+              <Link to={`/games/${game.id}`} className="block">
+                <div className="flex items-center gap-4">
+                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary/10 font-bold text-primary">
+                    {game.opponentName[0]?.toUpperCase() ?? "O"}
                   </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    You {game.userScore} – {game.opponentScore}{" "}
-                    {game.opponentName} · {game.turnCount} turn
-                    {game.turnCount === 1 ? "" : "s"} saved
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="truncate font-bold">
+                        {game.opponentName}
+                      </h2>
+                      <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-700">
+                        {game.currentPlayerRole === "user"
+                          ? "Your turn"
+                          : game.currentPlayerRole === "opponent"
+                            ? "Opponent turn"
+                            : "Saved"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      You {game.userScore} – {game.opponentScore}{" "}
+                      {game.opponentName} · {game.turnCount} turn
+                      {game.turnCount === 1 ? "" : "s"} saved
+                    </p>
+                  </div>
+                  <span className="text-primary opacity-0 transition group-hover:opacity-100">
+                    →
+                  </span>
                 </div>
-                <span className="text-primary opacity-0 transition group-hover:opacity-100">
-                  →
-                </span>
+                <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    <Clock3 className="h-3.5 w-3.5" />{" "}
+                    {formatUpdatedAt(game.updatedAt)}
+                  </span>
+                  <span>Open board</span>
+                </div>
+              </Link>
+              <div className="mt-4 flex justify-end border-t border-border pt-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleteTarget(game);
+                  }}
+                >
+                  <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete game
+                </Button>
               </div>
-              <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <Clock3 className="h-3.5 w-3.5" />{" "}
-                  {formatUpdatedAt(game.updatedAt)}
-                </span>
-                <span>Open board</span>
-              </div>
-            </Link>
+            </article>
           ))}
         </div>
       )}
+      <DeleteGameDialog
+        open={Boolean(deleteTarget)}
+        gameLabel={`the game against ${deleteTarget?.opponentName ?? "this opponent"}`}
+        loading={deleteLoading}
+        onOpenChange={(open) => {
+          if (!open && !deleteLoading) setDeleteTarget(null);
+        }}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }

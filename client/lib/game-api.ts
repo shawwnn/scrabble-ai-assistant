@@ -146,6 +146,14 @@ export async function setPersistedGameRack(
   return response.json() as Promise<PersistedGame>;
 }
 
+export async function deletePersistedGame(gameId: string): Promise<void> {
+  const response = await authenticatedRequest(
+    `/api/games/${encodeURIComponent(gameId)}`,
+    { method: "DELETE" },
+  );
+  if (!response.ok) throw new Error(await readApiError(response));
+}
+
 export async function listPersistedGames(
   status: "ongoing" | "completed",
 ): Promise<UserGameSummary[]> {

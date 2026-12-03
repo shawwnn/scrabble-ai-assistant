@@ -1,8 +1,16 @@
-import { CalendarDays, ChevronRight, Search, Trophy } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronRight,
+  Search,
+  Trash2,
+  Trophy,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import DeleteGameDialog from "@/components/DeleteGameDialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { listPersistedGames } from "@/lib/game-api";
+import { deletePersistedGame, listPersistedGames } from "@/lib/game-api";
 import type { UserGameSummary } from "@shared/game";
 
 export default function History() {
@@ -10,6 +18,11 @@ export default function History() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<UserGameSummary | null>(
+    null,
+  );
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -40,6 +53,27 @@ export default function History() {
       ),
     [games, query],
   );
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteLoading(true);
+    setDeleteError(null);
+    try {
+      await deletePersistedGame(deleteTarget.id);
+      setGames((currentGames) =>
+        currentGames.filter((game) => game.id !== deleteTarget.id),
+      );
+      setDeleteTarget(null);
+    } catch (requestError) {
+      setDeleteError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to delete this game.",
+      );
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -80,30 +114,59 @@ export default function History() {
             {error}
           </div>
         )}
+        {deleteError && (
+          <div
+            role="alert"
+            className="m-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+          >
+            {deleteError}
+          </div>
+        )}
         {!loading && !error && (
           <div className="divide-y divide-border">
             {filtered.map((game) => (
-              <Link
-                to={`/history/${game.id}`}
+              <div
                 key={game.id}
                 className="flex items-center gap-3 p-4 transition hover:bg-muted/40 sm:gap-4 sm:p-5"
               >
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
-                  <Trophy className="h-4 w-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{game.opponentName}</p>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                    <CalendarDays className="h-3 w-3" />{" "}
-                    {formatCompletedAt(game.endedAt ?? game.updatedAt)} · You{" "}
-                    {game.userScore} – {game.opponentScore} {game.opponentName}
-                  </p>
-                </div>
-                <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-muted-foreground">
-                  {endReasonLabel(game.endedReason)}
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              </Link>
+                <Link
+                  to={`/history/${game.id}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4"
+                >
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+                    <Trophy className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">
+                      {game.opponentName}
+                    </p>
+                    <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                      <CalendarDays className="h-3 w-3" />{" "}
+                      {formatCompletedAt(game.endedAt ?? game.updatedAt)} · You{" "}
+                      {game.userScore} – {game.opponentScore}{" "}
+                      {game.opponentName}
+                    </p>
+                  </div>
+                  <span className="hidden rounded-full bg-muted px-3 py-1 text-xs font-bold text-muted-foreground sm:inline-flex">
+                    {endReasonLabel(game.endedReason)}
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </Link>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Delete game against ${game.opponentName}`}
+                  className="shrink-0 text-muted-foreground hover:text-destructive"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleteTarget(game);
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span className="sr-only">Delete game</span>
+                </Button>
+              </div>
             ))}
             {!filtered.length && (
               <div className="p-10 text-center text-sm text-muted-foreground">
@@ -113,6 +176,15 @@ export default function History() {
           </div>
         )}
       </div>
+      <DeleteGameDialog
+        open={Boolean(deleteTarget)}
+        gameLabel={`the completed game against ${deleteTarget?.opponentName ?? "this opponent"}`}
+        loading={deleteLoading}
+        onOpenChange={(open) => {
+          if (!open && !deleteLoading) setDeleteTarget(null);
+        }}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }

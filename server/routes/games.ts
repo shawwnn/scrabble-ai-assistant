@@ -435,6 +435,36 @@ router.get("/:gameId", async (req, res) => {
   }
 });
 
+router.delete("/:gameId", async (req, res) => {
+  try {
+    const currentOwnerId = ownerId(res);
+    const game = await loadGame(req.params.gameId, currentOwnerId);
+    if (!game) return res.status(404).json({ error: "Game not found." });
+
+    const playerIds = game.players.map((player) => player.id);
+    const { error: gameError } = await getSupabase()
+      .from("games")
+      .delete()
+      .eq("id", game.id)
+      .eq("owner_id", currentOwnerId);
+    if (gameError) throw gameError;
+
+    if (playerIds.length) {
+      const { error: playersError } = await getSupabase()
+        .from("players")
+        .delete()
+        .eq("owner_id", currentOwnerId)
+        .in("id", playerIds);
+      if (playersError) throw playersError;
+    }
+
+    return res.status(204).send();
+  } catch (error) {
+    console.error("Unable to delete game", error);
+    return res.status(500).json({ error: "Unable to delete game." });
+  }
+});
+
 router.post("/:gameId/actions", async (req, res) => {
   try {
     const currentOwnerId = ownerId(res);

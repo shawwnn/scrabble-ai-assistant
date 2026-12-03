@@ -6,11 +6,19 @@ import {
   RotateCcw,
   Shuffle,
   Sparkles,
+  Trash2,
   Undo2,
 } from "lucide-react";
-import { Link, Navigate, useLocation, useParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import BlankTileDialog from "@/components/BlankTileDialog";
+import DeleteGameDialog from "@/components/DeleteGameDialog";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
 import MobileTilePicker from "@/components/MobileTilePicker";
@@ -44,6 +52,7 @@ import TurnPager from "@/components/game/TurnPager";
 import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
 import { useTurnNavigation } from "@/hooks/useTurnNavigation";
 import {
+  deletePersistedGame,
   loadPersistedGame,
   setPersistedGameRack,
   submitGameAction,
@@ -253,6 +262,8 @@ function PersistedGameShell({ gameId }: { gameId: string }) {
 }
 
 function PersistedActionGameShell({ gameId }: { gameId: string }) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [game, setGame] = useState<PersistedGame | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -265,6 +276,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [exchangeOpen, setExchangeOpen] = useState(false);
   const [passWarningOpen, setPassWarningOpen] = useState(false);
   const [resignOpen, setResignOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [bagPickerMode, setBagPickerMode] = useState<
     "user-rack" | "opponent-tiles" | "replacement" | null
   >(null);
@@ -694,6 +708,26 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     );
   };
 
+  const confirmDelete = async () => {
+    setDeleteLoading(true);
+    setDeleteError(null);
+    try {
+      await deletePersistedGame(gameId);
+      navigate(
+        location.pathname.startsWith("/history/") ? "/history" : "/games",
+        { replace: true },
+      );
+    } catch (requestError) {
+      setDeleteError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to delete this game.",
+      );
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
   if (loading)
     return (
       <div className="grid min-h-[50vh] place-items-center p-6 text-sm text-muted-foreground">
@@ -737,7 +771,24 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         <span className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
           {isCompleted ? "Game history" : "Ongoing game"}
         </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="text-muted-foreground hover:text-destructive"
+          onClick={() => {
+            setDeleteError(null);
+            setDeleteOpen(true);
+          }}
+        >
+          <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
+        </Button>
       </header>
+      {deleteError && (
+        <p role="alert" className="px-3 text-sm text-destructive sm:px-0">
+          {deleteError}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <ScoreCard
           name={user?.name ?? "You"}
@@ -1172,6 +1223,15 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <DeleteGameDialog
+        open={deleteOpen}
+        gameLabel={`the game against ${game.opponentName}`}
+        loading={deleteLoading}
+        onOpenChange={(open) => {
+          if (!open && !deleteLoading) setDeleteOpen(false);
+        }}
+        onConfirm={() => void confirmDelete()}
+      />
       <BlankTileDialog
         open={Boolean(wildcardKey)}
         onOpenChange={(open) => {
