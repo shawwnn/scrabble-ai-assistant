@@ -1070,9 +1070,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               One action records one observed turn.
             </p>
           </div>
-          <span className="text-xs font-semibold text-muted-foreground">
-            {game.passStreak}/4 passes
-          </span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Button

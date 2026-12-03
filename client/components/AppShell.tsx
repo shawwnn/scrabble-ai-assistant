@@ -1,6 +1,6 @@
 import { Menu, Sparkles, X } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AuthButton from "@/components/auth/AuthButton";
 import { useAuth } from "@/auth/AuthProvider";
 
@@ -26,7 +26,7 @@ function getPageTitle(pathname: string): string {
   if (pathname === "/analyzer/results") return "Analysis results";
   if (pathname === "/analyzer/error") return "Analysis error";
   if (pathname === "/games/new") return "New game";
-  if (pathname.startsWith("/games/")) return "Ongoing game";
+  if (pathname.startsWith("/games/")) return "Ongoing game (results on hold)";
   if (pathname.startsWith("/history")) return "Game history";
   if (pathname === "/settings") return "Settings";
   return "Scrabble Analyzer";
@@ -40,6 +40,11 @@ export default function AppShell() {
   const isGame = location.pathname.startsWith("/games/");
   const mobileBreakpoint = isGame ? "xl:hidden" : "lg:hidden";
   const pageTitle = getPageTitle(location.pathname);
+
+  useEffect(() => {
+    document.title = `${pageTitle} | Scrabble Analyzer`;
+  }, [pageTitle]);
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <aside
