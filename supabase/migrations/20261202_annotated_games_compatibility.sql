@@ -31,6 +31,42 @@ begin
 end;
 $$;
 
+-- The prototype used games.current_player as its source of truth. The
+-- annotated-game API uses current_player_id instead. Keep the legacy column
+-- and captured values, but remove its random UUID default and any old FK so a
+-- new game does not fail before current_player_id can be written.
+do $$
+declare
+  constraint_name text;
+begin
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'games'
+      and column_name = 'current_player'
+  ) then
+    execute 'alter table public.games alter column current_player drop default';
+
+    for constraint_name in
+      select constraints.conname
+      from pg_constraint as constraints
+      join pg_attribute as attributes
+        on attributes.attrelid = constraints.conrelid
+       and attributes.attnum = any(constraints.conkey)
+      where constraints.conrelid = 'public.games'::regclass
+        and constraints.contype = 'f'
+        and attributes.attname = 'current_player'
+    loop
+      execute format(
+        'alter table public.games drop constraint if exists %I',
+        constraint_name
+      );
+    end loop;
+  end if;
+end;
+$$;
+
 update public.games
 set opponent_name = coalesce(opponent_name, 'Opponent'),
     pass_streak = coalesce(pass_streak, 0),

@@ -30,6 +30,7 @@ type FakeState = {
   gamePlayers: Array<Record<string, unknown>>;
   players: Array<Record<string, unknown>>;
   turns: Array<Record<string, unknown>>;
+  gameInsertError: boolean;
 };
 
 let state: FakeState;
@@ -78,6 +79,7 @@ function freshState(): FakeState {
       { id: opponentPlayerId, name: "Opponent" },
     ],
     turns: [],
+    gameInsertError: false,
   };
 }
 
@@ -90,7 +92,7 @@ function matches(
 
 function queryFor(table: keyof FakeState) {
   let filters: Array<[string, unknown]> = [];
-  let operation: "select" | "insert" | "update" = "select";
+  let operation: "select" | "insert" | "update" | "delete" = "select";
   let payload: unknown;
   const query: Record<string, any> = {
     select: () => query,
@@ -123,6 +125,10 @@ function queryFor(table: keyof FakeState) {
       payload = value;
       return query;
     },
+    delete: () => {
+      operation = "delete";
+      return query;
+    },
     then: (
       resolve: (value: unknown) => unknown,
       reject: (reason: unknown) => unknown,
@@ -147,7 +153,14 @@ function queryFor(table: keyof FakeState) {
   function executeMutation() {
     const rows = state[table] as Array<Record<string, unknown>>;
     if (operation === "select") return { data: executeSelect(), error: null };
+    if (operation === "delete") {
+      for (let index = rows.length - 1; index >= 0; index -= 1)
+        if (filteredRows().includes(rows[index])) rows.splice(index, 1);
+      return { data: null, error: null };
+    }
     if (operation === "insert") {
+      if (table === "games" && state.gameInsertError)
+        return { data: null, error: { message: "legacy foreign key failure" } };
       const inserted = Array.isArray(payload) ? payload : [payload];
       if (
         table === "turns" &&
@@ -299,6 +312,19 @@ describe("private annotated game routes", () => {
 
     expect(response.status).toBe(200);
     expect(body.games.map((game: { id: string }) => game.id)).toEqual([gameId]);
+  });
+
+  it("cleans up players when game creation fails", async () => {
+    state.gameInsertError = true;
+    const playerCount = state.players.length;
+
+    const response = await request("/api/games", {
+      opponentName: "OAuth Test Opponent",
+    });
+
+    expect(response.status).toBe(500);
+    expect(state.players).toHaveLength(playerCount);
+    expect(state.games).toHaveLength(1);
   });
 
   it("rejects actions for a completed game", async () => {

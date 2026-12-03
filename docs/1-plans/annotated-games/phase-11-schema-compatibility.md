@@ -11,6 +11,9 @@ number, completion, or action columns required by private annotated games.
 `20261202_annotated_games_compatibility.sql` upgrades those tables in place.
 It uses `add column if not exists`, backfills safe defaults, numbers existing
 turns, creates the private indexes, and recreates owner-scoped RLS policies.
+It also neutralizes the obsolete `games.current_player` default and foreign
+key while preserving that column and its captured values. The create route
+cleans up newly generated players if a later game or membership insert fails.
 It does not delete or rewrite captured board, rack, score, or move payloads.
 
 ## Apply order

@@ -86,6 +86,23 @@ function normalizedCreateInput(value: unknown): Required<CreateGameInput> {
   };
 }
 
+async function cleanupCreatedGame(gameId: string, playerIds: string[]) {
+  const supabase = getSupabase();
+  const { error: gameCleanupError } = await supabase
+    .from("games")
+    .delete()
+    .eq("id", gameId);
+  if (gameCleanupError)
+    console.error("Unable to clean up failed game", gameCleanupError);
+
+  const { error: playersCleanupError } = await supabase
+    .from("players")
+    .delete()
+    .in("id", playerIds);
+  if (playersCleanupError)
+    console.error("Unable to clean up failed game players", playersCleanupError);
+}
+
 async function loadGame(gameId: string, currentOwnerId: string) {
   const { data: gameData, error: gameError } = await getSupabase()
     .from("games")
@@ -287,7 +304,10 @@ router.post("/", async (req, res) => {
       board: {},
       bag: remainingBag,
     });
-    if (gameError) throw gameError;
+    if (gameError) {
+      await cleanupCreatedGame(gameId, [userPlayerId, opponentPlayerId]);
+      throw gameError;
+    }
 
     const { error: membershipsError } = await getSupabase()
       .from("game_players")
@@ -307,7 +327,10 @@ router.post("/", async (req, res) => {
           turn_order: input.firstPlayer === "opponent" ? 1 : 2,
         },
       ]);
-    if (membershipsError) throw membershipsError;
+    if (membershipsError) {
+      await cleanupCreatedGame(gameId, [userPlayerId, opponentPlayerId]);
+      throw membershipsError;
+    }
 
     res.status(201).json(await loadGame(gameId, currentOwnerId));
   } catch (error) {
