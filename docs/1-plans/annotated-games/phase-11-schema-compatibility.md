@@ -21,7 +21,9 @@ It does not delete or rewrite captured board, rack, score, or move payloads.
 1. `20261201_owner_profiles.sql`
 2. `20261202_annotated_games.sql`
 3. `20261202_annotated_games_compatibility.sql`
-4. `20261202_annotated_games_action_rpc.sql`
+4. `20261203_annotated_games_legacy_fk_compatibility.sql` for projects that
+   applied the original compatibility migration before this follow-up existed.
+5. `20261202_annotated_games_action_rpc.sql`
 
 On the current project, the first two gameplay tables already exist, so the
 compatibility migration is the required bridge before the RPC can run.
@@ -44,5 +46,5 @@ creating a game failed because the legacy `games.current_player` foreign key
 still participates in the insert and rejects the player ID. The compatibility
 migration must neutralize or bridge this legacy column before authenticated
 action checks can pass. The failed create request also left one orphan test
-player because the route inserts players before the game; this should be
-addressed with a transaction or compensating cleanup before release.
+player because the route previously inserted players before the game; the
+create route now compensates for failed game or membership inserts.
