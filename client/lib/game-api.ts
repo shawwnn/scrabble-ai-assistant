@@ -111,14 +111,17 @@ export async function submitGameAction(
     const error = new Error(await readApiError(response)) as Error & {
       code?: string;
       invalidWords?: string[];
+      replacementCount?: number;
     };
     try {
       const body = (await errorBody.json()) as {
         code?: string;
         invalidWords?: string[];
+        replacementCount?: number;
       };
       error.code = body.code;
       error.invalidWords = body.invalidWords;
+      error.replacementCount = body.replacementCount;
     } catch {
       // The response already has a useful message.
     }

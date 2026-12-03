@@ -542,6 +542,9 @@ router.post("/:gameId/actions", async (req, res) => {
         });
 
       const manualRack = input.manualRack === true;
+      const replacementTileIds = Array.isArray(input.replacementTileIds)
+        ? input.replacementTileIds.map(String)
+        : [];
       let rackAfter: RackTile[] | null = null;
       let bagAfter = bag;
       let move: unknown = { letters };
@@ -561,8 +564,33 @@ router.post("/:gameId/actions", async (req, res) => {
           Boolean(tile),
         );
         if (manualRack) {
-          rackAfter = player.rack.filter((tile) => !tileIds.includes(tile.id));
-          bagAfter = shuffleTiles([...bag, ...returned]);
+          const replacementCount = Math.min(returned.length, bag.length);
+          if (replacementTileIds.length !== replacementCount)
+            return res.status(409).json({
+              code: "replenishment_required",
+              replacementCount,
+              error: `Choose ${replacementCount} replacement tile${replacementCount === 1 ? "" : "s"} before ending this turn.`,
+            });
+          if (
+            new Set(replacementTileIds).size !== replacementTileIds.length ||
+            replacementTileIds.some(
+              (tileId) => !bag.some((tile) => tile.id === tileId),
+            )
+          )
+            return res.status(422).json({
+              error: "Every replacement tile must come from the tile bag.",
+            });
+          const replacements = replacementTileIds.map((tileId) =>
+            bag.find((tile) => tile.id === tileId),
+          ) as RackTile[];
+          rackAfter = [
+            ...player.rack.filter((tile) => !tileIds.includes(tile.id)),
+            ...replacements,
+          ];
+          bagAfter = shuffleTiles([
+            ...bag.filter((tile) => !replacementTileIds.includes(tile.id)),
+            ...returned,
+          ]);
         } else {
           const exchangedBag = shuffleTiles([...bag, ...returned]);
           const draw = drawTiles(exchangedBag, returned.length);
@@ -576,7 +604,11 @@ router.post("/:gameId/actions", async (req, res) => {
           tileIds,
           returned: returned.map((tile) => tile.letter),
           ...(manualRack
-            ? { drawn: [] }
+            ? {
+                drawn: replacementTileIds.map(
+                  (tileId) => bag.find((tile) => tile.id === tileId)?.letter,
+                ),
+              }
             : {
                 drawn: (rackAfter ?? [])
                   .slice(-returned.length)
@@ -705,11 +737,37 @@ router.post("/:gameId/actions", async (req, res) => {
 
     const boardAfter = { ...game.board, ...pending };
     const manualRack = input.manualRack === true;
+    const replacementTileIds = Array.isArray(input.replacementTileIds)
+      ? input.replacementTileIds.map(String)
+      : [];
     let bagAfter = bag;
     let rackAfter: RackTile[] | null = null;
     if (player.rack) {
       if (manualRack) {
-        rackAfter = player.rack.filter((tile) => !usedTileIds.has(tile.id));
+        const replacementCount = Math.min(usedTileIds.size, bag.length);
+        if (replacementTileIds.length !== replacementCount)
+          return res.status(409).json({
+            code: "replenishment_required",
+            replacementCount,
+            error: `Choose ${replacementCount} replacement tile${replacementCount === 1 ? "" : "s"} before ending this turn.`,
+          });
+        if (
+          new Set(replacementTileIds).size !== replacementTileIds.length ||
+          replacementTileIds.some(
+            (tileId) => !bag.some((tile) => tile.id === tileId),
+          )
+        )
+          return res.status(422).json({
+            error: "Every replacement tile must come from the tile bag.",
+          });
+        const replacements = replacementTileIds.map((tileId) =>
+          bag.find((tile) => tile.id === tileId),
+        ) as RackTile[];
+        rackAfter = [
+          ...player.rack.filter((tile) => !usedTileIds.has(tile.id)),
+          ...replacements,
+        ];
+        bagAfter = bag.filter((tile) => !replacementTileIds.includes(tile.id));
       } else {
         const draw = drawTiles(bag, usedTileIds.size);
         rackAfter = [

@@ -22,6 +22,7 @@ export type GameActionInput = {
   confirmEnd?: boolean;
   allowUnknownWords?: boolean;
   manualRack?: boolean;
+  replacementTileIds?: string[];
 };
 
 export type GameStatus = "setup" | "ongoing" | "completed";

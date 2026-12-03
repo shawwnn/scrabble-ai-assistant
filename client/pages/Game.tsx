@@ -11,6 +11,7 @@ import {
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import BlankTileDialog from "@/components/BlankTileDialog";
+import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
 import MobileTilePicker from "@/components/MobileTilePicker";
 import {
@@ -265,9 +266,14 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [passWarningOpen, setPassWarningOpen] = useState(false);
   const [resignOpen, setResignOpen] = useState(false);
   const [bagPickerMode, setBagPickerMode] = useState<
-    "user-rack" | "opponent-tiles" | null
+    "user-rack" | "opponent-tiles" | "replacement" | null
   >(null);
   const [bagSelection, setBagSelection] = useState<string[]>([]);
+  const [replenishmentAction, setReplenishmentAction] = useState<{
+    input: PersistedAction;
+    successMessage: string;
+    replacementCount: number;
+  } | null>(null);
   const [dictionaryWarning, setDictionaryWarning] = useState<{
     input: PersistedAction;
     successMessage: string;
@@ -514,6 +520,21 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       return;
     const selected = game.bag.filter((tile) => bagSelection.includes(tile.id));
     if (!selected.length) return;
+    if (bagPickerMode === "replacement") {
+      if (!replenishmentAction) return;
+      const action = replenishmentAction;
+      setBagPickerMode(null);
+      setBagSelection([]);
+      setReplenishmentAction(null);
+      void runAction(
+        {
+          ...action.input,
+          replacementTileIds: bagSelection,
+        },
+        action.successMessage,
+      );
+      return;
+    }
     setActionLoading(true);
     setFeedback("");
     try {
@@ -564,10 +585,12 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       setPassWarningOpen(false);
       setResignOpen(false);
       setExchangeOpen(false);
+      setReplenishmentAction(null);
     } catch (requestError) {
       const actionError = requestError as Error & {
         code?: string;
         invalidWords?: string[];
+        replacementCount?: number;
       };
       if (actionError.code === "pass_deadlock_warning")
         setPassWarningOpen(true);
@@ -577,6 +600,20 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           successMessage,
           words: actionError.invalidWords ?? [],
         });
+        setExchangeOpen(false);
+      } else if (actionError.code === "replenishment_required") {
+        setReplenishmentAction({
+          input,
+          successMessage,
+          replacementCount: actionError.replacementCount ?? 0,
+        });
+        setBagSelection([]);
+        setBagPickerMode("replacement");
+        setExchangeOpen(false);
+        setFeedback(
+          actionError.message ||
+            "Choose replacement tiles before ending this turn.",
+        );
       } else setFeedback(actionError.message || "Unable to save this action.");
     } finally {
       setActionLoading(false);
@@ -685,7 +722,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     Boolean(currentPlayer) &&
     !isCompleted &&
     !navigation.isHistorical &&
-    !actionLoading;
+    !actionLoading &&
+    !replenishmentAction;
 
   return (
     <div className="space-y-4 pb-6 sm:space-y-5">
@@ -888,6 +926,27 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </div>
         </section>
       )}
+      {replenishmentAction && !navigation.isHistorical && (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-3 shadow-sm sm:p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
+            Replenish before ending your turn
+          </p>
+          <p className="mt-1 text-sm leading-5 text-amber-900">
+            Choose {replenishmentAction.replacementCount} replacement tile
+            {replenishmentAction.replacementCount === 1 ? "" : "s"} from the
+            bag. The opponent will be enabled only after this is saved.
+          </p>
+          <Button
+            className="mt-3"
+            onClick={() => {
+              setBagSelection([]);
+              setBagPickerMode("replacement");
+            }}
+          >
+            Pick replacement tiles
+          </Button>
+        </section>
+      )}
       <section className="sticky bottom-2 z-20 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur sm:static sm:p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -992,12 +1051,16 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             <DialogTitle>
               {bagPickerMode === "user-rack"
                 ? "Choose your rack"
-                : "Choose observed opponent tiles"}
+                : bagPickerMode === "replacement"
+                  ? "Replenish your rack"
+                  : "Choose observed opponent tiles"}
             </DialogTitle>
             <DialogDescription>
               {bagPickerMode === "user-rack"
                 ? `Select ${Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))} tile${7 - (currentPlayer?.rack?.length ?? 0) === 1 ? "" : "s"} from the visible bag. They will be placed on your rack.`
-                : "Select the tiles the opponent used. Only tiles actually placed on the board are removed from the bag."}
+                : bagPickerMode === "replacement"
+                  ? `Select exactly ${replenishmentAction?.replacementCount ?? 0} replacement tile${replenishmentAction?.replacementCount === 1 ? "" : "s"} before ending your turn.`
+                  : "Select the tiles the opponent used. Only tiles actually placed on the board are removed from the bag."}
             </DialogDescription>
           </DialogHeader>
           <div className="grid max-h-[45vh] grid-cols-7 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-10">
@@ -1010,7 +1073,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               const selectionLimit =
                 bagPickerMode === "user-rack"
                   ? userSlots
-                  : Math.max(1, 7 - workingRack.length);
+                  : bagPickerMode === "replacement"
+                    ? (replenishmentAction?.replacementCount ?? 0)
+                    : Math.max(1, 7 - workingRack.length);
               return (
                 <button
                   type="button"
@@ -1041,13 +1106,18 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               actionLoading ||
               (bagPickerMode === "user-rack" &&
                 bagSelection.length !==
-                  Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0)))
+                  Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))) ||
+              (bagPickerMode === "replacement" &&
+                bagSelection.length !==
+                  (replenishmentAction?.replacementCount ?? 0))
             }
             onClick={() => void confirmBagSelection()}
           >
             {bagPickerMode === "user-rack"
               ? `Place ${bagSelection.length || ""} on my rack`
-              : `Use ${bagSelection.length || ""} observed tile${bagSelection.length === 1 ? "" : "s"}`}
+              : bagPickerMode === "replacement"
+                ? `Use ${bagSelection.length || ""} replacement tile${bagSelection.length === 1 ? "" : "s"}`
+                : `Use ${bagSelection.length || ""} observed tile${bagSelection.length === 1 ? "" : "s"}`}
           </Button>
         </DialogContent>
       </Dialog>
@@ -1068,39 +1138,25 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <AlertDialog
+      <DictionaryWarningDialog
         open={Boolean(dictionaryWarning)}
+        issues={dictionaryWarning?.words ?? []}
+        title="Word list warning"
+        description="These formed words were not found in either NWL or CSW. You can still continue this reviewer turn, then choose the replacement tiles."
+        continueLabel="Continue to replenishment"
         onOpenChange={(open) => {
           if (!open) setDictionaryWarning(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Word list warning</AlertDialogTitle>
-            <AlertDialogDescription>
-              {dictionaryWarning?.words.join(", ") || "This word"} was not found
-              in either NWL or CSW. This is a reviewer game, so you can still
-              save the observed move if you want.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Go back</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (!dictionaryWarning) return;
-                const warning = dictionaryWarning;
-                setDictionaryWarning(null);
-                void runAction(
-                  { ...warning.input, allowUnknownWords: true },
-                  warning.successMessage,
-                );
-              }}
-            >
-              Continue and save
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onContinue={() => {
+          if (!dictionaryWarning) return;
+          const warning = dictionaryWarning;
+          setDictionaryWarning(null);
+          void runAction(
+            { ...warning.input, allowUnknownWords: true },
+            warning.successMessage,
+          );
+        }}
+      />
       <AlertDialog open={resignOpen} onOpenChange={setResignOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

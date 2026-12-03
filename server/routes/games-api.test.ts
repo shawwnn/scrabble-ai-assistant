@@ -400,6 +400,59 @@ describe("private annotated game routes", () => {
     expect(state.turns).toHaveLength(1);
   });
 
+  it("checks the word before requiring manual replenishment", async () => {
+    state.games[0].bag = [
+      { id: "bag-a", letter: "A", points: 1 },
+      { id: "bag-b", letter: "B", points: 3 },
+    ];
+    state.gamePlayers[0].rack = [
+      { id: "rack-x", letter: "X", points: 8 },
+      { id: "rack-q", letter: "Q", points: 10 },
+      { id: "rack-j", letter: "J", points: 8 },
+    ];
+    const placements = [
+      { row: 7, col: 7, tileId: "rack-x", letter: "X" },
+      { row: 7, col: 8, tileId: "rack-q", letter: "Q" },
+      { row: 7, col: 9, tileId: "rack-j", letter: "J" },
+    ];
+
+    const warning = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: userPlayerId,
+      placements,
+      manualRack: true,
+    });
+    expect(warning.status).toBe(409);
+    expect((await warning.json()).code).toBe("dictionary_warning");
+
+    const needsRack = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: userPlayerId,
+      placements,
+      manualRack: true,
+      allowUnknownWords: true,
+    });
+    expect(needsRack.status).toBe(409);
+    expect(await needsRack.json()).toMatchObject({
+      code: "replenishment_required",
+      replacementCount: 2,
+    });
+    expect(state.turns).toHaveLength(0);
+
+    const confirmed = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: userPlayerId,
+      placements,
+      manualRack: true,
+      allowUnknownWords: true,
+      replacementTileIds: ["bag-a", "bag-b"],
+    });
+    expect(confirmed.status).toBe(200);
+    expect(state.turns).toHaveLength(1);
+    expect(state.gamePlayers[0].rack).toHaveLength(2);
+    expect(state.games[0].current_player_id).toBe(opponentPlayerId);
+  });
+
   it("consumes observed opponent tiles from the bag when they are placed", async () => {
     state.games[0].current_player_id = opponentPlayerId;
     state.games[0].bag = [
@@ -421,6 +474,41 @@ describe("private annotated game routes", () => {
     expect(response.status).toBe(200);
     expect(state.games[0].bag).toHaveLength(0);
     expect(state.games[0].current_player_id).toBe(userPlayerId);
+  });
+
+  it("replenishes a manually exchanged rack before ending the turn", async () => {
+    state.games[0].bag = Array.from({ length: 7 }, (_, index) => ({
+      id: `bag-${index}`,
+      letter: "A",
+      points: 1,
+    }));
+
+    const needsRack = await request(`/api/games/${gameId}/actions`, {
+      type: "exchange",
+      playerId: userPlayerId,
+      tileIds: ["rack-a"],
+      manualRack: true,
+    });
+
+    expect(needsRack.status).toBe(409);
+    expect(await needsRack.json()).toMatchObject({
+      code: "replenishment_required",
+      replacementCount: 1,
+    });
+    expect(state.turns).toHaveLength(0);
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "exchange",
+      playerId: userPlayerId,
+      tileIds: ["rack-a"],
+      manualRack: true,
+      replacementTileIds: ["bag-0"],
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.gamePlayers[0].rack).toHaveLength(1);
+    expect(state.games[0].bag).toHaveLength(7);
+    expect(state.turns).toHaveLength(1);
   });
 
   it("rejects actions for a completed game", async () => {
