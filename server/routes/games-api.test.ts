@@ -314,6 +314,19 @@ describe("private annotated game routes", () => {
     expect(body.games.map((game: { id: string }) => game.id)).toEqual([gameId]);
   });
 
+  it("does not load a game belonging to another owner", async () => {
+    state.games.push({
+      ...state.games[0],
+      id: "other-owner-game",
+      owner_id: "owner-2",
+    });
+
+    const response = await request("/api/games/other-owner-game");
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "Game not found." });
+  });
+
   it("cleans up players when game creation fails", async () => {
     state.gameInsertError = true;
     const playerCount = state.players.length;
@@ -352,6 +365,109 @@ describe("private annotated game routes", () => {
       code: "pass_deadlock_warning",
     });
     expect(state.turns).toHaveLength(0);
+  });
+
+  it("records the confirmed fourth pass as a terminal turn", async () => {
+    state.games[0].pass_streak = 3;
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "pass",
+      playerId: userPlayerId,
+      confirmEnd: true,
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.games[0]).toMatchObject({
+      status: "completed",
+      ended_reason: "pass_deadlock",
+      pass_streak: 4,
+    });
+    expect(state.turns[0]).toMatchObject({
+      turn_number: 1,
+      action_type: "pass",
+      pass_streak_after: 4,
+    });
+  });
+
+  it("records a valid play and updates the acting rack", async () => {
+    state.games[0].bag = [
+      { id: "bag-a", letter: "A", points: 1 },
+      { id: "bag-b", letter: "B", points: 3 },
+    ];
+    state.gamePlayers[0].rack = [
+      { id: "rack-a", letter: "A", points: 1 },
+      { id: "rack-t", letter: "T", points: 1 },
+    ];
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: userPlayerId,
+      placements: [
+        { row: 7, col: 7, tileId: "rack-a", letter: "A" },
+        { row: 7, col: 8, tileId: "rack-t", letter: "T" },
+      ],
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.games[0]).toMatchObject({
+      current_player_id: opponentPlayerId,
+      pass_streak: 0,
+    });
+    expect(state.gamePlayers[0].rack).toHaveLength(2);
+    expect(state.turns[0]).toMatchObject({
+      turn_number: 1,
+      action_type: "play",
+      words: ["AT"],
+    });
+  });
+
+  it("records an exchange and draws replacement tiles", async () => {
+    state.games[0].bag = Array.from({ length: 7 }, (_, index) => ({
+      id: `bag-${index}`,
+      letter: "A",
+      points: 1,
+    }));
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "exchange",
+      playerId: userPlayerId,
+      tileIds: ["rack-a"],
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.games[0]).toMatchObject({
+      current_player_id: opponentPlayerId,
+      pass_streak: 0,
+    });
+    expect(state.gamePlayers[0].rack).toHaveLength(1);
+    expect(state.turns[0]).toMatchObject({
+      turn_number: 1,
+      action_type: "exchange",
+      score: 0,
+    });
+  });
+
+  it("ends after a play empties the bag and acting rack", async () => {
+    state.games[0].bag = [];
+    state.gamePlayers[0].rack = [
+      { id: "rack-a", letter: "A", points: 1 },
+      { id: "rack-t", letter: "T", points: 1 },
+    ];
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: userPlayerId,
+      placements: [
+        { row: 7, col: 7, tileId: "rack-a", letter: "A" },
+        { row: 7, col: 8, tileId: "rack-t", letter: "T" },
+      ],
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.games[0]).toMatchObject({
+      status: "completed",
+      ended_reason: "empty_bag_and_rack",
+    });
   });
 
   it("ends a game by resignation without creating a turn", async () => {

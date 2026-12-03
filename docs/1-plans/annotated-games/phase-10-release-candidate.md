@@ -33,7 +33,7 @@ The candidate must pass all four commands before any merge or deployment.
 
 - [x] Compatibility branch merged into the local release-candidate branch.
 - [x] Typecheck passed.
-- [x] Full test suite passed: 20 files and 93 tests.
+- [x] Full test suite passed: 20 files and 98 tests.
 - [x] Production client and server build passed.
 - [x] `git diff --check` passed.
 - [x] Live schema and RLS smoke checks passed; the guarded RPC returned the
@@ -47,16 +47,19 @@ The candidate must pass all four commands before any merge or deployment.
       list persistence, reopen, previous-turn replay, and return-to-current
       behavior checked with one owner. The legacy `games_current_player_fkey`
       failure was fixed by the Phase 11 follow-up migration and route cleanup.
-- [ ] Full authenticated action matrix and owner isolation with a second
-      identity.
-- [ ] Mobile-width replay and action checks, followed by tablet and desktop
-      confirmation.
+- [x] Authenticated action matrix checked: play, exchange, pass warning and
+      terminal pass, resignation, completed-game protection, replay, history,
+      and return-to-current behavior. Route tests also verify an other-owner
+      game is denied; a second Google account was rejected by the configured
+      approved-owner gate and could not see private games.
+- [x] Authenticated mobile checks at 375px plus tablet at 768px and desktop at
+      1280px; all tested pages reported no horizontal overflow.
 - [ ] Merge to `main`, push, and deployment approval.
 
 The unchecked items remain release gates. The authenticated smoke flow now
-passes after the live legacy-FK compatibility fix, but it covered one owner and
-one pass only. Full action coverage, second-identity isolation, responsive
-authenticated checks, and release operations remain open.
+passes after the live legacy-FK compatibility fix. The complete action and
+responsive checks are now recorded above. The remaining release gate is the
+local merge, remote push, and deployment approval.
 
 ## Manual gates
 
@@ -64,10 +67,13 @@ authenticated checks, and release operations remain open.
   upgrading the existing prototype schema, and then
   `20261202_annotated_games_action_rpc.sql` in a non-production Supabase
   project.
-- Verify owner isolation with a second authenticated identity.
+- Verify owner isolation with a second authenticated identity or, for this
+  single-owner deployment, verify that the configured owner gate rejects it.
 - Verify signed-out Reference Games remain public.
 - Test create, play, pass warning, exchange, resignation, empty-bag ending,
-  replay navigation, and return-to-current behavior on mobile widths.
+  replay navigation, and return-to-current behavior on mobile widths. The
+  action route matrix covers all of these, and browser checks cover the
+  authenticated pass, exchange, resignation, history, and replay paths.
 - Confirm tablet and desktop layouts after the mobile pass.
 
 ## Exit criteria

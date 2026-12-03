@@ -430,6 +430,11 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     try {
       const nextGame = await submitGameAction(gameId, input);
       setGame(nextGame);
+      setReplayPosition(
+        nextGame.status === "ongoing"
+          ? nextGame.turns.length
+          : Math.max(0, nextGame.turns.length - 1),
+      );
       setFeedback(successMessage);
       setPassWarningOpen(false);
       setResignOpen(false);
