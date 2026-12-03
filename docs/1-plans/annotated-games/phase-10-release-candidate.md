@@ -38,6 +38,8 @@ The candidate must pass all four commands before any merge or deployment.
 - [x] `git diff --check` passed.
 - [x] Live schema and RLS smoke checks passed; the guarded RPC returned the
       expected owner-conflict response for a nonexistent game.
+- [x] Signed-out Reference Games checked at 390px and 375px; no horizontal
+      overflow was observed and mobile quick-place controls were present.
 - [ ] Authenticated owner-isolation and action flow manual checks.
 - [ ] Mobile-width replay and action checks, followed by tablet and desktop
       confirmation.
