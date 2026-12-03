@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import BlankTileDialog from "@/components/BlankTileDialog";
+import KeyboardTileStatus from "@/components/KeyboardTileStatus";
+import MobileTilePicker from "@/components/MobileTilePicker";
 import {
   Sheet,
   SheetContent,
@@ -43,6 +44,7 @@ import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
 import { useTurnNavigation } from "@/hooks/useTurnNavigation";
 import {
   loadPersistedGame,
+  setPersistedGameRack,
   submitGameAction,
   type PersistedGame,
 } from "@/lib/game-api";
@@ -62,6 +64,7 @@ type GameDragSource =
   | { kind: "rack"; id: string }
   | { kind: "pending"; key: string };
 type PendingGameTile = BoardTile & { tileId: string };
+type PersistedAction = Parameters<typeof submitGameAction>[1];
 
 export default function Game() {
   const { gameId } = useParams();
@@ -256,12 +259,22 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [pending, setPending] = useState<Record<string, PendingGameTile>>({});
   const [selectedRackId, setSelectedRackId] = useState<string | null>(null);
   const [wildcardKey, setWildcardKey] = useState<string | null>(null);
-  const [observedEntry, setObservedEntry] = useState("");
   const [observedRackEmpty, setObservedRackEmpty] = useState(false);
   const [exchangeSelection, setExchangeSelection] = useState<string[]>([]);
   const [exchangeOpen, setExchangeOpen] = useState(false);
   const [passWarningOpen, setPassWarningOpen] = useState(false);
   const [resignOpen, setResignOpen] = useState(false);
+  const [bagPickerMode, setBagPickerMode] = useState<
+    "user-rack" | "opponent-tiles" | null
+  >(null);
+  const [bagSelection, setBagSelection] = useState<string[]>([]);
+  const [dictionaryWarning, setDictionaryWarning] = useState<{
+    input: PersistedAction;
+    successMessage: string;
+    words: string[];
+  } | null>(null);
+  const [keyboardHotkeysEnabled, setKeyboardHotkeysEnabled] = useState(true);
+  const [keyboardBoardArmed, setKeyboardBoardArmed] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [replayPosition, setReplayPosition] = useState(0);
@@ -319,6 +332,14 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     () => validateMove(displayedBoard, pending),
     [displayedBoard, pending],
   );
+  const selectedRackTile = workingRack.find(
+    (tile) => tile.id === selectedRackId,
+  );
+  const selectedLetter = selectedRackTile
+    ? selectedRackTile.wildcard
+      ? "?"
+      : selectedRackTile.letter
+    : "";
 
   useEffect(() => {
     if (!game) return;
@@ -333,9 +354,11 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setPending({});
     setSelectedRackId(null);
     setWildcardKey(null);
-    setObservedEntry("");
     setObservedRackEmpty(false);
     setExchangeSelection([]);
+    setBagPickerMode(null);
+    setBagSelection([]);
+    setKeyboardBoardArmed(false);
   }, [game]);
 
   useEffect(() => {
@@ -343,10 +366,61 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setPending({});
     setSelectedRackId(null);
     setWildcardKey(null);
+    setKeyboardBoardArmed(false);
   }, [navigation.isHistorical]);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (
+        !keyboardHotkeysEnabled ||
+        !keyboardBoardArmed ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.isComposing ||
+        navigation.isHistorical
+      )
+        return;
+      const target = event.target as HTMLElement | null;
+      if (target?.matches('input, textarea, select, [contenteditable="true"]'))
+        return;
+      if (target?.tagName === "BUTTON" && target.dataset.boardCell !== "true")
+        return;
+      const key = event.key.toUpperCase();
+      if (!/^[A-Z?]$/.test(key)) return;
+      const tile = workingRack.find((candidate) =>
+        key === "?" ? candidate.wildcard : candidate.letter === key,
+      );
+      if (!tile) {
+        setFeedback(`There is no ${key} tile available in this rack.`);
+        return;
+      }
+      setSelectedRackId(tile.id);
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    keyboardBoardArmed,
+    keyboardHotkeysEnabled,
+    navigation.isHistorical,
+    workingRack,
+  ]);
+
+  const selectRackLetter = (letter: string) => {
+    const tile = workingRack.find((candidate) =>
+      letter === "?" ? candidate.wildcard : candidate.letter === letter,
+    );
+    if (!tile) {
+      setFeedback(`There is no ${letter} tile available in this rack.`);
+      return;
+    }
+    setSelectedRackId(tile.id);
+  };
 
   const placeTile = (row: number, col: number) => {
     if (!game || game.status === "completed" || navigation.isHistorical) return;
+    setKeyboardBoardArmed(true);
     const key = `${row},${col}`;
     if (game.board[key]) {
       setFeedback("That square is already occupied.");
@@ -396,6 +470,29 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     if (tile.wildcard) setWildcardKey(key);
   };
 
+  const undoLastPendingTile = () => {
+    const keys = Object.keys(pending);
+    const key = keys[keys.length - 1];
+    if (!key) return;
+    const tile = pending[key];
+    setPending((current) => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+    setWorkingRack((current) => [
+      ...current,
+      {
+        id: tile.tileId,
+        letter: tile.wildcard ? "?" : tile.letter,
+        points: tile.points,
+        ...(tile.wildcard ? { wildcard: true } : {}),
+      },
+    ]);
+    if (wildcardKey === key) setWildcardKey(null);
+    setSelectedRackId(null);
+  };
+
   const chooseWildcardLetter = (letter: string) => {
     if (!wildcardKey) return;
     setPending((current) =>
@@ -406,19 +503,47 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setWildcardKey(null);
   };
 
-  const addObservedTiles = () => {
-    const letters = observedEntry.toUpperCase().replace(/[^A-Z?]/g, "");
-    if (!letters) return;
-    setWorkingRack((current) => [
-      ...current,
-      ...[...letters].map((letter, index) => ({
-        id: `observed-${Date.now()}-${index}`,
-        letter,
-        points: tilePoints[letter] ?? 0,
-        ...(letter === "?" ? { wildcard: true } : {}),
-      })),
-    ]);
-    setObservedEntry("");
+  const openBagPicker = (mode: "user-rack" | "opponent-tiles") => {
+    if (!game || !currentPlayer) return;
+    setBagSelection([]);
+    setBagPickerMode(mode);
+  };
+
+  const confirmBagSelection = async () => {
+    if (!game || !currentPlayer || !bagPickerMode || !bagSelection.length)
+      return;
+    const selected = game.bag.filter((tile) => bagSelection.includes(tile.id));
+    if (!selected.length) return;
+    setActionLoading(true);
+    setFeedback("");
+    try {
+      if (bagPickerMode === "user-rack") {
+        const nextGame = await setPersistedGameRack(
+          gameId,
+          currentPlayer.id,
+          bagSelection,
+        );
+        setGame(nextGame);
+        setFeedback(
+          "Your rack is ready. Place the observed move on the board.",
+        );
+      } else {
+        setWorkingRack((current) => [...current, ...selected].slice(0, 7));
+        setFeedback(
+          "Observed tiles added. Place the opponent’s move on the board.",
+        );
+      }
+      setBagPickerMode(null);
+      setBagSelection([]);
+    } catch (requestError) {
+      setFeedback(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to save the selected tiles.",
+      );
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const runAction = async (
@@ -440,10 +565,19 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       setResignOpen(false);
       setExchangeOpen(false);
     } catch (requestError) {
-      const actionError = requestError as Error & { code?: string };
+      const actionError = requestError as Error & {
+        code?: string;
+        invalidWords?: string[];
+      };
       if (actionError.code === "pass_deadlock_warning")
         setPassWarningOpen(true);
-      else setFeedback(actionError.message || "Unable to save this action.");
+      else if (actionError.code === "dictionary_warning") {
+        setDictionaryWarning({
+          input,
+          successMessage,
+          words: actionError.invalidWords ?? [],
+        });
+      } else setFeedback(actionError.message || "Unable to save this action.");
     } finally {
       setActionLoading(false);
     }
@@ -452,6 +586,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const submitPlay = () => {
     if (!game || !currentPlayer || navigation.isHistorical || wildcardKey)
       return setFeedback("Choose a letter for every blank tile first.");
+    if (currentPlayer.role === "user" && (currentPlayer.rack?.length ?? 0) < 7)
+      return setFeedback("Choose your full rack from the tile bag first.");
     if (validation.status !== "valid") return setFeedback(validation.reason);
     const placements = Object.entries(pending).map(([key, tile]) => {
       const [row, col] = key.split(",").map(Number);
@@ -470,6 +606,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         placements,
         observedRackEmpty:
           currentPlayer.role === "opponent" && observedRackEmpty,
+        manualRack: true,
       },
       `Saved ${validation.score} points for ${currentPlayer.name}.`,
     );
@@ -503,6 +640,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       {
         type: "exchange",
         playerId: currentPlayer.id,
+        manualRack: currentPlayer.role === "user",
         ...(currentPlayer.role === "user"
           ? { tileIds: exchangeSelection }
           : { letters: selected.map((tile) => tile.letter) }),
@@ -602,6 +740,26 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           affectedKeys={validation.affectedKeys}
           moveScore={validation.score}
         />
+        {!isCompleted && !navigation.isHistorical && (
+          <div className="mt-2 space-y-2">
+            <KeyboardTileStatus
+              enabled={keyboardHotkeysEnabled}
+              armed={keyboardBoardArmed}
+              selectedLetter={selectedLetter}
+              onToggle={() => {
+                setKeyboardHotkeysEnabled((current) => !current);
+                setKeyboardBoardArmed(false);
+              }}
+            />
+            <MobileTilePicker
+              selectedLetter={selectedLetter}
+              canUndo={Object.keys(pending).length > 0}
+              onSelect={selectRackLetter}
+              onClear={() => setSelectedRackId(null)}
+              onUndo={undoLastPendingTile}
+            />
+          </div>
+        )}
         <div
           className="mt-2 rounded-xl bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground"
           aria-live="polite"
@@ -654,24 +812,14 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               Use this as a temporary input aid. It is not saved as the
               opponent’s hidden rack.
             </p>
-            <div className="mt-3 flex gap-2">
-              <Input
-                value={observedEntry}
-                onChange={(event) => setObservedEntry(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") addObservedTiles();
-                }}
-                placeholder="Letters observed, e.g. CAT"
-                className="h-11 rounded-xl"
-              />
-              <Button
-                variant="outline"
-                className="h-11 shrink-0"
-                onClick={addObservedTiles}
-              >
-                Add
-              </Button>
-            </div>
+            <Button
+              variant="outline"
+              className="mt-3 h-11 w-full"
+              onClick={() => openBagPicker("opponent-tiles")}
+              disabled={workingRack.length >= 7 || actionLoading}
+            >
+              Pick observed tiles from the bag
+            </Button>
             <label className="mt-3 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <input
                 type="checkbox"
@@ -696,11 +844,25 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                 bag
               </p>
             </div>
-            <span className="text-xs font-semibold text-primary">
-              {validation.status === "valid"
-                ? `${validation.score} pts`
-                : "Tap a tile, then tap the board"}
-            </span>
+            <div className="flex items-center gap-2">
+              {currentPlayer?.role === "user" &&
+                (currentPlayer.rack?.length ?? 0) < 7 &&
+                Object.keys(pending).length === 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openBagPicker("user-rack")}
+                    disabled={actionLoading}
+                  >
+                    Pick from bag
+                  </Button>
+                )}
+              <span className="text-xs font-semibold text-primary">
+                {validation.status === "valid"
+                  ? `${validation.score} pts`
+                  : "Tap a tile, then tap the board"}
+              </span>
+            </div>
           </div>
           <div className="flex justify-center gap-1.5 sm:gap-2">
             {workingRack.map((tile) => (
@@ -816,6 +978,79 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </Button>
         </DialogContent>
       </Dialog>
+      <Dialog
+        open={Boolean(bagPickerMode)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBagPickerMode(null);
+            setBagSelection([]);
+          }
+        }}
+      >
+        <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {bagPickerMode === "user-rack"
+                ? "Choose your rack"
+                : "Choose observed opponent tiles"}
+            </DialogTitle>
+            <DialogDescription>
+              {bagPickerMode === "user-rack"
+                ? `Select ${Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))} tile${7 - (currentPlayer?.rack?.length ?? 0) === 1 ? "" : "s"} from the visible bag. They will be placed on your rack.`
+                : "Select the tiles the opponent used. Only tiles actually placed on the board are removed from the bag."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid max-h-[45vh] grid-cols-7 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-10">
+            {game.bag.map((tile) => {
+              const selected = bagSelection.includes(tile.id);
+              const userSlots = Math.max(
+                0,
+                7 - (currentPlayer?.rack?.length ?? 0),
+              );
+              const selectionLimit =
+                bagPickerMode === "user-rack"
+                  ? userSlots
+                  : Math.max(1, 7 - workingRack.length);
+              return (
+                <button
+                  type="button"
+                  key={tile.id}
+                  onClick={() =>
+                    setBagSelection((current) =>
+                      selected
+                        ? current.filter((id) => id !== tile.id)
+                        : current.length < selectionLimit
+                          ? [...current, tile.id]
+                          : current,
+                    )
+                  }
+                  aria-pressed={selected}
+                  className={`relative grid h-12 min-w-0 place-items-center rounded-lg border text-lg font-extrabold ${selected ? "border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile text-slate-800"}`}
+                >
+                  {tile.letter}
+                  <small className="absolute bottom-0.5 right-1 text-[9px]">
+                    {tile.points}
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+          <Button
+            disabled={
+              !bagSelection.length ||
+              actionLoading ||
+              (bagPickerMode === "user-rack" &&
+                bagSelection.length !==
+                  Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0)))
+            }
+            onClick={() => void confirmBagSelection()}
+          >
+            {bagPickerMode === "user-rack"
+              ? `Place ${bagSelection.length || ""} on my rack`
+              : `Use ${bagSelection.length || ""} observed tile${bagSelection.length === 1 ? "" : "s"}`}
+          </Button>
+        </DialogContent>
+      </Dialog>
       <AlertDialog open={passWarningOpen} onOpenChange={setPassWarningOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -829,6 +1064,39 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             <AlertDialogCancel>Keep editing</AlertDialogCancel>
             <AlertDialogAction onClick={() => submitPass(true)}>
               Continue and end game
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={Boolean(dictionaryWarning)}
+        onOpenChange={(open) => {
+          if (!open) setDictionaryWarning(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Word list warning</AlertDialogTitle>
+            <AlertDialogDescription>
+              {dictionaryWarning?.words.join(", ") || "This word"} was not found
+              in either NWL or CSW. This is a reviewer game, so you can still
+              save the observed move if you want.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Go back</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (!dictionaryWarning) return;
+                const warning = dictionaryWarning;
+                setDictionaryWarning(null);
+                void runAction(
+                  { ...warning.input, allowUnknownWords: true },
+                  warning.successMessage,
+                );
+              }}
+            >
+              Continue and save
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

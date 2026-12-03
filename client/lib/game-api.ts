@@ -19,6 +19,12 @@ export type PersistedGame = {
   endedBy: string | null;
   endedAt: string | null;
   board: Record<string, BoardTile>;
+  bag: Array<{
+    id: string;
+    letter: string;
+    points: number;
+    wildcard?: boolean;
+  }>;
   bagCount: number;
   players: Array<{
     id: string;
@@ -104,15 +110,36 @@ export async function submitGameAction(
     const errorBody = response.clone();
     const error = new Error(await readApiError(response)) as Error & {
       code?: string;
+      invalidWords?: string[];
     };
     try {
-      const body = (await errorBody.json()) as { code?: string };
+      const body = (await errorBody.json()) as {
+        code?: string;
+        invalidWords?: string[];
+      };
       error.code = body.code;
+      error.invalidWords = body.invalidWords;
     } catch {
       // The response already has a useful message.
     }
     throw error;
   }
+  return response.json() as Promise<PersistedGame>;
+}
+
+export async function setPersistedGameRack(
+  gameId: string,
+  playerId: string,
+  tileIds: string[],
+): Promise<PersistedGame> {
+  const response = await authenticatedRequest(
+    `/api/games/${encodeURIComponent(gameId)}/rack`,
+    {
+      method: "POST",
+      body: JSON.stringify({ playerId, tileIds }),
+    },
+  );
+  if (!response.ok) throw new Error(await readApiError(response));
   return response.json() as Promise<PersistedGame>;
 }
 

@@ -11,7 +11,6 @@ export default function GameSetup() {
   const navigate = useNavigate();
   const [opponentName, setOpponentName] = useState("Opponent");
   const [firstPlayer, setFirstPlayer] = useState<FirstPlayerRole>("user");
-  const [dictionary, setDictionary] = useState<"TWL" | "CSW">("TWL");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +21,6 @@ export default function GameSetup() {
       const game = await createPersistedGame({
         opponentName,
         firstPlayer,
-        dictionary,
       });
       navigate(`/games/${game.id}`);
     } catch (requestError) {
@@ -81,7 +79,7 @@ export default function GameSetup() {
               className="mt-2 h-11 rounded-xl"
             />
           </label>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4">
             <fieldset>
               <legend className="text-sm font-semibold">First turn</legend>
               <div className="mt-2 grid grid-cols-2 gap-2">
@@ -99,19 +97,10 @@ export default function GameSetup() {
                 </ChoiceButton>
               </div>
             </fieldset>
-            <label className="text-sm font-semibold">
-              Dictionary
-              <select
-                value={dictionary}
-                onChange={(event) =>
-                  setDictionary(event.target.value as "TWL" | "CSW")
-                }
-                className="mt-2 flex h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
-              >
-                <option value="TWL">TWL — North American English</option>
-                <option value="CSW">CSW — International English</option>
-              </select>
-            </label>
+            <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground">
+              Words are checked against both NWL and CSW. If a word is missing
+              from both lists, you can review the warning and continue anyway.
+            </p>
           </div>
         </div>
       </section>

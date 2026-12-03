@@ -20,6 +20,8 @@ export type GameActionInput = {
   letters?: string[];
   observedRackEmpty?: boolean;
   confirmEnd?: boolean;
+  allowUnknownWords?: boolean;
+  manualRack?: boolean;
 };
 
 export type GameStatus = "setup" | "ongoing" | "completed";

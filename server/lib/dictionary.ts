@@ -19,7 +19,16 @@ export type DictionaryCheckResult = {
   dictionary: DictionaryName;
 };
 
-const SOURCES: Record<DictionaryName, { file: string; parseLines: (contents: string) => string[] }> = {
+export type MultiDictionaryCheckResult = {
+  valid: boolean;
+  invalidWords: string[];
+  dictionaries: DictionaryName[];
+};
+
+const SOURCES: Record<
+  DictionaryName,
+  { file: string; parseLines: (contents: string) => string[] }
+> = {
   CSW2024: { file: "CSW2024.txt", parseLines: parseCswLines },
   NWL2023: { file: "NWL2023.txt", parseLines: parseNwlLines },
 };
@@ -41,17 +50,37 @@ export function loadDictionary(name: DictionaryName): Dictionary {
   const cached = loaded.get(file);
   if (cached) return cached;
   if (!existsSync(file)) {
-    throw new DictionaryUnavailableError(`Word list ${name} was not found at ${file}. Set DICTIONARY_DIR or add the file.`);
+    throw new DictionaryUnavailableError(
+      `Word list ${name} was not found at ${file}. Set DICTIONARY_DIR or add the file.`,
+    );
   }
-  const dictionary = createDictionary(SOURCES[name].parseLines(readFileSync(file, "utf8")));
+  const dictionary = createDictionary(
+    SOURCES[name].parseLines(readFileSync(file, "utf8")),
+  );
   loaded.set(file, dictionary);
   return dictionary;
 }
 
-export function checkWords(name: DictionaryName, words: string[]): DictionaryCheckResult {
+export function checkWords(
+  name: DictionaryName,
+  words: string[],
+): DictionaryCheckResult {
   const dictionary = loadDictionary(name);
   const invalidWords = words.filter((word) => !dictionary.isWord(word));
   return { valid: invalidWords.length === 0, invalidWords, dictionary: name };
+}
+
+export function checkWordsInDictionaries(
+  words: string[],
+): MultiDictionaryCheckResult {
+  const dictionaries: DictionaryName[] = ["NWL2023", "CSW2024"];
+  const checks = dictionaries.map((dictionary) =>
+    checkWords(dictionary, words),
+  );
+  const invalidWords = words.filter((word) =>
+    checks.every((check) => check.invalidWords.includes(word)),
+  );
+  return { valid: invalidWords.length === 0, invalidWords, dictionaries };
 }
 
 export function createDictionary(words: Iterable<string>): Dictionary {

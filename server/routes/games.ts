@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Router, type Response } from "express";
 import { getSupabase } from "../db/supabase.js";
-import { checkWords } from "../lib/dictionary.js";
-import type { DictionaryName } from "@shared/api";
+import { checkWordsInDictionaries } from "../lib/dictionary.js";
 import type {
   CreateGameInput,
   GameActionInput,
@@ -47,8 +46,6 @@ type GamePlayerRow = {
   turn_order: number;
 };
 
-const dictionaryFor = (dictionary: string): DictionaryName =>
-  dictionary === "TWL" || dictionary === "US" ? "NWL2023" : "CSW2024";
 const keyFor = (row: number, col: number) => `${row},${col}`;
 const isRackTile = (value: unknown): value is RackTile => {
   if (!value || typeof value !== "object") return false;
@@ -82,7 +79,9 @@ function normalizedCreateInput(value: unknown): Required<CreateGameInput> {
   return {
     opponentName: opponentName || "Opponent",
     firstPlayer: input.firstPlayer === "opponent" ? "opponent" : "user",
-    dictionary: input.dictionary === "CSW" ? "CSW" : "TWL",
+    // Kept for compatibility with the existing database column. New games
+    // validate against both word lists and no longer expose this choice.
+    dictionary: "TWL",
   };
 }
 
@@ -100,7 +99,10 @@ async function cleanupCreatedGame(gameId: string, playerIds: string[]) {
     .delete()
     .in("id", playerIds);
   if (playersCleanupError)
-    console.error("Unable to clean up failed game players", playersCleanupError);
+    console.error(
+      "Unable to clean up failed game players",
+      playersCleanupError,
+    );
 }
 
 async function loadGame(gameId: string, currentOwnerId: string) {
@@ -156,6 +158,7 @@ async function loadGame(gameId: string, currentOwnerId: string) {
     endedAt: game.ended_at,
     opponentName: game.opponent_name,
     board: game.board ?? {},
+    bag,
     bagCount: bag.length,
     players: memberships.map((membership) => ({
       id: membership.player_id,
@@ -276,10 +279,8 @@ router.post("/", async (req, res) => {
     const opponentPlayerId = randomUUID();
     const firstPlayerId =
       input.firstPlayer === "user" ? userPlayerId : opponentPlayerId;
-    const { drawn: userRack, remaining: remainingBag } = drawTiles(
-      createTileBag(),
-      7,
-    );
+    const userRack: RackTile[] = [];
+    const remainingBag = createTileBag();
 
     const { error: playersError } = await getSupabase()
       .from("players")
@@ -336,6 +337,89 @@ router.post("/", async (req, res) => {
   } catch (error) {
     console.error("Unable to create game", error);
     res.status(500).json({ error: "Unable to create game." });
+  }
+});
+
+router.post("/:gameId/rack", async (req, res) => {
+  try {
+    const currentOwnerId = ownerId(res);
+    const game = await loadGame(req.params.gameId, currentOwnerId);
+    if (!game) return res.status(404).json({ error: "Game not found." });
+    if (game.status !== "ongoing")
+      return res.status(409).json({ error: "This game is already completed." });
+
+    const input = (req.body ?? {}) as {
+      playerId?: string;
+      tileIds?: string[];
+    };
+    if (!input.playerId || !Array.isArray(input.tileIds))
+      return res
+        .status(422)
+        .json({ error: "A player and tile selection are required." });
+    if (game.currentPlayerId !== input.playerId)
+      return res.status(409).json({ error: "It is not this player's turn." });
+
+    const player = game.players.find(
+      (candidate) => candidate.id === input.playerId,
+    );
+    if (!player)
+      return res.status(403).json({ error: "Player is not in this game." });
+    if (player.role !== "user")
+      return res
+        .status(422)
+        .json({ error: "Only your rack can be selected and saved." });
+
+    const currentRack = player.rack ?? [];
+    const tileIds = input.tileIds.map(String);
+    const remainingSlots = 7 - currentRack.length;
+    if (!tileIds.length || tileIds.length > remainingSlots)
+      return res.status(422).json({
+        error: `Choose between one and ${Math.max(1, remainingSlots)} tiles.`,
+      });
+    if (new Set(tileIds).size !== tileIds.length)
+      return res
+        .status(422)
+        .json({ error: "A tile can only be selected once." });
+
+    const selected = tileIds.map((tileId) =>
+      game.bag.find((tile) => tile.id === tileId),
+    );
+    if (selected.some((tile) => !tile))
+      return res.status(422).json({
+        error: "Every selected tile must come from the tile bag.",
+      });
+
+    const selectedTiles = selected.filter((tile): tile is RackTile =>
+      Boolean(tile),
+    );
+    const selectedIds = new Set(selectedTiles.map((tile) => tile.id));
+    await recordActionWithRpc({
+      game,
+      player,
+      owner: currentOwnerId,
+      actionType: null,
+      move: [],
+      words: [],
+      score: 0,
+      boardAfter: game.board,
+      bagAfter: game.bag.filter((tile) => !selectedIds.has(tile.id)),
+      rackAfter: [...currentRack, ...selectedTiles],
+      updateRack: true,
+      passStreak: game.passStreak,
+      nextPlayerId: game.currentPlayerId,
+      endedReason: null,
+      now: new Date().toISOString(),
+      turnNumber: 0,
+    });
+    return res.json(await loadGame(game.id, currentOwnerId));
+  } catch (error) {
+    console.error("Unable to select game rack", error);
+    if (isActionConflict(error))
+      return res.status(409).json({
+        error:
+          "The game changed before the rack was saved. Reload and try again.",
+      });
+    return res.status(500).json({ error: "Unable to save the selected rack." });
   }
 });
 
@@ -457,6 +541,7 @@ router.post("/:gameId/actions", async (req, res) => {
           error: "There must be at least seven tiles in the bag to exchange.",
         });
 
+      const manualRack = input.manualRack === true;
       let rackAfter: RackTile[] | null = null;
       let bagAfter = bag;
       let move: unknown = { letters };
@@ -475,17 +560,28 @@ router.post("/:gameId/actions", async (req, res) => {
         const returned = selected.filter((tile): tile is RackTile =>
           Boolean(tile),
         );
-        const exchangedBag = shuffleTiles([...bag, ...returned]);
-        const draw = drawTiles(exchangedBag, returned.length);
-        rackAfter = [
-          ...player.rack.filter((tile) => !tileIds.includes(tile.id)),
-          ...draw.drawn,
-        ];
-        bagAfter = draw.remaining;
+        if (manualRack) {
+          rackAfter = player.rack.filter((tile) => !tileIds.includes(tile.id));
+          bagAfter = shuffleTiles([...bag, ...returned]);
+        } else {
+          const exchangedBag = shuffleTiles([...bag, ...returned]);
+          const draw = drawTiles(exchangedBag, returned.length);
+          rackAfter = [
+            ...player.rack.filter((tile) => !tileIds.includes(tile.id)),
+            ...draw.drawn,
+          ];
+          bagAfter = draw.remaining;
+        }
         move = {
           tileIds,
           returned: returned.map((tile) => tile.letter),
-          drawn: draw.drawn.map((tile) => tile.letter),
+          ...(manualRack
+            ? { drawn: [] }
+            : {
+                drawn: (rackAfter ?? [])
+                  .slice(-returned.length)
+                  .map((tile) => tile.letter),
+              }),
         };
       } else if (letters.some((letter) => !/^[A-Z?]$/.test(letter))) {
         return res.status(422).json({
@@ -550,6 +646,10 @@ router.post("/:gameId/actions", async (req, res) => {
       const rackTile = player.rack?.find(
         (tile) => tile.id === placement.tileId,
       );
+      const bagTile =
+        !player.rack && placement.tileId
+          ? bag.find((tile) => tile.id === placement.tileId)
+          : undefined;
       if (player.rack) {
         if (!rackTile || usedTileIds.has(rackTile.id))
           return res.status(422).json({
@@ -560,8 +660,20 @@ router.post("/:gameId/actions", async (req, res) => {
             .status(422)
             .json({ error: "A submitted tile letter is invalid." });
         usedTileIds.add(rackTile.id);
+      } else if (placement.tileId) {
+        if (!bagTile || usedTileIds.has(bagTile.id))
+          return res.status(422).json({
+            error: "An observed tile must come from the tile bag.",
+          });
+        if (!bagTile.wildcard && bagTile.letter !== letter)
+          return res
+            .status(422)
+            .json({ error: "A submitted tile letter is invalid." });
+        usedTileIds.add(bagTile.id);
       }
-      const wildcard = Boolean(rackTile?.wildcard || placement.wildcard);
+      const wildcard = Boolean(
+        rackTile?.wildcard || bagTile?.wildcard || placement.wildcard,
+      );
       const tileId =
         rackTile?.id ?? placement.tileId ?? `observed-${randomUUID()}`;
       pending[key] = {
@@ -582,27 +694,35 @@ router.post("/:gameId/actions", async (req, res) => {
     const validation = validateMove(game.board, pending);
     if (validation.status !== "valid")
       return res.status(422).json({ error: validation.reason, validation });
-    const dictionary = checkWords(
-      dictionaryFor(game.dictionary),
-      validation.words,
-    );
-    if (!dictionary.valid)
-      return res.status(422).json({
-        error: `Some words are not valid: ${dictionary.invalidWords.join(", ")}.`,
+    const dictionary = checkWordsInDictionaries(validation.words);
+    if (!dictionary.valid && input.allowUnknownWords !== true)
+      return res.status(409).json({
+        code: "dictionary_warning",
+        invalidWords: dictionary.invalidWords,
+        dictionaries: dictionary.dictionaries,
+        error: `These words were not found in NWL or CSW: ${dictionary.invalidWords.join(", ")}.`,
       });
 
     const boardAfter = { ...game.board, ...pending };
-    const draw = player.rack
-      ? drawTiles(bag, usedTileIds.size)
-      : { drawn: [], remaining: bag };
-    const rackAfter = player.rack
-      ? [
+    const manualRack = input.manualRack === true;
+    let bagAfter = bag;
+    let rackAfter: RackTile[] | null = null;
+    if (player.rack) {
+      if (manualRack) {
+        rackAfter = player.rack.filter((tile) => !usedTileIds.has(tile.id));
+      } else {
+        const draw = drawTiles(bag, usedTileIds.size);
+        rackAfter = [
           ...player.rack.filter((tile) => !usedTileIds.has(tile.id)),
           ...draw.drawn,
-        ]
-      : null;
+        ];
+        bagAfter = draw.remaining;
+      }
+    } else if (usedTileIds.size) {
+      bagAfter = bag.filter((tile) => !usedTileIds.has(tile.id));
+    }
     const endsGame = playEndsWithEmptyRack(
-      draw.remaining.length,
+      bagAfter.length,
       rackAfter?.length ?? null,
       input.observedRackEmpty === true,
     );
@@ -616,7 +736,7 @@ router.post("/:gameId/actions", async (req, res) => {
       words: validation.words,
       score: validation.score,
       boardAfter,
-      bagAfter: draw.remaining,
+      bagAfter,
       rackAfter,
       updateRack: player.rack !== null,
       passStreak: 0,
@@ -628,12 +748,10 @@ router.post("/:gameId/actions", async (req, res) => {
   } catch (error) {
     console.error("Unable to submit game action", error);
     if (isActionConflict(error))
-      return res
-        .status(409)
-        .json({
-          error:
-            "The game changed before this action was saved. Reload and try again.",
-        });
+      return res.status(409).json({
+        error:
+          "The game changed before this action was saved. Reload and try again.",
+      });
     return res.status(500).json({ error: "Unable to submit game action." });
   }
 });
@@ -843,10 +961,7 @@ router.post("/:gameId/moves", async (req, res) => {
     const validation = validateMove(game.board, pending);
     if (validation.status !== "valid")
       return res.status(422).json({ error: validation.reason, validation });
-    const dictionary = checkWords(
-      dictionaryFor(game.dictionary),
-      validation.words,
-    );
+    const dictionary = checkWordsInDictionaries(validation.words);
     if (!dictionary.valid)
       return res.status(422).json({
         error: `Some words are not valid: ${dictionary.invalidWords.join(", ")}.`,
