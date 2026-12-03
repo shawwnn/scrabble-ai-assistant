@@ -60,7 +60,7 @@ pnpm db:seed-references
 
 The seed command reads fixture and gameplay JSON from the repository and upserts it into Supabase. It is safe to run again when the files change.
 
-Private annotated-game persistence uses [the game migration](../supabase/migrations/20261202_annotated_games.sql). Apply it after the profile migration before enabling user-game creation. Apply [the atomic action RPC migration](../supabase/migrations/20261202_annotated_games_action_rpc.sql) immediately afterward; action submission depends on that function to update the game, player rack, and turn history as one guarded transaction. Game APIs are server-protected and scope records to the authenticated owner.
+Private annotated-game persistence uses [the game migration](../supabase/migrations/20261202_annotated_games.sql). Apply it after the profile migration before enabling user-game creation. If the project already has the original prototype `games`, `players`, `game_players`, or `turns` tables, apply [the compatibility migration](../supabase/migrations/20261202_annotated_games_compatibility.sql) next; it adds the missing columns and owner policies without deleting captured rows. Apply [the atomic action RPC migration](../supabase/migrations/20261202_annotated_games_action_rpc.sql) afterward; action submission depends on that function to update the game, player rack, and turn history as one guarded transaction. Game APIs are server-protected and scope records to the authenticated owner.
 
 ## Normal development flow
 

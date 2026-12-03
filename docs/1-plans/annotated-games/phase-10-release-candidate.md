@@ -29,7 +29,8 @@ The candidate must pass all four commands before any merge or deployment.
 
 ## Manual gates
 
-- Apply `20261202_annotated_games.sql` and then
+- Apply `20261202_annotated_games.sql`, the compatibility migration when
+  upgrading the existing prototype schema, and then
   `20261202_annotated_games_action_rpc.sql` in a non-production Supabase
   project.
 - Verify owner isolation with a second authenticated identity.
