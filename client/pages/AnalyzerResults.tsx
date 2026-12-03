@@ -219,6 +219,7 @@ export default function AnalyzerResults() {
               onBoardTileDragStart={boardFocused ? undefined : editor.setDraggedBoardKey}
               onBoardTilePointerDown={boardFocused ? undefined : (key, event) => editor.startPointerDrag({ kind: "board", key }, event)}
               shouldSuppressClick={boardFocused ? undefined : editor.consumeSuppressedClick}
+              dragState={boardFocused ? null : editor.dragState}
             />
           </div>
           <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
@@ -230,6 +231,7 @@ export default function AnalyzerResults() {
                   readOnly={boardFocused}
                   selectedIndex={editor.selectedRackIndex}
                   draggedIndex={editor.draggedRackIndex}
+                  dragTarget={boardFocused ? null : editor.dragState?.target}
                   ariaLabel={`Current rack: ${currentRack.join(" ")}`}
                   className="mt-2"
                   onPointerDown={(index, event) => editor.startPointerDrag({ kind: "rack", index }, event)}

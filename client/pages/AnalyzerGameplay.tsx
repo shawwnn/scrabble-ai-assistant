@@ -307,6 +307,7 @@ export default function AnalyzerGameplay() {
                   editor.startPointerDrag({ kind: "board", key }, event)
                 }
                 shouldSuppressClick={editor.consumeSuppressedClick}
+                dragState={editor.dragState}
               />
               {!hasVerifiedBoard && !turn.boardAfter && (
                 <p className="rounded-xl border border-dashed border-amber-300 bg-amber-50 p-3 text-sm leading-5 text-amber-800">
@@ -333,6 +334,7 @@ export default function AnalyzerGameplay() {
                 value={editor.rack}
                 selectedIndex={editor.selectedRackIndex}
                 draggedIndex={editor.draggedRackIndex}
+                dragTarget={editor.dragState?.target}
                 ariaLabel="Reference rack tiles"
                 onPointerDown={(index, event) =>
                   editor.startPointerDrag({ kind: "rack", index }, event)

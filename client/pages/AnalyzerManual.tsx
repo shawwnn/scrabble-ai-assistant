@@ -262,6 +262,7 @@ export default function AnalyzerManual() {
             value={editor.rack}
             selectedIndex={editor.selectedRackIndex}
             draggedIndex={editor.draggedRackIndex}
+            dragTarget={editor.dragState?.target}
             className="mt-1"
             onPointerDown={(index, event) =>
               editor.startPointerDrag({ kind: "rack", index }, event)
@@ -419,6 +420,7 @@ export default function AnalyzerManual() {
                   editor.startPointerDrag({ kind: "board", key }, event)
                 }
                 shouldSuppressClick={editor.consumeSuppressedClick}
+                dragState={editor.dragState}
               />
             </div>
           </div>

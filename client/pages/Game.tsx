@@ -47,6 +47,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
+import RackTileRow from "@/components/RackTileRow";
 import GameAnalysisPanel from "@/components/game/GameAnalysisPanel";
 import ReplayStateBanner from "@/components/game/ReplayStateBanner";
 import TurnPager from "@/components/game/TurnPager";
@@ -278,7 +279,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [pending, setPending] = useState<Record<string, PendingGameTile>>({});
   const [selectedRackId, setSelectedRackId] = useState<string | null>(null);
   const [draggedRackId, setDraggedRackId] = useState<string | null>(null);
-  const [draggedPendingKey, setDraggedPendingKey] = useState<string | null>(null);
+  const [draggedPendingKey, setDraggedPendingKey] = useState<string | null>(
+    null,
+  );
   const [wildcardKey, setWildcardKey] = useState<string | null>(null);
   const [observedRackEmpty, setObservedRackEmpty] = useState(false);
   const [exchangeSelection, setExchangeSelection] = useState<string[]>([]);
@@ -501,9 +504,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       setFeedback("Choose a tile first.");
       return;
     }
-    const tile = workingRack.find(
-      (candidate) => candidate.id === rackId,
-    );
+    const tile = workingRack.find((candidate) => candidate.id === rackId);
     if (!tile) return;
     setPending((current) => ({
       ...current,
@@ -561,7 +562,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setFeedback("Tile moved. The move was validated again.");
   };
 
-  const returnPendingTileToRack = (fromKey: string, rackIndex = workingRack.length) => {
+  const returnPendingTileToRack = (
+    fromKey: string,
+    rackIndex = workingRack.length,
+  ) => {
     const tile = pending[fromKey];
     if (!tile) return;
     const rackTile: Tile = {
@@ -576,18 +580,26 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       delete next[fromKey];
       return next;
     });
-    setWorkingRack((current) => [
-      ...current.slice(0, insertionIndex),
-      rackTile,
-      ...current.slice(insertionIndex),
-    ].slice(0, 7));
+    setWorkingRack((current) =>
+      [
+        ...current.slice(0, insertionIndex),
+        rackTile,
+        ...current.slice(insertionIndex),
+      ].slice(0, 7),
+    );
     if (wildcardKey === fromKey) setWildcardKey(null);
     setDraggedPendingKey(null);
     setSelectedRackId(null);
   };
 
   const loadAnalysisMove = (move: Move | null) => {
-    if (!move || !game || game.status === "completed" || navigation.isHistorical) return;
+    if (
+      !move ||
+      !game ||
+      game.status === "completed" ||
+      navigation.isHistorical
+    )
+      return;
     const availableRack = [
       ...workingRack,
       ...Object.values(pending).map((tile) => ({
@@ -600,10 +612,14 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     const nextPending: Record<string, PendingGameTile> = {};
     for (const tile of move.tiles) {
       const rackIndex = availableRack.findIndex((candidate) =>
-        tile.blank ? candidate.wildcard : !candidate.wildcard && candidate.letter === tile.letter,
+        tile.blank
+          ? candidate.wildcard
+          : !candidate.wildcard && candidate.letter === tile.letter,
       );
       if (rackIndex < 0) {
-        setFeedback("The selected analysis move uses tiles not available in the current rack.");
+        setFeedback(
+          "The selected analysis move uses tiles not available in the current rack.",
+        );
         return;
       }
       const rackTile = availableRack.splice(rackIndex, 1)[0];
@@ -619,8 +635,19 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setWorkingRack(availableRack);
     setSelectedRackId(null);
     setWildcardKey(null);
-    setFeedback(`${move.word} loaded onto the board. You can drag or adjust the tiles.`);
+    setFeedback(
+      `${move.word} loaded onto the board. You can drag or adjust the tiles.`,
+    );
   };
+
+  const canDropOnBoard = (source: GameDragSource, row: number, col: number): boolean => {
+    const key = `${row},${col}`;
+    if (source.kind === "pending") return source.key === key || (!displayedBoard[key] && !pending[key]);
+    return !displayedBoard[key] && !pending[key];
+  };
+
+  const canDropOnRack = (source: GameDragSource): boolean =>
+    source.kind === "rack" || workingRack.length < 7;
 
   const pointerDrag = usePointerDragDrop<GameDragSource>({
     onDrop: (source, row, col) => {
@@ -634,7 +661,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         returnPendingTileToRack(source.key, index);
         return;
       }
-      const fromIndex = workingRack.findIndex((candidate) => candidate.id === source.id);
+      const fromIndex = workingRack.findIndex(
+        (candidate) => candidate.id === source.id,
+      );
       if (fromIndex < 0 || fromIndex === index) return;
       setWorkingRack((current) => {
         const next = [...current];
@@ -643,6 +672,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         return next;
       });
     },
+    canDropOnBoard,
+    canDropOnRack,
+    onInvalidDrop: () =>
+      setFeedback("Drop the tile on a highlighted board square or rack slot."),
   });
 
   const chooseWildcardLetter = (letter: string) => {
@@ -992,7 +1025,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             isCompleted || navigation.isHistorical
               ? undefined
               : (row, col) => {
-                  if (draggedPendingKey) movePendingTile(draggedPendingKey, row, col);
+                  if (draggedPendingKey)
+                    movePendingTile(draggedPendingKey, row, col);
                   else if (draggedRackId) placeTile(row, col, draggedRackId);
                   setDraggedRackId(null);
                   setDraggedPendingKey(null);
@@ -1001,6 +1035,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           validationStatus={validation.status}
           affectedKeys={validation.affectedKeys}
           moveScore={validation.score}
+          dragState={pointerDrag.dragState}
         />
         {!isCompleted && !navigation.isHistorical && (
           <div className="mt-2 space-y-2">
@@ -1062,25 +1097,23 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               {rackCelebration.addedTileIds.length === 1 ? "" : "s"} added
             </span>
           </div>
-          <div className="mt-3 flex justify-center gap-1.5 sm:gap-2">
-            {rackCelebration.tiles.map((tile, index) => {
-              const isNew = rackCelebration.addedTileIds.includes(tile.id);
-              return (
-                <div
-                  key={tile.id}
-                  className={`relative grid h-14 min-w-10 max-w-14 flex-1 place-items-center rounded-lg border text-xl font-extrabold shadow-sm sm:h-16 ${isNew ? "animate-pulse border-primary bg-primary/10 text-primary ring-2 ring-primary/30" : "border-amber-200 bg-tile text-slate-800"}`}
-                  style={
-                    isNew ? { animationDelay: `${index * 100}ms` } : undefined
-                  }
-                >
-                  {tile.letter}
-                  <small className="absolute bottom-1 right-1 text-[9px]">
-                    {tile.points}
-                  </small>
-                </div>
-              );
-            })}
-          </div>
+          <RackTileRow
+            tiles={rackCelebration.tiles}
+            readOnly
+            showEmptySlots={false}
+            ariaLabel="Replenished rack tiles"
+            className="mt-3"
+            getTileClassName={(tile) =>
+              rackCelebration.addedTileIds.includes(tile.id ?? "")
+                ? "animate-pulse border-primary bg-primary/10 text-primary ring-2 ring-primary/30"
+                : undefined
+            }
+            getTileStyle={(tile, index) =>
+              rackCelebration.addedTileIds.includes(tile.id ?? "")
+                ? { animationDelay: `${index * 100}ms` }
+                : undefined
+            }
+          />
         </section>
       )}
       <ReplayStateBanner
@@ -1181,48 +1214,53 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               </span>
             </div>
           </div>
-          <div className="flex justify-center gap-1.5 sm:gap-2">
-            {workingRack.map((tile, index) => (
-              <button
-                type="button"
-                key={tile.id}
-                draggable
-                data-rack-tile-index={index}
-                onPointerDown={(event) =>
-                  pointerDrag.startPointerDrag({ kind: "rack", id: tile.id }, event)
-                }
-                onDragStart={() => setDraggedRackId(tile.id)}
-                onDragEnd={() => setDraggedRackId(null)}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  if (draggedPendingKey) returnPendingTileToRack(draggedPendingKey, index);
-                  else if (draggedRackId) {
-                    const fromIndex = workingRack.findIndex((candidate) => candidate.id === draggedRackId);
-                    if (fromIndex >= 0 && fromIndex !== index) {
-                      setWorkingRack((current) => {
-                        const next = [...current];
-                        const [moved] = next.splice(fromIndex, 1);
-                        next.splice(index > fromIndex ? index - 1 : index, 0, moved);
-                        return next;
-                      });
-                    }
-                  }
-                }}
-                onClick={() => {
-                  if (pointerDrag.consumeSuppressedClick()) return;
-                  setSelectedRackId(tile.id);
-                }}
-                aria-pressed={selectedRackId === tile.id}
-                className={`relative grid h-14 min-w-10 max-w-14 flex-1 touch-none place-items-center rounded-lg border text-xl font-extrabold shadow-sm sm:h-16 ${selectedRackId === tile.id ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile text-slate-800"}`}
-              >
-                {tile.letter}
-                <small className="absolute bottom-1 right-1 text-[9px]">
-                  {tile.points}
-                </small>
-              </button>
-            ))}
-          </div>
+          <RackTileRow
+            tiles={workingRack}
+            selectedIndex={workingRack.findIndex(
+              (tile) => tile.id === selectedRackId,
+            )}
+            draggedIndex={workingRack.findIndex(
+              (tile) => tile.id === draggedRackId,
+            )}
+            dragTarget={pointerDrag.dragState?.target}
+            ariaLabel="Current rack tiles"
+            onPointerDown={(index, event) => {
+              const tile = workingRack[index];
+              if (tile) {
+                pointerDrag.startPointerDrag(
+                  { kind: "rack", id: tile.id },
+                  event,
+                );
+              }
+            }}
+            onDragStart={(index) => {
+              const tile = workingRack[index];
+              if (tile) setDraggedRackId(tile.id);
+            }}
+            onDragEnd={() => setDraggedRackId(null)}
+            onSelectIndex={(index) => {
+              if (pointerDrag.consumeSuppressedClick()) return;
+              const tile = workingRack[index];
+              if (tile) setSelectedRackId(tile.id);
+            }}
+            onDropIndex={(index) => {
+              if (draggedPendingKey) {
+                returnPendingTileToRack(draggedPendingKey, index);
+                return;
+              }
+              if (!draggedRackId) return;
+              const fromIndex = workingRack.findIndex(
+                (tile) => tile.id === draggedRackId,
+              );
+              if (fromIndex < 0 || fromIndex === index) return;
+              setWorkingRack((current) => {
+                const next = [...current];
+                const [moved] = next.splice(fromIndex, 1);
+                next.splice(index > fromIndex ? index - 1 : index, 0, moved);
+                return next;
+              });
+            }}
+          />
           <div
             className="mt-3 rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
             aria-live="polite"
@@ -1311,26 +1349,27 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               seven tiles remaining.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-wrap justify-center gap-2">
-            {workingRack.map((tile) => (
-              <button
-                type="button"
-                key={tile.id}
-                onClick={() =>
-                  setExchangeSelection((current) =>
-                    current.includes(tile.id)
-                      ? current.filter((id) => id !== tile.id)
-                      : current.length < 7
-                        ? [...current, tile.id]
-                        : current,
-                  )
-                }
-                className={`relative grid h-12 w-10 place-items-center rounded-lg border text-lg font-extrabold ${exchangeSelection.includes(tile.id) ? "border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}
-              >
-                {tile.letter}
-              </button>
-            ))}
-          </div>
+          <RackTileRow
+            tiles={workingRack}
+            variant="compact"
+            showEmptySlots={false}
+            selectedIndices={workingRack.flatMap((tile, index) =>
+              exchangeSelection.includes(tile.id) ? [index] : [],
+            )}
+            ariaLabel="Tiles selected for exchange"
+            className="mx-auto mt-2"
+            onSelectIndex={(index) => {
+              const tile = workingRack[index];
+              if (!tile) return;
+              setExchangeSelection((current) =>
+                current.includes(tile.id)
+                  ? current.filter((id) => id !== tile.id)
+                  : current.length < 7
+                    ? [...current, tile.id]
+                    : current,
+              );
+            }}
+          />
           <Button
             disabled={!exchangeSelection.length || actionLoading}
             onClick={submitExchange}
@@ -1659,6 +1698,15 @@ function PrototypeGame() {
     setFeedback("Pending tile moved. The move was validated again.");
   };
 
+  const canDropOnBoard = (source: GameDragSource, row: number, col: number): boolean => {
+    const key = `${row},${col}`;
+    if (source.kind === "pending") return source.key === key || (!board[key] && !pending[key]);
+    return !board[key] && !pending[key];
+  };
+
+  const canDropOnRack = (source: GameDragSource): boolean =>
+    source.kind === "rack" || currentRack.length < 7;
+
   const pointerDrag = usePointerDragDrop<GameDragSource>({
     onDrop: (source, row, col) => {
       if (source.kind === "pending") movePendingTile(source.key, row, col);
@@ -1666,6 +1714,10 @@ function PrototypeGame() {
       setDraggedRackId(null);
       setDraggedPendingKey(null);
     },
+    canDropOnBoard,
+    canDropOnRack,
+    onInvalidDrop: () =>
+      setFeedback("Drop the tile on a highlighted board square or rack slot."),
   });
 
   const chooseWildcardLetter = (letter: string) => {
@@ -1812,6 +1864,7 @@ function PrototypeGame() {
               affectedKeys={validation.affectedKeys}
               validationStatus={validation.status}
               moveScore={validation.score}
+              dragState={pointerDrag.dragState}
               onCellClick={placeTile}
               onPendingDragStart={setDraggedPendingKey}
               onPendingTilePointerDown={(key, event) =>
@@ -1862,34 +1915,36 @@ function PrototypeGame() {
               )}
             </div>
             {currentRack.length ? (
-              <div className="flex justify-center gap-1.5 sm:gap-2">
-                {currentRack.map((tile) => (
-                  <button
-                    type="button"
-                    key={tile.id}
-                    draggable
-                    onPointerDown={(event) =>
-                      pointerDrag.startPointerDrag(
-                        { kind: "rack", id: tile.id },
-                        event,
-                      )
-                    }
-                    onDragStart={() => setDraggedRackId(tile.id)}
-                    onDragEnd={() => setDraggedRackId(null)}
-                    onClick={() => {
-                      if (pointerDrag.consumeSuppressedClick()) return;
-                      setSelectedRackId(tile.id);
-                    }}
-                    aria-pressed={selectedRackId === tile.id}
-                    className={`relative grid h-14 min-w-10 flex-1 max-w-14 touch-none place-items-center rounded-lg border text-xl font-extrabold shadow-sm sm:h-16 ${selectedRackId === tile.id ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile text-slate-800 hover:-translate-y-0.5"}`}
-                  >
-                    {tile.letter}
-                    <small className="absolute bottom-1 right-1 text-[9px]">
-                      {tile.points}
-                    </small>
-                  </button>
-                ))}
-              </div>
+              <RackTileRow
+                tiles={currentRack}
+                selectedIndex={currentRack.findIndex(
+                  (tile) => tile.id === selectedRackId,
+                )}
+                draggedIndex={currentRack.findIndex(
+                  (tile) => tile.id === draggedRackId,
+                )}
+                dragTarget={pointerDrag.dragState?.target}
+                ariaLabel={`${activePersona} rack tiles`}
+                onPointerDown={(index, event) => {
+                  const tile = currentRack[index];
+                  if (tile) {
+                    pointerDrag.startPointerDrag(
+                      { kind: "rack", id: tile.id },
+                      event,
+                    );
+                  }
+                }}
+                onSelectIndex={(index) => {
+                  if (pointerDrag.consumeSuppressedClick()) return;
+                  const tile = currentRack[index];
+                  if (tile) setSelectedRackId(tile.id);
+                }}
+                onDragStart={(index) => {
+                  const tile = currentRack[index];
+                  if (tile) setDraggedRackId(tile.id);
+                }}
+                onDragEnd={() => setDraggedRackId(null)}
+              />
             ) : (
               <div className="rounded-xl border border-dashed border-border p-4 text-center">
                 {isInitialPosition ? (
@@ -2244,26 +2299,27 @@ function PrototypeGame() {
               Select up to seven rack tiles to return to the bag.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="flex flex-wrap justify-center gap-2">
-            {currentRack.map((tile) => (
-              <button
-                type="button"
-                key={tile.id}
-                onClick={() =>
-                  setExchangeSelection((current) =>
-                    current.includes(tile.id)
-                      ? current.filter((id) => id !== tile.id)
-                      : current.length < 7
-                        ? [...current, tile.id]
-                        : current,
-                  )
-                }
-                className={`relative grid h-12 w-10 place-items-center rounded-lg border text-lg font-extrabold ${exchangeSelection.includes(tile.id) ? "border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile"}`}
-              >
-                {tile.letter}
-              </button>
-            ))}
-          </div>
+          <RackTileRow
+            tiles={currentRack}
+            variant="compact"
+            showEmptySlots={false}
+            selectedIndices={currentRack.flatMap((tile, index) =>
+              exchangeSelection.includes(tile.id) ? [index] : [],
+            )}
+            ariaLabel="Tiles selected for exchange"
+            className="mx-auto mt-2"
+            onSelectIndex={(index) => {
+              const tile = currentRack[index];
+              if (!tile) return;
+              setExchangeSelection((current) =>
+                current.includes(tile.id)
+                  ? current.filter((id) => id !== tile.id)
+                  : current.length < 7
+                    ? [...current, tile.id]
+                    : current,
+              );
+            }}
+          />
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setExchangeSelection([])}>
               Cancel
