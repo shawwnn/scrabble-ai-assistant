@@ -31,3 +31,9 @@ compatibility migration is the required bridge before the RPC can run.
 - Confirm the RPC returns the expected owner-conflict error for a zero UUID,
   rather than a missing-column error.
 - Re-run the private API and manual action checks afterward.
+
+The configured Supabase project has passed the first three checks. Anonymous
+reads of `games` are rejected by RLS, the new `games` and `turns` columns are
+available through REST, and a guarded zero-UUID RPC probe returns
+`game_state_conflict: game not found for owner` without mutating data. The
+authenticated browser action checks remain a release gate.

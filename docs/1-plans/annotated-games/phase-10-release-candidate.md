@@ -3,8 +3,10 @@
 ## Purpose
 
 Combine the independently reviewed follow-up branches into one local release
-candidate. This phase verifies integration without changing `main`, Supabase
-data, GitHub, or the deployed site.
+candidate. This phase verifies integration without changing `main`, GitHub, or
+the deployed site. The existing Supabase project required the documented
+compatibility migration as a prerequisite and that migration is recorded in
+Phase 11.
 
 ## Included workstreams
 
@@ -26,6 +28,24 @@ git diff --check
 ```
 
 The candidate must pass all four commands before any merge or deployment.
+
+## Integration record
+
+- [x] Compatibility branch merged into the local release-candidate branch.
+- [x] Typecheck passed.
+- [x] Full test suite passed: 20 files and 92 tests.
+- [x] Production client and server build passed.
+- [x] `git diff --check` passed.
+- [x] Live schema and RLS smoke checks passed; the guarded RPC returned the
+      expected owner-conflict response for a nonexistent game.
+- [ ] Authenticated owner-isolation and action flow manual checks.
+- [ ] Mobile-width replay and action checks, followed by tablet and desktop
+      confirmation.
+- [ ] Merge to `main`, push, and deployment approval.
+
+The unchecked items remain release gates. The authenticated browser flow was
+not completed because the test environment was offline while Google OAuth was
+being opened.
 
 ## Manual gates
 
