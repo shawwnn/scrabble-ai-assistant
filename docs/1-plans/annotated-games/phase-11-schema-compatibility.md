@@ -36,4 +36,8 @@ The configured Supabase project has passed the first three checks. Anonymous
 reads of `games` are rejected by RLS, the new `games` and `turns` columns are
 available through REST, and a guarded zero-UUID RPC probe returns
 `game_state_conflict: game not found for owner` without mutating data. The
-authenticated browser action checks remain a release gate.
+authenticated browser reached the app successfully as the Shawn account, but
+creating a game failed because the legacy `games.current_player` foreign key
+still participates in the insert and rejects the player ID. The compatibility
+migration must neutralize or bridge this legacy column before authenticated
+action checks can pass.

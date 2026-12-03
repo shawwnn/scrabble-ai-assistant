@@ -43,7 +43,9 @@ The candidate must pass all four commands before any merge or deployment.
       Next/Previous replay navigation moved between turns correctly.
 - [x] Mobile `/games` authentication gating and `/games/new` board-first setup
       checked at 375px with no horizontal overflow.
-- [ ] Authenticated owner-isolation and action flow manual checks.
+- [ ] Authenticated owner-isolation and action flow manual checks. OAuth
+      login succeeded, but game creation is currently blocked by the legacy
+      `games_current_player_fkey` constraint; see Phase 11.
 - [ ] Mobile-width replay and action checks, followed by tablet and desktop
       confirmation.
 - [ ] Merge to `main`, push, and deployment approval.
