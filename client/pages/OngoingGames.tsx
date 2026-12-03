@@ -143,6 +143,7 @@ export default function OngoingGames() {
         open={Boolean(deleteTarget)}
         gameLabel={`the game against ${deleteTarget?.opponentName ?? "this opponent"}`}
         loading={deleteLoading}
+        error={deleteError}
         onOpenChange={(open) => {
           if (!open && !deleteLoading) setDeleteTarget(null);
         }}

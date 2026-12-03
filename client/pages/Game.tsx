@@ -75,6 +75,7 @@ type GameDragSource =
   | { kind: "pending"; key: string };
 type PendingGameTile = BoardTile & { tileId: string };
 type PersistedAction = Parameters<typeof submitGameAction>[1];
+type RackCelebration = { tiles: Tile[]; addedTileIds: string[] };
 
 export default function Game() {
   const { gameId } = useParams();
@@ -268,6 +269,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [workingRack, setWorkingRack] = useState<Tile[]>([]);
+  // Keep the replenished rack visible briefly so the reviewer sees the tile transfer.
+  const [rackCelebration, setRackCelebration] =
+    useState<RackCelebration | null>(null);
   const [pending, setPending] = useState<Record<string, PendingGameTile>>({});
   const [selectedRackId, setSelectedRackId] = useState<string | null>(null);
   const [wildcardKey, setWildcardKey] = useState<string | null>(null);
@@ -380,6 +384,12 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setBagSelection([]);
     setKeyboardBoardArmed(false);
   }, [game]);
+
+  useEffect(() => {
+    if (!rackCelebration) return;
+    const timeout = window.setTimeout(() => setRackCelebration(null), 2200);
+    return () => window.clearTimeout(timeout);
+  }, [rackCelebration]);
 
   useEffect(() => {
     if (!navigation.isHistorical) return;
@@ -537,15 +547,17 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     if (bagPickerMode === "replacement") {
       if (!replenishmentAction) return;
       const action = replenishmentAction;
+      const replacementTileIds = [...bagSelection];
       setBagPickerMode(null);
       setBagSelection([]);
       setReplenishmentAction(null);
       void runAction(
         {
           ...action.input,
-          replacementTileIds: bagSelection,
+          replacementTileIds,
         },
         action.successMessage,
+        { rackCelebrationTileIds: replacementTileIds },
       );
       return;
     }
@@ -584,11 +596,21 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const runAction = async (
     input: Parameters<typeof submitGameAction>[1],
     successMessage: string,
+    options: { rackCelebrationTileIds?: string[] } = {},
   ) => {
     setActionLoading(true);
     setFeedback("");
     try {
       const nextGame = await submitGameAction(gameId, input);
+      if (options.rackCelebrationTileIds?.length) {
+        const userRack = nextGame.players.find(
+          (player) => player.role === "user",
+        )?.rack;
+        setRackCelebration({
+          tiles: (userRack ?? []).map((tile) => ({ ...tile })),
+          addedTileIds: options.rackCelebrationTileIds,
+        });
+      }
       setGame(nextGame);
       setReplayPosition(
         nextGame.status === "ongoing"
@@ -860,6 +882,46 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               : `${currentPlayer?.name ?? "The next player"} is next. Choose the observed tiles below, then save exactly one action.`}
         </div>
       </section>
+      {rackCelebration && (
+        <section
+          className="rounded-2xl border border-primary/30 bg-primary/5 p-3 shadow-sm sm:p-4"
+          aria-live="polite"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                Your rack was replenished
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                The highlighted tiles were added before the next turn.
+              </p>
+            </div>
+            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
+              {rackCelebration.addedTileIds.length} tile
+              {rackCelebration.addedTileIds.length === 1 ? "" : "s"} added
+            </span>
+          </div>
+          <div className="mt-3 flex justify-center gap-1.5 sm:gap-2">
+            {rackCelebration.tiles.map((tile, index) => {
+              const isNew = rackCelebration.addedTileIds.includes(tile.id);
+              return (
+                <div
+                  key={tile.id}
+                  className={`relative grid h-14 min-w-10 max-w-14 flex-1 place-items-center rounded-lg border text-xl font-extrabold shadow-sm sm:h-16 ${isNew ? "animate-pulse border-primary bg-primary/10 text-primary ring-2 ring-primary/30" : "border-amber-200 bg-tile text-slate-800"}`}
+                  style={
+                    isNew ? { animationDelay: `${index * 100}ms` } : undefined
+                  }
+                >
+                  {tile.letter}
+                  <small className="absolute bottom-1 right-1 text-[9px]">
+                    {tile.points}
+                  </small>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <ReplayStateBanner
         isHistorical={navigation.isHistorical}
         onReturn={
@@ -1227,6 +1289,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         open={deleteOpen}
         gameLabel={`the game against ${game.opponentName}`}
         loading={deleteLoading}
+        error={deleteError}
         onOpenChange={(open) => {
           if (!open && !deleteLoading) setDeleteOpen(false);
         }}

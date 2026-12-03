@@ -336,7 +336,12 @@ describe("private annotated game routes", () => {
 
     expect(response.status).toBe(204);
     expect(state.games).toHaveLength(0);
+    expect(state.gamePlayers).toHaveLength(0);
+    expect(state.turns).toHaveLength(0);
     expect(state.players).toHaveLength(0);
+
+    const repeated = await request(`/api/games/${gameId}`, undefined, "DELETE");
+    expect(repeated.status).toBe(204);
   });
 
   it("cleans up players when game creation fails", async () => {

@@ -439,10 +439,25 @@ router.delete("/:gameId", async (req, res) => {
   try {
     const currentOwnerId = ownerId(res);
     const game = await loadGame(req.params.gameId, currentOwnerId);
-    if (!game) return res.status(404).json({ error: "Game not found." });
+    // DELETE is idempotent: if a prior request already removed this owner's
+    // game, the desired state is already complete, so report success again.
+    if (!game) return res.status(204).send();
 
     const playerIds = game.players.map((player) => player.id);
-    const { error: gameError } = await getSupabase()
+    const supabase = getSupabase();
+    const { error: turnsError } = await supabase
+      .from("turns")
+      .delete()
+      .eq("game_id", game.id);
+    if (turnsError) throw turnsError;
+
+    const { error: membershipsError } = await supabase
+      .from("game_players")
+      .delete()
+      .eq("game_id", game.id);
+    if (membershipsError) throw membershipsError;
+
+    const { error: gameError } = await supabase
       .from("games")
       .delete()
       .eq("id", game.id)
@@ -450,12 +465,30 @@ router.delete("/:gameId", async (req, res) => {
     if (gameError) throw gameError;
 
     if (playerIds.length) {
-      const { error: playersError } = await getSupabase()
-        .from("players")
-        .delete()
-        .eq("owner_id", currentOwnerId)
-        .in("id", playerIds);
-      if (playersError) throw playersError;
+      const [memberships, turns] = await Promise.all([
+        supabase
+          .from("game_players")
+          .select("player_id")
+          .in("player_id", playerIds),
+        supabase.from("turns").select("player_id").in("player_id", playerIds),
+      ]);
+      if (memberships.error) throw memberships.error;
+      if (turns.error) throw turns.error;
+      const remainingPlayerIds = new Set([
+        ...(memberships.data ?? []).map((row) => row.player_id as string),
+        ...(turns.data ?? []).map((row) => row.player_id as string),
+      ]);
+      const unusedPlayerIds = playerIds.filter(
+        (playerId) => !remainingPlayerIds.has(playerId),
+      );
+      if (unusedPlayerIds.length) {
+        const { error: playersError } = await supabase
+          .from("players")
+          .delete()
+          .eq("owner_id", currentOwnerId)
+          .in("id", unusedPlayerIds);
+        if (playersError) throw playersError;
+      }
     }
 
     return res.status(204).send();

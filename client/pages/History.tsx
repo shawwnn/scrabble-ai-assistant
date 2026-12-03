@@ -180,6 +180,7 @@ export default function History() {
         open={Boolean(deleteTarget)}
         gameLabel={`the completed game against ${deleteTarget?.opponentName ?? "this opponent"}`}
         loading={deleteLoading}
+        error={deleteError}
         onOpenChange={(open) => {
           if (!open && !deleteLoading) setDeleteTarget(null);
         }}
