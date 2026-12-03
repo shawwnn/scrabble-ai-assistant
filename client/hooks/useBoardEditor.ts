@@ -83,6 +83,22 @@ export function useBoardEditor() {
     setPlacementHistory([]);
   }
 
+  function returnBoardTileToRack(fromKey: string, rackIndex = rack.length): void {
+    const tile = board[fromKey];
+    if (!tile || rack.length >= 7) return;
+    const letter = tile.wildcard ? "?" : tile.letter;
+    const insertionIndex = Math.max(0, Math.min(rackIndex, rack.length));
+    setBoard((current) => {
+      const next = { ...current };
+      delete next[fromKey];
+      return next;
+    });
+    setRack((current) => `${current.slice(0, insertionIndex)}${letter}${current.slice(insertionIndex)}`.slice(0, 7));
+    if (wildcardKey === fromKey) setWildcardKey(null);
+    setDraggedBoardKey(null);
+    setPlacementHistory([]);
+  }
+
   function dropTile(row: number, col: number): void {
     if (draggedBoardKey) {
       moveBoardTile(draggedBoardKey, row, col);
@@ -161,8 +177,9 @@ export function useBoardEditor() {
     onDrop: dropPointerTile,
     onRackDrop: (source, index) => {
       if (source.kind === "rack") moveRackTile(source.index, index);
+      else returnBoardTileToRack(source.key, index);
     },
   });
 
-  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, keyboardBoardArmed, toggleKeyboardHotkeys, canUndo: placementHistory.length > 0, undoLastPlacement, load, clearBoard, clickCell, dropTile, moveRackTile, startPointerDrag: pointerDrag.startPointerDrag, consumeSuppressedClick: pointerDrag.consumeSuppressedClick };
+  return { board, rack, setRack, selectedLetter, setSelectedLetter, selectedRackIndex, setSelectedRackIndex, draggedRackIndex, setDraggedRackIndex, draggedBoardKey, setDraggedBoardKey, wildcardKey, setWildcardKey, chooseWildcardLetter, keyboardHotkeysEnabled, keyboardBoardArmed, toggleKeyboardHotkeys, canUndo: placementHistory.length > 0, undoLastPlacement, load, clearBoard, clickCell, dropTile, moveRackTile, returnBoardTileToRack, startPointerDrag: pointerDrag.startPointerDrag, consumeSuppressedClick: pointerDrag.consumeSuppressedClick };
 }

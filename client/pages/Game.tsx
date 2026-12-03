@@ -272,13 +272,13 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [workingRack, setWorkingRack] = useState<Tile[]>([]);
   const [analysisRack, setAnalysisRack] = useState<Tile[]>([]);
-  const [analysisPreviewMove, setAnalysisPreviewMove] =
-    useState<Move | null>(null);
   // Keep the replenished rack visible briefly so the reviewer sees the tile transfer.
   const [rackCelebration, setRackCelebration] =
     useState<RackCelebration | null>(null);
   const [pending, setPending] = useState<Record<string, PendingGameTile>>({});
   const [selectedRackId, setSelectedRackId] = useState<string | null>(null);
+  const [draggedRackId, setDraggedRackId] = useState<string | null>(null);
+  const [draggedPendingKey, setDraggedPendingKey] = useState<string | null>(null);
   const [wildcardKey, setWildcardKey] = useState<string | null>(null);
   const [observedRackEmpty, setObservedRackEmpty] = useState(false);
   const [exchangeSelection, setExchangeSelection] = useState<string[]>([]);
@@ -358,20 +358,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     game && navigation.isCurrent
       ? game.board
       : (orderedTurns[navigation.position]?.boardAfter ?? {});
-  const analysisPreview = useMemo(
-    () =>
-      Object.fromEntries(
-        (analysisPreviewMove?.tiles ?? []).map((tile) => [
-          `${tile.row},${tile.col}`,
-          {
-            letter: tile.letter,
-            points: tile.blank ? 0 : (tilePoints[tile.letter] ?? 0),
-            ...(tile.blank ? { wildcard: true } : {}),
-          },
-        ]),
-      ),
-    [analysisPreviewMove],
-  );
   const validation = useMemo(
     () => validateMove(displayedBoard, pending),
     [displayedBoard, pending],
@@ -400,7 +386,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         ? (activePlayer.rack ?? []).map((tile) => ({ ...tile }))
         : [],
     );
-    setAnalysisPreviewMove(null);
     setPending({});
     setSelectedRackId(null);
     setWildcardKey(null);
@@ -411,10 +396,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setHighlightPickFromBag(false);
     setKeyboardBoardArmed(false);
   }, [game]);
-
-  useEffect(() => {
-    if (Object.keys(pending).length) setAnalysisPreviewMove(null);
-  }, [pending]);
 
   useEffect(() => {
     if (!rackCelebration) return;
@@ -480,7 +461,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setSelectedRackId(tile.id);
   };
 
-  const placeTile = (row: number, col: number) => {
+  const placeTile = (row: number, col: number, rackId = selectedRackId) => {
     if (!game || game.status === "completed" || navigation.isHistorical) return;
     if (
       row === 7 &&
@@ -516,12 +497,12 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       setSelectedRackId(null);
       return;
     }
-    if (!selectedRackId) {
+    if (!rackId) {
       setFeedback("Choose a tile first.");
       return;
     }
     const tile = workingRack.find(
-      (candidate) => candidate.id === selectedRackId,
+      (candidate) => candidate.id === rackId,
     );
     if (!tile) return;
     setPending((current) => ({
@@ -535,7 +516,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       },
     }));
     setWorkingRack((current) =>
-      current.filter((candidate) => candidate.id !== selectedRackId),
+      current.filter((candidate) => candidate.id !== rackId),
     );
     setSelectedRackId(null);
     if (tile.wildcard) setWildcardKey(key);
@@ -563,6 +544,106 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     if (wildcardKey === key) setWildcardKey(null);
     setSelectedRackId(null);
   };
+
+  const movePendingTile = (fromKey: string, row: number, col: number) => {
+    const toKey = `${row},${col}`;
+    if (fromKey === toKey || displayedBoard[toKey] || pending[toKey]) return;
+    const tile = pending[fromKey];
+    if (!tile) return;
+    setPending((current) => {
+      const next = { ...current };
+      delete next[fromKey];
+      next[toKey] = tile;
+      return next;
+    });
+    if (wildcardKey === fromKey) setWildcardKey(toKey);
+    setDraggedPendingKey(null);
+    setFeedback("Tile moved. The move was validated again.");
+  };
+
+  const returnPendingTileToRack = (fromKey: string, rackIndex = workingRack.length) => {
+    const tile = pending[fromKey];
+    if (!tile) return;
+    const rackTile: Tile = {
+      id: tile.tileId,
+      letter: tile.wildcard ? "?" : tile.letter,
+      points: tile.points,
+      ...(tile.wildcard ? { wildcard: true } : {}),
+    };
+    const insertionIndex = Math.max(0, Math.min(rackIndex, workingRack.length));
+    setPending((current) => {
+      const next = { ...current };
+      delete next[fromKey];
+      return next;
+    });
+    setWorkingRack((current) => [
+      ...current.slice(0, insertionIndex),
+      rackTile,
+      ...current.slice(insertionIndex),
+    ].slice(0, 7));
+    if (wildcardKey === fromKey) setWildcardKey(null);
+    setDraggedPendingKey(null);
+    setSelectedRackId(null);
+  };
+
+  const loadAnalysisMove = (move: Move | null) => {
+    if (!move || !game || game.status === "completed" || navigation.isHistorical) return;
+    const availableRack = [
+      ...workingRack,
+      ...Object.values(pending).map((tile) => ({
+        id: tile.tileId,
+        letter: tile.wildcard ? "?" : tile.letter,
+        points: tile.points,
+        ...(tile.wildcard ? { wildcard: true } : {}),
+      })),
+    ];
+    const nextPending: Record<string, PendingGameTile> = {};
+    for (const tile of move.tiles) {
+      const rackIndex = availableRack.findIndex((candidate) =>
+        tile.blank ? candidate.wildcard : !candidate.wildcard && candidate.letter === tile.letter,
+      );
+      if (rackIndex < 0) {
+        setFeedback("The selected analysis move uses tiles not available in the current rack.");
+        return;
+      }
+      const rackTile = availableRack.splice(rackIndex, 1)[0];
+      nextPending[`${tile.row},${tile.col}`] = {
+        tileId: rackTile.id,
+        letter: tile.letter,
+        points: tile.blank ? 0 : (tilePoints[tile.letter] ?? 0),
+        pending: true,
+        ...(tile.blank ? { wildcard: true } : {}),
+      };
+    }
+    setPending(nextPending);
+    setWorkingRack(availableRack);
+    setSelectedRackId(null);
+    setWildcardKey(null);
+    setFeedback(`${move.word} loaded onto the board. You can drag or adjust the tiles.`);
+  };
+
+  const pointerDrag = usePointerDragDrop<GameDragSource>({
+    onDrop: (source, row, col) => {
+      if (source.kind === "pending") movePendingTile(source.key, row, col);
+      else placeTile(row, col, source.id);
+      setDraggedRackId(null);
+      setDraggedPendingKey(null);
+    },
+    onRackDrop: (source, index) => {
+      if (source.kind === "pending") {
+        returnPendingTileToRack(source.key, index);
+        return;
+      }
+      const fromIndex = workingRack.findIndex((candidate) => candidate.id === source.id);
+      if (fromIndex < 0 || fromIndex === index) return;
+      setWorkingRack((current) => {
+        const next = [...current];
+        const [moved] = next.splice(fromIndex, 1);
+        next.splice(index > fromIndex ? index - 1 : index, 0, moved);
+        return next;
+      });
+    },
+  });
 
   const chooseWildcardLetter = (letter: string) => {
     if (!wildcardKey) return;
@@ -888,9 +969,34 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         <ScrabbleBoard
           board={displayedBoard}
           pending={pending}
-          preview={analysisPreview}
           onCellClick={
             isCompleted || navigation.isHistorical ? undefined : placeTile
+          }
+          onPendingDragStart={
+            isCompleted || navigation.isHistorical
+              ? undefined
+              : setDraggedPendingKey
+          }
+          onPendingTilePointerDown={
+            isCompleted || navigation.isHistorical
+              ? undefined
+              : (key, event) =>
+                  pointerDrag.startPointerDrag({ kind: "pending", key }, event)
+          }
+          shouldSuppressClick={
+            isCompleted || navigation.isHistorical
+              ? undefined
+              : pointerDrag.consumeSuppressedClick
+          }
+          onCellDrop={
+            isCompleted || navigation.isHistorical
+              ? undefined
+              : (row, col) => {
+                  if (draggedPendingKey) movePendingTile(draggedPendingKey, row, col);
+                  else if (draggedRackId) placeTile(row, col, draggedRackId);
+                  setDraggedRackId(null);
+                  setDraggedPendingKey(null);
+                }
           }
           validationStatus={validation.status}
           affectedKeys={validation.affectedKeys}
@@ -933,7 +1039,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               .map((tile) => (tile.wildcard ? "?" : tile.letter))
               .join("")}
             turnKey={analysisTurnKey}
-            onMoveSelected={setAnalysisPreviewMove}
+            onMoveSelected={loadAnalysisMove}
           />
         )}
       </section>
@@ -1076,13 +1182,39 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             </div>
           </div>
           <div className="flex justify-center gap-1.5 sm:gap-2">
-            {workingRack.map((tile) => (
+            {workingRack.map((tile, index) => (
               <button
                 type="button"
                 key={tile.id}
-                onClick={() => setSelectedRackId(tile.id)}
+                draggable
+                data-rack-tile-index={index}
+                onPointerDown={(event) =>
+                  pointerDrag.startPointerDrag({ kind: "rack", id: tile.id }, event)
+                }
+                onDragStart={() => setDraggedRackId(tile.id)}
+                onDragEnd={() => setDraggedRackId(null)}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (draggedPendingKey) returnPendingTileToRack(draggedPendingKey, index);
+                  else if (draggedRackId) {
+                    const fromIndex = workingRack.findIndex((candidate) => candidate.id === draggedRackId);
+                    if (fromIndex >= 0 && fromIndex !== index) {
+                      setWorkingRack((current) => {
+                        const next = [...current];
+                        const [moved] = next.splice(fromIndex, 1);
+                        next.splice(index > fromIndex ? index - 1 : index, 0, moved);
+                        return next;
+                      });
+                    }
+                  }
+                }}
+                onClick={() => {
+                  if (pointerDrag.consumeSuppressedClick()) return;
+                  setSelectedRackId(tile.id);
+                }}
                 aria-pressed={selectedRackId === tile.id}
-                className={`relative grid h-14 min-w-10 max-w-14 flex-1 place-items-center rounded-lg border text-xl font-extrabold shadow-sm sm:h-16 ${selectedRackId === tile.id ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile text-slate-800"}`}
+                className={`relative grid h-14 min-w-10 max-w-14 flex-1 touch-none place-items-center rounded-lg border text-xl font-extrabold shadow-sm sm:h-16 ${selectedRackId === tile.id ? "-translate-y-1 border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile text-slate-800"}`}
               >
                 {tile.letter}
                 <small className="absolute bottom-1 right-1 text-[9px]">
