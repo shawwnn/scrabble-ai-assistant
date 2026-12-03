@@ -40,4 +40,6 @@ authenticated browser reached the app successfully as the Shawn account, but
 creating a game failed because the legacy `games.current_player` foreign key
 still participates in the insert and rejects the player ID. The compatibility
 migration must neutralize or bridge this legacy column before authenticated
-action checks can pass.
+action checks can pass. The failed create request also left one orphan test
+player because the route inserts players before the game; this should be
+addressed with a transaction or compensating cleanup before release.
