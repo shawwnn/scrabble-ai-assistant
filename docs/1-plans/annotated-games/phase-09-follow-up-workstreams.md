@@ -71,6 +71,10 @@ After the branches are merged into a release candidate:
 
 ## Explicitly deferred
 
+These are outside the annotated-games release scope. They are not implemented
+or covered by the current release acceptance criteria; deployment does not
+claim support for them.
+
 - Final score adjustments for unplayed tiles.
 - Realtime multiplayer synchronization.
 - Challenge rules.

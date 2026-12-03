@@ -84,6 +84,15 @@ local merge, remote push, and production smoke check are recorded above.
 ## Exit criteria
 
 This phase is merged and deployed after its automated and manual gates passed
-and the SQL migrations were recorded as applied. Realtime multiplayer,
-challenges, opponent accounts, invitations, and final unplayed-tile adjustments
-remain deferred.
+and the SQL migrations were recorded as applied.
+
+## Explicitly out of scope for this release
+
+The deployed feature is an annotation and turn-replay tool, not a live online
+Scrabble match. The following scopes are not implemented, not covered by this
+release's acceptance criteria, and are not implied by deployment:
+
+- Realtime multiplayer synchronization.
+- Opponent accounts, invitations, or public profiles.
+- Challenge rules.
+- Final total-score adjustments for unplayed tiles.
