@@ -42,5 +42,10 @@ export type UserGameSummary = {
   opponentName: string;
   currentPlayerId: string | null;
   currentPlayerRole: GameParticipantRole | null;
+  userScore: number;
+  opponentScore: number;
+  turnCount: number;
+  endedReason: GameEndReason | null;
+  endedAt: string | null;
   updatedAt: string;
 };

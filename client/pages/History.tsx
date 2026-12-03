@@ -98,11 +98,12 @@ export default function History() {
                   <p className="truncate font-semibold">{game.opponentName}</p>
                   <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                     <CalendarDays className="h-3 w-3" />{" "}
-                    {formatCompletedAt(game.updatedAt)}
+                    {formatCompletedAt(game.endedAt ?? game.updatedAt)} · You{" "}
+                    {game.userScore} – {game.opponentScore} {game.opponentName}
                   </p>
                 </div>
                 <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-muted-foreground">
-                  Completed
+                  {endReasonLabel(game.endedReason)}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               </Link>
@@ -128,4 +129,11 @@ function formatCompletedAt(value: string) {
         month: "short",
         day: "numeric",
       });
+}
+
+function endReasonLabel(reason: UserGameSummary["endedReason"]) {
+  if (reason === "resigned") return "Resigned";
+  if (reason === "pass_deadlock") return "Four passes";
+  if (reason === "empty_bag_and_rack") return "Rack emptied";
+  return "Completed";
 }

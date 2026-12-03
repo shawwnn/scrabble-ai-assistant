@@ -77,7 +77,9 @@ export default function OngoingGames() {
                     </span>
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Private annotated game
+                    You {game.userScore} – {game.opponentScore}{" "}
+                    {game.opponentName} · {game.turnCount} turn
+                    {game.turnCount === 1 ? "" : "s"} saved
                   </p>
                 </div>
                 <span className="text-primary opacity-0 transition group-hover:opacity-100">
