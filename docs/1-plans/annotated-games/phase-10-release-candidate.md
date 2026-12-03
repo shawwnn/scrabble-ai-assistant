@@ -56,6 +56,9 @@ The candidate must pass all four commands before any merge or deployment.
       1280px; all tested pages reported no horizontal overflow.
 - [x] Merged to local `main`, pushed to `origin/main`, and verified the Vercel
       production page plus unauthenticated `/api/auth/session` response.
+- [x] Removed the two named authenticated test games, their turns and
+      memberships, and the three named test-player rows after verification;
+      follow-up reads returned no matching rows.
 
 The release gates are complete. The authenticated smoke flow passes after the
 live legacy-FK compatibility fix; the complete action and responsive checks,

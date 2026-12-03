@@ -49,4 +49,5 @@ it under ongoing games, reopened it, replayed turn 1, and returned to the
 current turn. The initial failed attempt left one orphan test-player row from
 before the cleanup guard was added; the route now compensates for failed game
 or membership inserts, and the new successful flow created no additional
-orphan from that failure path.
+orphan from that failure path. After verification, the two named test games
+and all three named test-player rows were removed and verified absent.
