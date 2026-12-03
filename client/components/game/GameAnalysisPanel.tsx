@@ -68,6 +68,8 @@ export default function GameAnalysisPanel({
     () => (data ? getAnalysisComparisons(data) : []),
     [data],
   );
+  const currentRack =
+    selected?.leftoverRack ?? data?.rack ?? rackInput.split("");
   useEffect(() => {
     const nextRack = normalizeRack(rack);
     setRackInput(nextRack);
@@ -207,11 +209,14 @@ export default function GameAnalysisPanel({
               className="mt-1 h-10"
             />
           </label>
+          <p className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            {selected ? "Rack after preview" : "Current rack"}
+          </p>
           <RackTileRow
-            value={rackInput}
+            value={currentRack.join("")}
             readOnly
-            ariaLabel={`Analysis rack: ${rackInput.split("").join(" ")}`}
-            className="mt-2"
+            ariaLabel={`Current rack after preview: ${currentRack.join(" ")}`}
+            className="mt-1"
           />
         </div>
         <div className="flex gap-2 sm:flex-col">
