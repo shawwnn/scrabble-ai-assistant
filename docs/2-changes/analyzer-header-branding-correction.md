@@ -1,7 +1,7 @@
 # Analyzer Header and Branding Correction
 
 **Date:** 2026-12-03  
-**Status:** Implemented; ready for deployment with the `main` revision
+**Status:** Deployed to production with `main` revision `e3bbdbc`
 
 ## What changed
 
@@ -52,6 +52,8 @@ was added or changed beyond the root landing destination.
 
 ## Deployment note
 
-This repository deploys through Vercel from `main`. The verified `main`
-revision is pushed to `origin/main`, after which Vercel rebuilds the SPA and
-API using the existing `vercel.json` configuration.
+This repository deploys through Vercel from `main`. Revision `e3bbdbc` was
+pushed to `origin/main`, and Vercel rebuilt the SPA and API using the existing
+`vercel.json` configuration. Production verification confirmed both
+`/analyzer` and `/analyzer/manual` return successfully and render the updated
+shell.
