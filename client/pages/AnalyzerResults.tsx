@@ -2,10 +2,14 @@ import ProcessingSpinner from "@/components/analyzer/ProcessingSpinner";
 import RackInputTiles from "@/components/RackInputTiles";
 import RackTileRow from "@/components/RackTileRow";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
-import SuggestionList from "@/components/analyzer/SuggestionList";
+import AnalysisSuggestions, {
+  getAnalysisComparisons,
+  getAnalysisWarnings,
+} from "@/components/analyzer/AnalysisSuggestions";
 import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
 import { useAnalyzerSuggestions } from "@/hooks/useAnalyzerSuggestions";
 import { requestAnalysis } from "@/lib/analyze-api";
+import { expandAnalysisResults } from "@/lib/analyzer-analysis";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { tilePoints } from "@shared/tiles";
 import type { Move } from "@shared/api";
@@ -65,14 +69,20 @@ export default function AnalyzerResults() {
       ...(tile.blank ? { wildcard: true } : {}),
     },
   ])), [selected]);
-  const dictionaryWarnings = useMemo(() => [...new Set((data?.comparisons ?? []).flatMap((analysis) => analysis.warnings ?? []))], [data]);
-  const analyses = useMemo(() => data?.comparisons.length ? data.comparisons : data ? [data] : [], [data]);
-  const hasSuggestions = analyses.some((analysis) => analysis.suggestions.length > 0);
+  const currentRack = selected?.leftoverRack ?? data?.rack ?? [];
+  const analyses = useMemo(
+    () => (data ? getAnalysisComparisons(data) : []),
+    [data],
+  );
+  const dictionaryWarnings = useMemo(
+    () => getAnalysisWarnings(analyses),
+    [analyses],
+  );
   async function expandResults() {
     if (!data) return;
     setExpanding(true);
     try {
-      const result = await requestAnalysis({ board: data.board, rack: data.rack, dictionaries: analyses.map((analysis) => analysis.dictionary), limitPerWordLength: 100, allowInvalidBoardWords: dictionaryWarnings.length > 0 });
+      const result = await expandAnalysisResults(data, analyses);
       setAnalysisResult(result);
     } finally {
       setExpanding(false);
@@ -134,14 +144,6 @@ export default function AnalyzerResults() {
         </div>
       )}
 
-      {dictionaryWarnings.length > 0 && (
-        <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-bold">Dictionary warning</p>
-          <p className="mt-1 leading-6">Analysis continued with board words that are missing from one or more selected dictionaries. Some valid words may not appear in the results.</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5">{dictionaryWarnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
-        </div>
-      )}
-
       {data && <>
         <div className="flex justify-end">
           <button
@@ -183,7 +185,7 @@ export default function AnalyzerResults() {
             <div className="flex min-w-0 flex-wrap items-end gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Current rack</p>
-                <RackTileRow value={data.rack.join("")} readOnly ariaLabel={`Current rack: ${data.rack.join(" ")}`} className="mt-2" />
+                <RackTileRow value={currentRack.join("")} readOnly ariaLabel={`Current rack: ${currentRack.join(" ")}`} className="mt-2" />
               </div>
               <form onSubmit={reanalyzeRack} className="flex w-full min-w-0 items-end gap-2 sm:w-auto sm:flex-1 xl:basis-full xl:flex-none xl:w-full">
                 <label className="min-w-0 flex-1 text-xs font-semibold text-muted-foreground sm:max-w-48">New rack<RackInputTiles value={rackInput} onChange={(value) => { setRackInput(value); setRackError(""); }} className="mt-1 h-9 text-sm" /></label>
@@ -193,7 +195,9 @@ export default function AnalyzerResults() {
             {rackError && <p role="alert" className="mt-2 text-xs font-semibold text-destructive">{rackError}</p>}
           </div>
         </div>
-        {hasSuggestions ? <div className="w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm"><SuggestionList analyses={analyses} onSelect={selectMove} onExpand={expandResults} expanding={expanding} /></div> : <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">No legal moves were found for this rack.</p>}
+        <div className="w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm">
+          {data && <AnalysisSuggestions data={data} onSelect={selectMove} onExpand={expandResults} expanding={expanding} />}
+        </div>
       </div></>}
     </section>
   );

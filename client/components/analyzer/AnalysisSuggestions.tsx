@@ -1,0 +1,68 @@
+import { useMemo } from "react";
+import type { AnalyzeResponse, DictionaryAnalysis, Move } from "@shared/api";
+import SuggestionList from "@/components/analyzer/SuggestionList";
+
+type Props = {
+  data: AnalyzeResponse;
+  onSelect?: (move: Move) => void;
+  onExpand?: () => void;
+  expanding?: boolean;
+};
+
+export function getAnalysisComparisons(
+  data: AnalyzeResponse,
+): DictionaryAnalysis[] {
+  return data.comparisons.length ? data.comparisons : [data];
+}
+
+export function getAnalysisWarnings(analyses: DictionaryAnalysis[]): string[] {
+  return [...new Set(analyses.flatMap((analysis) => analysis.warnings ?? []))];
+}
+
+export default function AnalysisSuggestions({
+  data,
+  onSelect,
+  onExpand,
+  expanding = false,
+}: Props) {
+  const analyses = useMemo(() => getAnalysisComparisons(data), [data]);
+  const warnings = useMemo(() => getAnalysisWarnings(analyses), [analyses]);
+  const hasSuggestions = analyses.some(
+    (analysis) => analysis.suggestions.length > 0,
+  );
+
+  return (
+    <div className="space-y-4">
+      {warnings.length > 0 && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+        >
+          <p className="font-bold">Dictionary warning</p>
+          <p className="mt-1 leading-6">
+            Analysis continued with board words that are missing from one or
+            more selected dictionaries. Some valid words may not appear in the
+            results.
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {hasSuggestions ? (
+        <SuggestionList
+          analyses={analyses}
+          onSelect={onSelect}
+          onExpand={onExpand}
+          expanding={expanding}
+        />
+      ) : (
+        <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+          No legal moves were found for this rack.
+        </p>
+      )}
+    </div>
+  );
+}

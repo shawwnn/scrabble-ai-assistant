@@ -47,6 +47,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
+import GameAnalysisPanel from "@/components/game/GameAnalysisPanel";
 import ReplayStateBanner from "@/components/game/ReplayStateBanner";
 import TurnPager from "@/components/game/TurnPager";
 import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
@@ -69,6 +70,7 @@ import {
   type Tile,
 } from "@/lib/game-data";
 import { tilePoints } from "@shared/tiles";
+import type { Move } from "@shared/api";
 
 type GameDragSource =
   | { kind: "rack"; id: string }
@@ -269,6 +271,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [workingRack, setWorkingRack] = useState<Tile[]>([]);
+  const [analysisRack, setAnalysisRack] = useState<Tile[]>([]);
+  const [analysisPreviewMove, setAnalysisPreviewMove] =
+    useState<Move | null>(null);
   // Keep the replenished rack visible briefly so the reviewer sees the tile transfer.
   const [rackCelebration, setRackCelebration] =
     useState<RackCelebration | null>(null);
@@ -353,6 +358,20 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     game && navigation.isCurrent
       ? game.board
       : (orderedTurns[navigation.position]?.boardAfter ?? {});
+  const analysisPreview = useMemo(
+    () =>
+      Object.fromEntries(
+        (analysisPreviewMove?.tiles ?? []).map((tile) => [
+          `${tile.row},${tile.col}`,
+          {
+            letter: tile.letter,
+            points: tile.blank ? 0 : (tilePoints[tile.letter] ?? 0),
+            ...(tile.blank ? { wildcard: true } : {}),
+          },
+        ]),
+      ),
+    [analysisPreviewMove],
+  );
   const validation = useMemo(
     () => validateMove(displayedBoard, pending),
     [displayedBoard, pending],
@@ -376,6 +395,12 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         ? (activePlayer.rack ?? []).map((tile) => ({ ...tile }))
         : [],
     );
+    setAnalysisRack(
+      activePlayer?.role === "user"
+        ? (activePlayer.rack ?? []).map((tile) => ({ ...tile }))
+        : [],
+    );
+    setAnalysisPreviewMove(null);
     setPending({});
     setSelectedRackId(null);
     setWildcardKey(null);
@@ -386,6 +411,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setHighlightPickFromBag(false);
     setKeyboardBoardArmed(false);
   }, [game]);
+
+  useEffect(() => {
+    if (Object.keys(pending).length) setAnalysisPreviewMove(null);
+  }, [pending]);
 
   useEffect(() => {
     if (!rackCelebration) return;
@@ -589,6 +618,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         );
       } else {
         setWorkingRack((current) => [...current, ...selected].slice(0, 7));
+        setAnalysisRack((current) => [...current, ...selected].slice(0, 7));
         setFeedback(
           "Observed tiles added. Place the opponent’s move on the board.",
         );
@@ -787,6 +817,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const user = game.players.find((player) => player.role === "user");
   const opponent = game.players.find((player) => player.role === "opponent");
   const isCompleted = game.status === "completed";
+  const analysisTurnKey = `${game.id}:${game.currentPlayerId ?? "none"}:${game.turns.length}`;
   const canAct =
     Boolean(currentPlayer) &&
     !isCompleted &&
@@ -857,6 +888,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         <ScrabbleBoard
           board={displayedBoard}
           pending={pending}
+          preview={analysisPreview}
           onCellClick={
             isCompleted || navigation.isHistorical ? undefined : placeTile
           }
@@ -894,6 +926,16 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               ? "This saved game is ready for turn-by-turn review."
               : `${currentPlayer?.name ?? "The next player"} is next. Choose the observed tiles below, then save exactly one action.`}
         </div>
+        {!isCompleted && !navigation.isHistorical && (
+          <GameAnalysisPanel
+            board={game.board}
+            rack={analysisRack
+              .map((tile) => (tile.wildcard ? "?" : tile.letter))
+              .join("")}
+            turnKey={analysisTurnKey}
+            onMoveSelected={setAnalysisPreviewMove}
+          />
+        )}
       </section>
       {rackCelebration && (
         <section

@@ -16,6 +16,7 @@ const premiumLabels = { tw: "TW", dw: "DW", tl: "TL", dl: "DL", star: "★" };
 type Props = {
   board?: Record<string, BoardTile>;
   pending?: Record<string, BoardTile>;
+  preview?: Record<string, BoardTile>;
   onCellClick?: (row: number, col: number) => void;
   onCellDrop?: (row: number, col: number) => void;
   onPendingDragStart?: (key: string) => void;
@@ -31,6 +32,7 @@ type Props = {
 export default function ScrabbleBoard({
   board = Object.fromEntries(Object.entries(seededTiles).map(([key, letter]) => [key, { letter, points: tilePoints[letter] }])),
   pending = {},
+  preview = {},
   onCellClick,
   onCellDrop,
   onPendingDragStart,
@@ -62,8 +64,9 @@ export default function ScrabbleBoard({
             const key = `${row},${col}`;
             const coordinate = formatCoordinate(row, col);
             const premium = getPremium(row, col);
-            const tile = pending[key] ?? board[key];
+            const tile = pending[key] ?? preview[key] ?? board[key];
             const isPending = Boolean(pending[key]);
+            const isPreview = !isPending && Boolean(preview[key]);
             const isAffected = affectedKeySet.has(key);
             const pendingKeys = Object.keys(pending);
             const scoreAnchor = pendingKeys[pendingKeys.length - 1] === key;
@@ -75,18 +78,18 @@ export default function ScrabbleBoard({
                 data-coordinate={coordinate}
                 data-board-cell="true"
                 data-board-key={key}
-                aria-label={tile ? `${tile.letter} at ${coordinate} (zero-based row ${row}, column ${col})${isPending ? ", pending" : ""}` : `Empty board square ${coordinate} (zero-based row ${row}, column ${col})`}
+                aria-label={tile ? `${tile.letter} at ${coordinate} (zero-based row ${row}, column ${col})${isPending ? ", pending" : isPreview ? ", analysis preview" : ""}` : `Empty board square ${coordinate} (zero-based row ${row}, column ${col})`}
                 onClick={() => { if (shouldSuppressClick?.()) return; onCellClick?.(row, col); }}
-                onPointerDown={(event) => { if (isPending) onPendingTilePointerDown?.(key, event); else if (tile) onBoardTilePointerDown?.(key, event); }}
-                draggable={isPending || Boolean(tile && (onBoardTileDragStart || onBoardTilePointerDown))}
-                onDragStart={() => { if (isPending) onPendingDragStart?.(key); else if (tile) onBoardTileDragStart?.(key); }}
+                onPointerDown={(event) => { if (isPending) onPendingTilePointerDown?.(key, event); else if (tile && !isPreview) onBoardTilePointerDown?.(key, event); }}
+                draggable={isPending || Boolean(tile && !isPreview && (onBoardTileDragStart || onBoardTilePointerDown))}
+                onDragStart={() => { if (isPending) onPendingDragStart?.(key); else if (tile && !isPreview) onBoardTileDragStart?.(key); }}
                 onDragOver={(event) => { if (onCellDrop) event.preventDefault(); }}
                 onDrop={(event) => { event.preventDefault(); onCellDrop?.(row, col); }}
                 className={`board-cell relative min-h-0 min-w-0 rounded-[clamp(4px,0.75vw,10px)] text-[clamp(6px,1.45vw,11px)] font-black shadow-[inset_0_0_0_1px_rgba(148,163,184,.08)] ${premium ? premiumStyles[premium] : "bg-board"} ${isAffected && validationStatus === "valid" ? "ring-2 ring-inset ring-emerald-400" : ""} ${isAffected && validationStatus === "invalid" ? "ring-2 ring-inset ring-rose-500" : ""} ${isPending && validationStatus === "unchanged" ? "ring-2 ring-inset ring-amber-300" : ""} ${onCellDrop ? "touch-none" : ""} ${onCellClick ? "cursor-pointer hover:brightness-110 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-primary" : "cursor-default"}`}
               >
                 {premium && !tile && <span className="absolute inset-0 grid place-items-center tracking-tight opacity-90">{premiumLabels[premium]}</span>}
                 {tile && (
-                  <span className={`absolute inset-0 grid place-items-center rounded-[clamp(4px,0.75vw,10px)] border text-[clamp(8px,3cqw,24px)] leading-none shadow-[0_1px_2px_rgba(15,23,42,.16)] ${isAffected && validationStatus === "valid" ? `border-emerald-400 bg-tile ${tileTextClass}` : isAffected && validationStatus === "invalid" ? `border-rose-500 bg-tile ${tileTextClass}` : isPending ? `border-amber-300 bg-tile ${tileTextClass}` : `border-[#d6bc82] bg-tile ${tileTextClass}`} `}>
+                  <span className={`absolute inset-0 grid place-items-center rounded-[clamp(4px,0.75vw,10px)] border text-[clamp(8px,3cqw,24px)] leading-none shadow-[0_1px_2px_rgba(15,23,42,.16)] ${isAffected && validationStatus === "valid" ? `border-emerald-400 bg-tile ${tileTextClass}` : isAffected && validationStatus === "invalid" ? `border-rose-500 bg-tile ${tileTextClass}` : isPending ? `border-amber-300 bg-tile ${tileTextClass}` : isPreview ? `border-primary bg-primary/10 ${tileTextClass}` : `border-[#d6bc82] bg-tile ${tileTextClass}`} `}>
                     {tile.letter}
                     <small className="absolute bottom-[7%] right-[8%] text-[clamp(4px,0.8cqw,6px)] font-bold">{tile.points}</small>
                   </span>
