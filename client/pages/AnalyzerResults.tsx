@@ -142,11 +142,7 @@ export default function AnalyzerResults() {
       )}
 
       {data && <>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">Analysis results</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Review suggestions or edit this position to try something new.</p>
-          </div>
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={editPosition}

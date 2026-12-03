@@ -16,6 +16,22 @@ const privateNav = [
   { to: "/history", label: "Game History", end: true },
 ];
 
+function getPageTitle(pathname: string): string {
+  if (pathname === "/analyzer") return "Dashboard / Practice Hub / Analysis History";
+  if (pathname === "/analyzer/manual") return "Manual board";
+  if (pathname === "/analyzer/references") return "Reference Games";
+  if (pathname === "/analyzer/fixtures") return "Fixtures";
+  if (pathname === "/analyzer/upload") return "Upload screenshot";
+  if (pathname === "/analyzer/processing") return "Processing";
+  if (pathname === "/analyzer/results") return "Analysis results";
+  if (pathname === "/analyzer/error") return "Analysis error";
+  if (pathname === "/games/new") return "New game";
+  if (pathname.startsWith("/games/")) return "Ongoing game";
+  if (pathname.startsWith("/history")) return "Game history";
+  if (pathname === "/settings") return "Settings";
+  return "Scrabble Analyzer";
+}
+
 export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
@@ -23,6 +39,7 @@ export default function AppShell() {
   const isAnalyzer = location.pathname.startsWith("/analyzer");
   const isGame = location.pathname.startsWith("/games/");
   const mobileBreakpoint = isGame ? "xl:hidden" : "lg:hidden";
+  const pageTitle = getPageTitle(location.pathname);
   return (
     <div className="min-h-screen bg-background text-foreground">
       <aside
@@ -31,7 +48,7 @@ export default function AppShell() {
       >
         <div className="flex h-20 items-center justify-between border-b border-sidebar-border px-7">
           <Link
-            to="/"
+            to="/analyzer"
             className="flex items-center gap-3"
             onClick={() => setMobileOpen(false)}
           >
@@ -100,14 +117,17 @@ export default function AppShell() {
         <main
           className={`mx-auto w-full min-w-0 max-w-[1500px] ${isGame ? "p-0 sm:p-2 xl:p-9" : isAnalyzer ? "px-[8px] py-5 md:px-9 md:py-9" : "p-5 md:p-9"}`}
         >
-          <button
-            type="button"
-            aria-label="Open navigation"
-            onClick={() => setMobileOpen(true)}
-            className={`mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground ${mobileBreakpoint}`}
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+          <header className="mb-6 flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Open navigation"
+              onClick={() => setMobileOpen(true)}
+              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground ${mobileBreakpoint}`}
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <h1 className="text-2xl font-extrabold tracking-tight">{pageTitle}</h1>
+          </header>
           <Outlet />
         </main>
       </div>

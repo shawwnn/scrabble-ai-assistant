@@ -27,6 +27,7 @@ import AnalyzerError from "./pages/AnalyzerError";
 import AnalyzerFixtures from "./pages/AnalyzerFixtures";
 import AnalyzerManual from "./pages/AnalyzerManual";
 import AnalyzerGameplay from "./pages/AnalyzerGameplay";
+import AnalyzerHome from "./pages/AnalyzerHome";
 import { AuthProvider } from "./auth/AuthProvider";
 
 function LegacyGameplayRedirect() {
@@ -60,12 +61,12 @@ const App = () => (
             <Route element={<AppShell />}>
               <Route
                 path="/"
-                element={<Navigate to="/analyzer/manual" replace />}
+                element={<Navigate to="/analyzer" replace />}
               />
               <Route path="/analyzer" element={<AnalyzerLayout />}>
                 <Route
                   index
-                  element={<Navigate to="/analyzer/manual" replace />}
+                  element={<AnalyzerHome />}
                 />
                 <Route path="upload" element={<AnalyzerUpload />} />
                 <Route path="fixtures" element={<AnalyzerFixtures />} />

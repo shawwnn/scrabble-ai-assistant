@@ -20,6 +20,10 @@ The proposed board-first shell migration is documented in:
 
 * [Sidebar Focused Layout Migration Plan](1-plans/sidebar-focused-layout-migration.md)
 
+The latest analyzer shell correction is documented in:
+
+* [Analyzer Header and Branding Correction](2-changes/analyzer-header-branding-correction.md)
+
 ## Technology used
 
 The app is deployed as an installable Progressive Web App (PWA) in addition to being
@@ -51,7 +55,7 @@ Available in the current web app:
 * Board-aware move generation, dictionary checks, wildcard handling, ranking, sorting, and score filtering
 * Gameplay reference review and Fixture Lab correction workflows
 
-The app opens at `/analyzer/manual`. `/analyzer/fixtures` and `/analyzer/references` are supported companion routes, while `/analyzer/results` is reached after analysis. The legacy `/analyzer/gameplay` route redirects to Reference Games. Other analyzer routes remain in the router for the surrounding workflow but are not presented as primary navigation destinations.
+The app opens at `/analyzer`, a temporary overview page for possible Dashboard, Practice Hub, or Analysis History work. Manual board is at `/analyzer/manual`; `/analyzer/fixtures` and `/analyzer/references` are supported companion routes, while `/analyzer/results` is reached after analysis. The legacy `/analyzer/gameplay` route redirects to Reference Games. Other analyzer routes remain in the router for the surrounding workflow but are not presented as primary navigation destinations.
 
 ### Copy-paste board and rack JSON
 

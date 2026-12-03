@@ -147,11 +147,7 @@ export default function AnalyzerManual() {
   }
 
   return <section className="manual-analyzer min-w-0 space-y-6">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Manual board</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Set up the board and rack, then ask for the strongest moves.</p>
-      </div>
+    <div className="flex justify-end">
       <button
         type="button"
         onClick={refreshApp}

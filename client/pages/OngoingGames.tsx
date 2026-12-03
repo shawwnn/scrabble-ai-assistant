@@ -37,9 +37,6 @@ export default function OngoingGames() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-primary">Your games</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
-            Ongoing games
-          </h1>
           <p className="mt-2 text-muted-foreground">
             Resume an annotated game or start a new board.
           </p>
