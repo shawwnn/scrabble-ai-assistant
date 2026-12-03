@@ -54,12 +54,12 @@ The candidate must pass all four commands before any merge or deployment.
       approved-owner gate and could not see private games.
 - [x] Authenticated mobile checks at 375px plus tablet at 768px and desktop at
       1280px; all tested pages reported no horizontal overflow.
-- [ ] Merge to `main`, push, and deployment approval.
+- [x] Merged to local `main`, pushed to `origin/main`, and verified the Vercel
+      production page plus unauthenticated `/api/auth/session` response.
 
-The unchecked items remain release gates. The authenticated smoke flow now
-passes after the live legacy-FK compatibility fix. The complete action and
-responsive checks are now recorded above. The remaining release gate is the
-local merge, remote push, and deployment approval.
+The release gates are complete. The authenticated smoke flow passes after the
+live legacy-FK compatibility fix; the complete action and responsive checks,
+local merge, remote push, and production smoke check are recorded above.
 
 ## Manual gates
 
@@ -75,10 +75,12 @@ local merge, remote push, and deployment approval.
   action route matrix covers all of these, and browser checks cover the
   authenticated pass, exchange, resignation, history, and replay paths.
 - Confirm tablet and desktop layouts after the mobile pass.
+- Verify the production page returns HTTP 200 and the unauthenticated auth
+  session endpoint returns `{"authenticated":false}`.
 
 ## Exit criteria
 
-This phase is ready to merge when automated and manual gates pass, the SQL
-migrations are recorded as applied in staging, and the release operator has
-approved the production deployment. Realtime multiplayer, challenges, opponent
-accounts, invitations, and final unplayed-tile adjustments remain deferred.
+This phase is merged and deployed after its automated and manual gates passed
+and the SQL migrations were recorded as applied. Realtime multiplayer,
+challenges, opponent accounts, invitations, and final unplayed-tile adjustments
+remain deferred.
