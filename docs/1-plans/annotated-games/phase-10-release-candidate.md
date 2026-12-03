@@ -33,7 +33,7 @@ The candidate must pass all four commands before any merge or deployment.
 
 - [x] Compatibility branch merged into the local release-candidate branch.
 - [x] Typecheck passed.
-- [x] Full test suite passed: 20 files and 92 tests.
+- [x] Full test suite passed: 20 files and 93 tests.
 - [x] Production client and server build passed.
 - [x] `git diff --check` passed.
 - [x] Live schema and RLS smoke checks passed; the guarded RPC returned the
@@ -43,18 +43,20 @@ The candidate must pass all four commands before any merge or deployment.
       Next/Previous replay navigation moved between turns correctly.
 - [x] Mobile `/games` authentication gating and `/games/new` board-first setup
       checked at 375px with no horizontal overflow.
-- [ ] Authenticated owner-isolation and action flow manual checks. OAuth
-      login succeeded, but game creation is currently blocked by the legacy
-      `games_current_player_fkey` constraint; see Phase 11. The failed request
-      left one uniquely named test-player row and no game row, confirming that
-      create-game persistence also needs an atomic cleanup path.
+- [x] Authenticated Google OAuth login, private game creation, one pass, ongoing
+      list persistence, reopen, previous-turn replay, and return-to-current
+      behavior checked with one owner. The legacy `games_current_player_fkey`
+      failure was fixed by the Phase 11 follow-up migration and route cleanup.
+- [ ] Full authenticated action matrix and owner isolation with a second
+      identity.
 - [ ] Mobile-width replay and action checks, followed by tablet and desktop
       confirmation.
 - [ ] Merge to `main`, push, and deployment approval.
 
-The unchecked items remain release gates. The authenticated browser flow was
-not completed because the test environment was offline while Google OAuth was
-being opened.
+The unchecked items remain release gates. The authenticated smoke flow now
+passes after the live legacy-FK compatibility fix, but it covered one owner and
+one pass only. Full action coverage, second-identity isolation, responsive
+authenticated checks, and release operations remain open.
 
 ## Manual gates
 

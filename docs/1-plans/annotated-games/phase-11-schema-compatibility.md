@@ -37,14 +37,16 @@ compatibility migration is the required bridge before the RPC can run.
   rather than a missing-column error.
 - Re-run the private API and manual action checks afterward.
 
-The configured Supabase project has passed the first three checks. Anonymous
-reads of `games` are rejected by RLS, the new `games` and `turns` columns are
+The configured Supabase project passed the first three checks. Anonymous reads
+of `games` are rejected by RLS, the new `games` and `turns` columns are
 available through REST, and a guarded zero-UUID RPC probe returns
 `game_state_conflict: game not found for owner` without mutating data. The
-authenticated browser reached the app successfully as the Shawn account, but
-creating a game failed because the legacy `games.current_player` foreign key
-still participates in the insert and rejects the player ID. The compatibility
-migration must neutralize or bridge this legacy column before authenticated
-action checks can pass. The failed create request also left one orphan test
-player because the route previously inserted players before the game; the
-create route now compensates for failed game or membership inserts.
+follow-up legacy-FK migration was applied and verified live: the obsolete
+`current_player` default is null and no foreign key remains on that column.
+
+The authenticated browser then created a private game, saved one pass, listed
+it under ongoing games, reopened it, replayed turn 1, and returned to the
+current turn. The initial failed attempt left one orphan test-player row from
+before the cleanup guard was added; the route now compensates for failed game
+or membership inserts, and the new successful flow created no additional
+orphan from that failure path.
