@@ -191,6 +191,15 @@ export default function SuggestionList({
     }
   }
 
+  function selectParentMove(move: Move): void {
+    // A new top-level selection replaces the context of the open detail table.
+    // Keeping the old placements expanded makes the preview and result context
+    // look like they belong to different moves.
+    setExpandedKey(null);
+    setDetailError("");
+    onSelect?.(move);
+  }
+
   const letterInput = activeLevel === "placements" ? childLetterInput : parentLetterInput;
   const coordinateInput = activeLevel === "placements" ? childCoordinateInput : parentCoordinateInput;
   const activeFilter = activeLevel === "placements" ? childFilter : parentFilter;
@@ -272,6 +281,10 @@ export default function SuggestionList({
         onSelect={(move) => {
           markAnalyzer("move-selected");
           onSelect?.(move);
+        }}
+        onSelectParent={(move) => {
+          markAnalyzer("move-selected");
+          selectParentMove(move);
         }}
         onToggleGroup={(analysis, group) => void toggleGroup(analysis, group)}
       />

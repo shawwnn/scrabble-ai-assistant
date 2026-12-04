@@ -32,6 +32,7 @@ type Props = {
   detailError: string;
   wordDictionaries: Map<string, number>;
   onSelect?: (move: Move) => void;
+  onSelectParent?: (move: Move) => void;
   onToggleGroup: (
     analysis: DictionaryAnalysis,
     group: WordGroupSummary,
@@ -110,6 +111,7 @@ export default function SuggestionGroupTables({
   detailError,
   wordDictionaries,
   onSelect,
+  onSelectParent,
   onToggleGroup,
 }: Props) {
   return (
@@ -182,7 +184,9 @@ export default function SuggestionGroupTables({
                         return (
                           <Fragment key={key}>
                             <tr
-                              onClick={() => onSelect?.(group.bestMove)}
+                              onClick={() =>
+                                (onSelectParent ?? onSelect)?.(group.bestMove)
+                              }
                               className={`cursor-pointer border-t border-border transition-colors hover:bg-primary/5 ${rankRowClass(rank)}`}
                             >
                               <td className="sticky left-0 z-10 border-r border-border bg-inherit px-1.5 py-2 sm:px-3">

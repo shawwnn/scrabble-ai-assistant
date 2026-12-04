@@ -15,7 +15,7 @@ import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
 import type { Move } from "@shared/api";
-import { Maximize2, Minimize2, Pencil } from "lucide-react";
+import { Maximize2, Pencil } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -24,7 +24,6 @@ export default function AnalyzerResults() {
   const { data, error, isLoading } = useAnalyzerSuggestions();
   const editor = useBoardEditor();
   const [selected, setSelected] = useState<Move | null>(null);
-  const [boardFocused, setBoardFocused] = useState(false);
   const [boardVisible, setBoardVisible] = useState(true);
   const [rackInput, setRackInput] = useState("");
   const [reanalyzing, setReanalyzing] = useState(false);
@@ -47,20 +46,6 @@ export default function AnalyzerResults() {
   useEffect(() => {
     if (!data) navigate("/analyzer/manual", { replace: true });
   }, [data, navigate]);
-
-  useEffect(() => {
-    if (!boardFocused) return;
-    const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setBoardFocused(false);
-    };
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [boardFocused]);
 
   useEffect(() => {
     const boardElement = boardRef.current;
@@ -128,13 +113,12 @@ export default function AnalyzerResults() {
     });
   }
 
-  function focusBoard(): void {
-    setBoardFocused(true);
+  function scrollToBoard(): void {
+    boardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function selectMove(move: Move): void {
     setSelected(move);
-    if (!boardVisible) focusBoard();
   }
 
   return (
@@ -162,41 +146,28 @@ export default function AnalyzerResults() {
             <span>Edit position</span>
           </button>
         </div>
-        {boardFocused && <button type="button" aria-label="Minimize focused board" onClick={() => setBoardFocused(false)} className="fixed inset-0 z-40 bg-slate-950/35 lg:hidden" />}
-        {!boardVisible && !boardFocused && <button type="button" onClick={focusBoard} className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-11 items-center gap-2 rounded-full border border-primary/20 bg-card px-4 text-sm font-bold text-primary shadow-lg shadow-slate-900/15 lg:hidden" aria-label="Bring board to front">
+        {!boardVisible && <button type="button" onClick={scrollToBoard} className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-11 items-center gap-2 rounded-full border border-primary/20 bg-card px-4 text-sm font-bold text-primary shadow-lg shadow-slate-900/15 lg:hidden" aria-label="Scroll to board preview">
           <Maximize2 className="h-4 w-4" aria-hidden="true" />
-          Board
+          View board
         </button>}
         <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)] xl:items-start">
         <div className="min-w-0 space-y-3">
           <div
             ref={boardRef}
             id="analyzer-board"
-            role={boardFocused ? "dialog" : undefined}
-            aria-modal={boardFocused ? "true" : undefined}
-            aria-labelledby={boardFocused ? "analyzer-board-focus-title" : undefined}
-            className={boardFocused
-              ? "fixed inset-x-3 top-3 z-50 max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-primary/30 bg-background p-3 shadow-2xl ring-2 ring-primary/15 lg:static lg:inset-auto lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:ring-0"
-              : "relative"}
+            className="relative"
           >
-            {boardFocused && <div className="mb-2 flex items-center justify-between gap-2 lg:hidden">
-              <p id="analyzer-board-focus-title" className="text-xs font-bold uppercase tracking-wider text-primary">Board in focus</p>
-              <button type="button" onClick={() => setBoardFocused(false)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-primary px-2 text-xs font-semibold text-primary-foreground" aria-label="Minimize board">
-                <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Minimize
-              </button>
-            </div>}
             <ScrabbleBoard
               board={editor.board}
               validationStatus={selected ? "valid" : "unchanged"}
               moveScore={selected?.score ?? 0}
-              onCellClick={boardFocused ? undefined : editor.clickCell}
-              onCellDrop={boardFocused ? undefined : editor.dropTile}
-              onBoardTileDragStart={boardFocused ? undefined : editor.setDraggedBoardKey}
-              onBoardTilePointerDown={boardFocused ? undefined : (key, event) => editor.startPointerDrag({ kind: "board", key }, event)}
+              onCellClick={editor.clickCell}
+              onCellDrop={editor.dropTile}
+              onBoardTileDragStart={editor.setDraggedBoardKey}
+              onBoardTilePointerDown={(key, event) => editor.startPointerDrag({ kind: "board", key }, event)}
               canDragBoardTile={editor.isBoardTileEditable}
-              shouldSuppressClick={boardFocused ? undefined : editor.consumeSuppressedClick}
-              dragState={boardFocused ? null : editor.dragState}
+              shouldSuppressClick={editor.consumeSuppressedClick}
+              dragState={editor.dragState}
             />
           </div>
           <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
@@ -205,10 +176,9 @@ export default function AnalyzerResults() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Current rack</p>
                 <RackTileRow
                   value={currentRack.join("")}
-                  readOnly={boardFocused}
                   selectedIndex={editor.selectedRackIndex}
                   draggedIndex={editor.draggedRackIndex}
-                  dragTarget={boardFocused ? null : editor.dragState?.target}
+                  dragTarget={editor.dragState?.target}
                   ariaLabel={`Current rack: ${currentRack.join(" ")}`}
                   className="mt-2"
                   onPointerDown={(index, event) => editor.startPointerDrag({ kind: "rack", index }, event)}
