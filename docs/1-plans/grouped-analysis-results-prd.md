@@ -88,10 +88,12 @@ for every selected dictionary. It does not expand one selected word.
 Recommended columns:
 
 ```text
-Rank | Word | Best points | Best placement | Placements | Expand
+Expand | Rank | Word | Points | Used tiles | Best placement | Placements
 ```
 
-The best placement remains selectable so it can preview on the board.
+The first five columns are designed to fit in the initial viewport. Best
+placement and Placements remain available by horizontal scrolling. The best
+placement remains selectable so it can preview on the board.
 
 ### Child-level table
 

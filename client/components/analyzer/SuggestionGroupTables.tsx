@@ -158,6 +158,9 @@ export default function SuggestionGroupTables({
                         <th className="w-16 whitespace-nowrap px-1.5 py-2 sm:w-20 sm:px-3">
                           Points
                         </th>
+                        <th className="w-20 whitespace-nowrap px-1.5 py-2 sm:px-3">
+                          Used tiles
+                        </th>
                         <th className="w-32 whitespace-nowrap px-1.5 py-2 sm:w-40 sm:px-3">
                           Best placement
                         </th>
@@ -233,6 +236,12 @@ export default function SuggestionGroupTables({
                               <td className="px-1.5 py-2 font-bold text-primary sm:px-3">
                                 {group.bestMove.score}
                               </td>
+                              <td className="px-1.5 py-2 align-top sm:px-3">
+                                <UsedTiles
+                                  tiles={group.bestMove.tiles}
+                                  compact
+                                />
+                              </td>
                               <td className="px-1.5 py-2 sm:px-3">
                                 {formatCoordinate(
                                   group.bestMove.row,
@@ -251,7 +260,7 @@ export default function SuggestionGroupTables({
                                 key={`${key}-detail`}
                                 className="border-t border-primary/20 bg-primary/[0.03]"
                               >
-                                <td colSpan={6} className="p-3 sm:p-4">
+                                <td colSpan={7} className="p-3 sm:p-4">
                                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                     <div>
                                       <p className="text-xs font-bold uppercase tracking-wider text-primary">
