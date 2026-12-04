@@ -55,15 +55,15 @@ export default function ScrabbleBoard({
   const rows = Array.from({ length: 15 }, (_, index) => index + 1);
 
   return (
-    <div className="board-shell box-border mx-auto w-full min-w-0 max-w-[720px] overflow-hidden rounded-[1.35rem] p-2 sm:p-3">
+    <div className="scrabble-board-shell scrabble-board-width board-shell mx-auto min-w-0">
       <div className="relative min-w-0">
-        <div className="pointer-events-none absolute inset-x-[clamp(2px,0.4vw,4px)] -top-1 z-10 grid grid-cols-15 gap-[clamp(3px,0.65vw,8px)] text-center text-[clamp(5px,1vw,8px)] font-bold leading-none text-slate-400 sm:-top-2" aria-label="Board columns A through O">
+        <div className="scrabble-board-gap pointer-events-none absolute inset-x-[clamp(2px,0.4vw,4px)] -top-1 z-10 grid grid-cols-15 text-center text-[clamp(5px,1vw,8px)] font-bold leading-none text-slate-400 sm:-top-2" aria-label="Board columns A through O">
           {columns.map((column) => <span key={column} className="grid place-items-center leading-none">{column}</span>)}
         </div>
-        <div className="pointer-events-none absolute inset-y-[clamp(2px,0.4vw,4px)] -left-1 z-10 grid grid-rows-[repeat(15,minmax(0,1fr))] gap-[clamp(3px,0.65vw,8px)] text-center text-[clamp(5px,1vw,8px)] font-bold leading-none text-slate-400 sm:-left-2" aria-label="Board rows 1 through 15">
+        <div className="scrabble-board-gap pointer-events-none absolute inset-y-[clamp(2px,0.4vw,4px)] -left-1 z-10 grid grid-rows-[repeat(15,minmax(0,1fr))] text-center text-[clamp(5px,1vw,8px)] font-bold leading-none text-slate-400 sm:-left-2" aria-label="Board rows 1 through 15">
           {rows.map((row) => <span key={row} className="grid place-items-center leading-none">{row}</span>)}
         </div>
-        <div className="[container-type:inline-size] grid aspect-square w-full min-w-0 grid-cols-15 grid-rows-[repeat(15,minmax(0,1fr))] gap-[clamp(3px,0.65vw,8px)] overflow-visible rounded-[1.1rem] border border-board-edge bg-board-deep p-[clamp(1px,0.3vw,3px)]">
+        <div className="scrabble-board-grid scrabble-board-gap [container-type:inline-size] grid aspect-square w-full min-w-0 grid-cols-15 grid-rows-[repeat(15,minmax(0,1fr))] overflow-visible border border-board-edge bg-board-deep">
           {Array.from({ length: 225 }, (_, index) => {
             const row = Math.floor(index / 15);
             const col = index % 15;

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
@@ -33,7 +32,6 @@ export default function AnalyzerManual() {
   const editor = useBoardEditor();
   const [error, setError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [fixtureNames, setFixtureNames] = useState<string[]>([]);
   const [fixtureReviewStatus, setFixtureReviewStatus] = useState<
     Record<string, boolean>
@@ -190,46 +188,18 @@ export default function AnalyzerManual() {
     setLoadedFixture("");
   }
 
-  function refreshApp(): void {
-    setRefreshing(true);
-    window.setTimeout(() => window.location.reload(), 180);
-  }
-
   return (
     <section className="manual-analyzer min-w-0 space-y-6">
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={refreshApp}
-          disabled={refreshing}
-          aria-busy={refreshing}
-          aria-label="Refresh app"
-          title="Refresh app"
-          className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold shadow-sm disabled:cursor-wait ${refreshing ? "border border-primary bg-primary text-primary-foreground shadow-primary/20" : "border border-border bg-background text-muted-foreground hover:border-primary/50 hover:bg-primary/5 hover:text-primary"}`}
-        >
-          {refreshing ? (
-            <span
-              aria-hidden="true"
-              className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
-            />
-          ) : (
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          )}
-          <span>{refreshing ? "Refreshing…" : "Refresh app"}</span>
-        </button>
-      </div>
-      <div className="mx-auto w-full max-w-[720px]">
-        <JsonBoardLoader
-          onLoad={(board, rack) => {
-            editor.load(board, rack);
-            setSelectedFixture("");
-            setLoadedFixture("");
-            setError("");
-          }}
-        />
-      </div>
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(360px,420px)_minmax(0,1fr)] lg:items-start">
         <aside className="order-first h-fit space-y-4 rounded-2xl border-2 border-primary/20 bg-card p-4 shadow-sm shadow-primary/5 lg:sticky lg:top-24">
+          <JsonBoardLoader
+            onLoad={(board, rack) => {
+              editor.load(board, rack);
+              setSelectedFixture("");
+              setLoadedFixture("");
+              setError("");
+            }}
+          />
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
               Start with your move
@@ -302,7 +272,7 @@ export default function AnalyzerManual() {
           </div>
         </aside>
         <div className="order-last flex min-w-0 justify-center">
-          <div className="w-full min-w-0 max-w-[720px] space-y-2">
+          <div className="scrabble-board-width flex min-w-0 flex-col gap-[8px]">
             <KeyboardTileStatus
               enabled={editor.keyboardHotkeysEnabled}
               armed={editor.keyboardBoardArmed}
@@ -429,7 +399,7 @@ export default function AnalyzerManual() {
       {error && (
         <p
           role="alert"
-          className="mx-auto w-full max-w-[720px] break-words rounded-lg bg-rose-50 p-3 text-sm font-semibold leading-5 text-rose-700"
+          className="scrabble-board-width mx-auto break-words rounded-lg bg-rose-50 p-3 text-sm font-semibold leading-5 text-rose-700"
         >
           {error}
         </p>

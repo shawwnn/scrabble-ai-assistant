@@ -1,4 +1,4 @@
-import { Menu, Sparkles, X } from "lucide-react";
+import { Menu, RefreshCw, Sparkles, X } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import AuthButton from "@/components/auth/AuthButton";
@@ -34,12 +34,19 @@ function getPageTitle(pathname: string): string {
 
 export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const location = useLocation();
   const { user } = useAuth();
   const isAnalyzer = location.pathname.startsWith("/analyzer");
   const isGame = location.pathname.startsWith("/games/");
+  const isManualAnalyzer = location.pathname === "/analyzer/manual";
   const mobileBreakpoint = isGame ? "xl:hidden" : "lg:hidden";
   const pageTitle = getPageTitle(location.pathname);
+
+  function refreshApp(): void {
+    setRefreshing(true);
+    window.setTimeout(() => window.location.reload(), 180);
+  }
 
   useEffect(() => {
     document.title = `${pageTitle} | Scrabble Analyzer`;
@@ -131,7 +138,30 @@ export default function AppShell() {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h1 className="text-2xl font-extrabold tracking-tight">{pageTitle}</h1>
+            <h1 className="min-w-0 text-2xl font-extrabold tracking-tight">{pageTitle}</h1>
+            {isManualAnalyzer && (
+              <button
+                type="button"
+                onClick={refreshApp}
+                disabled={refreshing}
+                aria-busy={refreshing}
+                aria-label="Refresh app"
+                title="Refresh app"
+                className={`ml-auto inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold shadow-sm disabled:cursor-wait ${refreshing ? "border border-primary bg-primary text-primary-foreground shadow-primary/20" : "border border-border bg-background text-muted-foreground hover:border-primary/50 hover:bg-primary/5 hover:text-primary"}`}
+              >
+                {refreshing ? (
+                  <span
+                    aria-hidden="true"
+                    className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
+                  />
+                ) : (
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">
+                  {refreshing ? "Refreshing…" : "Refresh app"}
+                </span>
+              </button>
+            )}
           </header>
           <Outlet />
         </main>

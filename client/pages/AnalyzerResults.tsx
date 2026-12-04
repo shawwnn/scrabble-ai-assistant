@@ -153,8 +153,8 @@ export default function AnalyzerResults() {
             </button>
           </div>
           <BoardReturnToggle boardRef={boardRef} />
-          <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)] xl:items-start">
-            <div className="min-w-0 space-y-3">
+          <div className="scrabble-board-split-grid grid min-w-0 xl:items-start">
+            <div className="min-w-0 space-y-3 xl:sticky xl:top-6 xl:self-start">
               <div ref={boardRef} id="analyzer-board" className="relative">
                 <ScrabbleBoard
                   board={editor.board}

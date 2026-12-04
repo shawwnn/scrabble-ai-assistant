@@ -280,7 +280,7 @@ export default function AnalyzerGameplay() {
             </span>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)] xl:items-start">
+          <div className="scrabble-board-split-grid grid xl:items-start">
             <div className="space-y-3">
               <KeyboardTileStatus
                 enabled={editor.keyboardHotkeysEnabled}
