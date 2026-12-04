@@ -39,8 +39,11 @@ The editable surfaces are:
 - Ongoing-game pending tiles and active rack.
 - Prototype game pending tiles and active rack.
 
-The focused results pop-out remains read-only. In ongoing games, saved board
-tiles remain fixed; pending/loaded tiles and rack tiles remain editable.
+The focused results pop-out remains read-only. On the main results board,
+selected play tiles that originated from the rack remain editable while tiles
+already present in the analyzed input position stay fixed. In ongoing games,
+saved board tiles remain fixed; pending/loaded tiles and rack tiles remain
+editable.
 
 ### Gate 2 — shared direct-manipulation engine: passed
 
@@ -73,8 +76,9 @@ Valid drops continue through the existing state callbacks, including:
 ### Gate 4 — screen integration: passed
 
 The direct interaction is wired into the manual analyzer, results page,
-fixture review, gameplay review, ongoing game, and prototype game. The main
-results board remains editable while the board-focus pop-out remains read-only.
+fixture review, gameplay review, ongoing game, and prototype game. On results,
+only selected rack-origin play tiles remain editable on the main board, while
+the board-focus pop-out remains read-only.
 
 ### Gate 5 — automated verification: passed
 
@@ -98,8 +102,9 @@ and desktop sizes:
 4. Release outside the board and rack; no state changes and the tile returns.
 5. Drag rack → board, board → board, board → rack, and rack → rack.
 6. Click without moving; normal selection/click behavior still works.
-7. Confirm the results pop-out is read-only while the main board remains
-   draggable.
+7. Confirm the results pop-out is read-only, selected rack-origin play tiles
+   remain draggable on the main board, and original analyzed-board tiles stay
+   fixed.
 8. Confirm saved/submitted ongoing-game tiles remain fixed while pending tiles
    and the active rack remain draggable.
 9. Repeat with mouse, touch, and pen/stylus where available.

@@ -10,10 +10,10 @@ import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
 import { useAnalyzerSuggestions } from "@/hooks/useAnalyzerSuggestions";
 import { requestAnalysis } from "@/lib/analyze-api";
 import { loadWordPlacements } from "@/lib/analyzer-analysis";
+import { buildAnalyzerResultsBoard } from "@/lib/analyzer-results";
 import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
-import { tilePoints } from "@shared/tiles";
 import type { Move } from "@shared/api";
 import { Maximize2, Minimize2, Pencil } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -36,25 +36,12 @@ export default function AnalyzerResults() {
 
   useEffect(() => {
     if (!data) return;
-    const loadedBoard = Object.fromEntries([
-      ...(data.board ?? []).map((tile) => [
-        `${tile.row},${tile.col}`,
-        {
-          letter: tile.letter,
-          points: tile.blank ? 0 : tilePoints[tile.letter] ?? 0,
-          ...(tile.blank ? { wildcard: true } : {}),
-        },
-      ]),
-      ...(selected?.tiles ?? []).map((tile) => [
-        `${tile.row},${tile.col}`,
-        {
-          letter: tile.letter,
-          points: tile.blank ? 0 : tilePoints[tile.letter] ?? 0,
-          ...(tile.blank ? { wildcard: true } : {}),
-        },
-      ]),
-    ]);
-    editor.load(loadedBoard, (selected?.leftoverRack ?? data.rack).join(""));
+    const resultsBoard = buildAnalyzerResultsBoard(data.board ?? [], selected?.tiles ?? []);
+    editor.load(
+      resultsBoard.board,
+      (selected?.leftoverRack ?? data.rack).join(""),
+      { editableBoardKeys: resultsBoard.editableBoardKeys },
+    );
   }, [data, selected]);
 
   useEffect(() => {
@@ -207,6 +194,7 @@ export default function AnalyzerResults() {
               onCellDrop={boardFocused ? undefined : editor.dropTile}
               onBoardTileDragStart={boardFocused ? undefined : editor.setDraggedBoardKey}
               onBoardTilePointerDown={boardFocused ? undefined : (key, event) => editor.startPointerDrag({ kind: "board", key }, event)}
+              canDragBoardTile={editor.isBoardTileEditable}
               shouldSuppressClick={boardFocused ? undefined : editor.consumeSuppressedClick}
               dragState={boardFocused ? null : editor.dragState}
             />
