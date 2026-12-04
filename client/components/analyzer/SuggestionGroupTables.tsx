@@ -145,7 +145,7 @@ export default function SuggestionGroupTables({
                     <thead className="text-xs text-muted-foreground">
                       <tr>
                         <th className="sticky left-0 z-20 w-11 whitespace-nowrap border-r border-border bg-card px-1.5 py-2 sm:w-14 sm:px-3">
-                          <span className="sr-only sm:not-sr-only">Expand</span>
+                          <span className="sr-only">Expand</span>
                         </th>
                         <th className="w-12 whitespace-nowrap px-1.5 py-2 sm:w-16 sm:px-3">
                           Rank
