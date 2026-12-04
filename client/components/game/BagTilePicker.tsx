@@ -127,7 +127,10 @@ export default function BagTilePicker({
   }, [bag, board]);
 
   return (
-    <div className="max-h-[min(67vh,42rem)] space-y-7 overflow-y-auto pr-1">
+    <div
+      className="max-h-[min(67vh,42rem)] space-y-7 overflow-y-auto pr-1"
+      data-tile-hotkeys="true"
+    >
       {groups.map((group) => {
         const availableCount = group.tiles.filter(
           (tile) => tile.status === "available",

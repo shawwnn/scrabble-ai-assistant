@@ -79,6 +79,7 @@ export default function RackTileRow({
         variant === "compact" && "rack-tile-row-compact",
         className,
       )}
+      data-tile-hotkeys="true"
       role="group"
       aria-label={ariaLabel}
     >

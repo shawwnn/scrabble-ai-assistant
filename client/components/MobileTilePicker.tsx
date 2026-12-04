@@ -42,6 +42,16 @@ export default function MobileTilePicker({ selectedLetter, canUndo, onSelect, on
               input.value = "";
               if (letter) onSelect(letter);
             }}
+            onKeyDown={(event) => {
+              if (event.key === " ") {
+                event.preventDefault();
+                onSelect("?");
+              } else if (event.key === "Backspace") {
+                event.preventDefault();
+                if (canUndo) onUndo();
+                else onClear();
+              }
+            }}
             className={`w-full min-w-0 bg-transparent text-center text-sm font-bold uppercase outline-none placeholder:text-xs placeholder:font-semibold ${selectedLetter || expanded ? "text-foreground placeholder:text-muted-foreground" : "text-primary-foreground placeholder:text-primary-foreground/70"}`}
           />
         </label>

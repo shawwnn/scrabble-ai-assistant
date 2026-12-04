@@ -37,7 +37,7 @@ export default function KeyboardTileStatus({ enabled, armed, selectedLetter, onT
         </button>
       </div>
       {expanded && <div className="mt-2 border-t border-primary/20 pt-2">
-        <p className="text-xs leading-5 text-muted-foreground">{!enabled ? "Keyboard selection is off." : armed ? "Press A–Z or ? to choose a tile, then click a board square." : "Keyboard selection is ready but inactive. Click the board once to arm it."}</p>
+        <p className="text-xs leading-5 text-muted-foreground">{!enabled ? "Keyboard selection is off." : armed ? "Press A–Z to choose a tile, Space or ? for a blank, then click a board square. Backspace undoes." : "Keyboard selection is ready but inactive. Click the board once to arm it."}</p>
         <p className="mt-2 text-xs font-semibold text-foreground">Active key: <kbd className="ml-1 inline-grid h-6 min-w-6 place-items-center rounded border border-border bg-background px-1.5 font-mono text-sm text-primary">{activeLetter}</kbd>{enabled && armed && selectedLetter && <span className="ml-2 text-emerald-700">active</span>}</p>
       </div>}
     </section>

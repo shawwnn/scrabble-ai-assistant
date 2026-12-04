@@ -25,6 +25,7 @@ import DeleteGameDialog from "@/components/DeleteGameDialog";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
 import MobileTilePicker from "@/components/MobileTilePicker";
+import TileSelectionPreview from "@/components/TileSelectionPreview";
 import BagTilePicker from "@/components/game/BagTilePicker";
 import {
   Sheet,
@@ -56,6 +57,8 @@ import GameAnalysisPanel from "@/components/game/GameAnalysisPanel";
 import ReplayStateBanner from "@/components/game/ReplayStateBanner";
 import TurnPager from "@/components/game/TurnPager";
 import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
+import { useTileHotkeys, type TileHotkey } from "@/hooks/useTileHotkeys";
+import { useTileSelectionPreview } from "@/hooks/useTileSelectionPreview";
 import { useTurnNavigation } from "@/hooks/useTurnNavigation";
 import {
   deletePersistedGame,
@@ -320,6 +323,12 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [feedback, setFeedback] = useState("");
   const [replayPosition, setReplayPosition] = useState(0);
   const boardRef = useRef<HTMLDivElement>(null);
+  const {
+    preview: tileSelectionPreview,
+    select: showSelectionPreview,
+    clear: clearSelectionPreview,
+    clearIf: clearSelectionPreviewIf,
+  } = useTileSelectionPreview();
 
   useEffect(() => {
     let active = true;
@@ -390,6 +399,24 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     [workingRack, pending],
   );
 
+  useTileHotkeys({
+    enabled: Boolean(
+      game &&
+        game.status === "ongoing" &&
+        keyboardHotkeysEnabled &&
+        !actionLoading &&
+        !navigation.isHistorical &&
+        !exchangeOpen &&
+        !passWarningOpen &&
+        !resignOpen &&
+        !deleteOpen &&
+        !dictionaryWarning &&
+        !replenishmentAction &&
+        !wildcardKey,
+    ),
+    onKey: handleGameTileHotkey,
+  });
+
   useEffect(() => {
     if (!game) return;
     const activePlayer = game.players.find(
@@ -408,8 +435,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setBagPickerMode(null);
     setBagSelection([]);
     setHighlightPickFromBag(false);
-    setKeyboardBoardArmed(false);
-  }, [game]);
+    setKeyboardBoardArmed(game.status === "ongoing");
+    clearSelectionPreview();
+  }, [clearSelectionPreview, game]);
 
   useEffect(() => {
     if (!rackCelebration) return;
@@ -424,61 +452,86 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setWildcardKey(null);
     setHighlightPickFromBag(false);
     setKeyboardBoardArmed(false);
-  }, [navigation.isHistorical]);
+    clearSelectionPreview();
+  }, [clearSelectionPreview, navigation.isHistorical]);
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (
-        !keyboardHotkeysEnabled ||
-        !keyboardBoardArmed ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.isComposing ||
-        navigation.isHistorical
-      )
-        return;
-      const target = event.target as HTMLElement | null;
-      if (target?.matches('input, textarea, select, [contenteditable="true"]'))
-        return;
-      if (target?.tagName === "BUTTON" && target.dataset.boardCell !== "true")
-        return;
-      const key = event.key.toUpperCase();
-      if (!/^[A-Z?]$/.test(key)) return;
-      const tile = findRackTileForLetter(key, workingRack);
-      if (!tile) {
-        setFeedback(`There is no ${key} tile available in this rack.`);
-        return;
-      }
-      setSelectedRackId(tile.id);
+  const selectRackTile = (tile: Tile) => {
+    setSelectedRackId(tile.id);
+    showSelectionPreview(tile);
+  };
+
+  const bagSelectionLimit =
+    bagPickerMode === "user-rack"
+      ? Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))
+      : bagPickerMode === "replacement"
+        ? (replenishmentAction?.replacementCount ?? 0)
+        : bagPickerMode === "opponent-tiles"
+          ? Math.max(1, 7 - workingRack.length)
+          : 0;
+
+  const toggleBagSelection = (tileId: string) => {
+    const tile = game?.bag.find((candidate) => candidate.id === tileId);
+    if (!tile) return;
+    if (bagSelection.includes(tileId)) {
+      setBagSelection((current) => current.filter((id) => id !== tileId));
+      clearSelectionPreviewIf(tileId);
+      return;
     }
+    if (bagSelection.length >= bagSelectionLimit) {
+      setFeedback(
+        `Choose at most ${bagSelectionLimit} tile${bagSelectionLimit === 1 ? "" : "s"}.`,
+      );
+      return;
+    }
+    setBagSelection((current) => [...current, tileId]);
+    showSelectionPreview(tile);
+  };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    keyboardBoardArmed,
-    keyboardHotkeysEnabled,
-    navigation.isHistorical,
-    workingRack,
-  ]);
+  const selectNextBagTile = (letter: string) => {
+    if (!game || !bagPickerMode || actionLoading) return;
+    const normalized = letter.toUpperCase();
+    const tile = game.bag.find(
+      (candidate) =>
+        !bagSelection.includes(candidate.id) &&
+        (candidate.wildcard ? "?" : candidate.letter.toUpperCase()) ===
+          normalized,
+    );
+    if (!tile) {
+      setFeedback(
+        normalized === "?"
+          ? "There is no blank tile available in the bag."
+          : `There is no ${normalized} tile available in the bag.`,
+      );
+      return;
+    }
+    toggleBagSelection(tile.id);
+  };
+
+  const undoBagSelection = () => {
+    const lastId = bagSelection[bagSelection.length - 1];
+    if (!lastId) return;
+    setBagSelection((current) => current.slice(0, -1));
+    clearSelectionPreviewIf(lastId);
+  };
 
   const selectRackLetter = (letter: string) => {
-    const tile = findRackTileForLetter(letter, workingRack);
+    const normalized = letter.toUpperCase();
+    const tile = findRackTileForLetter(normalized, workingRack);
     if (tile) {
-      setSelectedRackId(tile.id);
+      selectRackTile(tile);
       return;
     }
 
     // A loaded analysis move removes its tiles from the working rack. If the
     // user chooses one of those letters from Quick Place, treat it like
     // selecting the pending tile to undo so the tile is restored to the rack.
-    const pendingKey = findPendingTileForLetter(letter, pending);
+    const pendingKey = findPendingTileForLetter(normalized, pending);
     if (pendingKey) {
       returnPendingTileToRack(pendingKey);
       return;
     }
 
-    setFeedback(`There is no ${letter} tile available in this rack.`);
+    setFeedback(`There is no ${normalized} tile available in this rack.`);
   };
 
   const placeTile = (row: number, col: number, rackId = selectedRackId) => {
@@ -515,6 +568,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         },
       ]);
       setSelectedRackId(null);
+      clearSelectionPreview();
       return;
     }
     if (!rackId) {
@@ -537,6 +591,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       current.filter((candidate) => candidate.id !== rackId),
     );
     setSelectedRackId(null);
+    clearSelectionPreview();
     if (tile.wildcard) setWildcardKey(key);
   };
 
@@ -561,6 +616,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     ]);
     if (wildcardKey === key) setWildcardKey(null);
     setSelectedRackId(null);
+    clearSelectionPreview();
   };
 
   const movePendingTile = (fromKey: string, row: number, col: number) => {
@@ -607,6 +663,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     if (wildcardKey === fromKey) setWildcardKey(null);
     setDraggedPendingKey(null);
     setSelectedRackId(null);
+    clearSelectionPreview();
   };
 
   const loadAnalysisMove = (move: Move | null) => {
@@ -652,6 +709,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setWorkingRack(availableRack);
     setSelectedRackId(null);
     setWildcardKey(null);
+    clearSelectionPreview();
     setFeedback(
       `${move.word} loaded onto the board. You can drag or adjust the tiles.`,
     );
@@ -713,6 +771,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const openBagPicker = (mode: "user-rack" | "opponent-tiles") => {
     if (!game || !currentPlayer) return;
     setBagSelection([]);
+    clearSelectionPreview();
     if (mode === "user-rack") setHighlightPickFromBag(false);
     setBagPickerMode(mode);
   };
@@ -728,6 +787,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       const replacementTileIds = [...bagSelection];
       setBagPickerMode(null);
       setBagSelection([]);
+      clearSelectionPreview();
       setReplenishmentAction(null);
       void runAction(
         {
@@ -760,6 +820,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       }
       setBagPickerMode(null);
       setBagSelection([]);
+      clearSelectionPreview();
     } catch (requestError) {
       setFeedback(
         requestError instanceof Error
@@ -863,6 +924,28 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     );
   };
 
+  function handleGameTileHotkey(key: TileHotkey): void {
+    if (bagPickerMode) {
+      if (key === "Backspace") undoBagSelection();
+      else if (key !== "Enter") selectNextBagTile(key);
+      return;
+    }
+
+    if (key === "Enter") {
+      if (!actionLoading) submitPlay();
+      return;
+    }
+    if (key === "Backspace") {
+      if (Object.keys(pending).length) undoLastPendingTile();
+      else {
+        setSelectedRackId(null);
+        clearSelectionPreview();
+      }
+      return;
+    }
+    selectRackLetter(key);
+  }
+
   const submitPass = (confirmEnd = false) => {
     if (
       !currentPlayer ||
@@ -962,6 +1045,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
 
   return (
     <div className="space-y-4 pb-6 sm:space-y-5">
+      <TileSelectionPreview preview={tileSelectionPreview} />
       <BoardReturnToggle boardRef={boardRef} />
       <header className="flex items-center justify-between gap-3 px-3 pt-2 sm:px-0 sm:pt-0">
         <Link
@@ -1077,15 +1161,21 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               armed={keyboardBoardArmed}
               selectedLetter={selectedLetter}
               onToggle={() => {
-                setKeyboardHotkeysEnabled((current) => !current);
-                setKeyboardBoardArmed(false);
+                setKeyboardHotkeysEnabled((current) => {
+                  const next = !current;
+                  setKeyboardBoardArmed(next);
+                  return next;
+                });
               }}
             />
             <MobileTilePicker
               selectedLetter={selectedLetter}
               canUndo={Object.keys(pending).length > 0}
               onSelect={selectRackLetter}
-              onClear={() => setSelectedRackId(null)}
+              onClear={() => {
+                setSelectedRackId(null);
+                clearSelectionPreview();
+              }}
               onUndo={undoLastPendingTile}
             />
           </div>
@@ -1258,6 +1348,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             onPointerDown={(index, event) => {
               const tile = workingRack[index];
               if (tile) {
+                clearSelectionPreview();
                 pointerDrag.startPointerDrag(
                   { kind: "rack", id: tile.id },
                   event,
@@ -1272,7 +1363,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             onSelectIndex={(index) => {
               if (pointerDrag.consumeSuppressedClick()) return;
               const tile = workingRack[index];
-              if (tile) setSelectedRackId(tile.id);
+              if (tile) selectRackTile(tile);
             }}
             onDropIndex={(index) => {
               if (draggedPendingKey) {
@@ -1415,6 +1506,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           if (!open) {
             setBagPickerMode(null);
             setBagSelection([]);
+            clearSelectionPreview();
           }
         }}
       >
@@ -1436,21 +1528,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             bag={game.bag}
             board={game.board}
             selectedIds={bagSelection}
-            selectionLimit={
-              bagPickerMode === "user-rack"
-                ? Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))
-                : bagPickerMode === "replacement"
-                  ? (replenishmentAction?.replacementCount ?? 0)
-                  : Math.max(1, 7 - workingRack.length)
-            }
+            selectionLimit={bagSelectionLimit}
             disabled={actionLoading}
-            onToggle={(tileId) =>
-              setBagSelection((current) =>
-                current.includes(tileId)
-                  ? current.filter((id) => id !== tileId)
-                  : [...current, tileId],
-              )
-            }
+            onToggle={toggleBagSelection}
           />
           <Button
             disabled={

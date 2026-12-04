@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { BoardTile } from "@/lib/game-data";
 import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
+import { useTileHotkeys } from "@/hooks/useTileHotkeys";
 import { tilePoints } from "@shared/tiles";
 import { reorderRack } from "@/lib/rack";
 
@@ -19,22 +20,6 @@ export function useBoardEditor() {
   const [keyboardHotkeysEnabled, setKeyboardHotkeysEnabled] = useState(true);
   const [keyboardBoardArmed, setKeyboardBoardArmed] = useState(false);
   const [placementHistory, setPlacementHistory] = useState<PlacementAction[]>([]);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (!keyboardHotkeysEnabled || !keyboardBoardArmed || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
-      const target = event.target as HTMLElement | null;
-      if (target?.matches("input, textarea, select, [contenteditable=\"true\"]")) return;
-      if (target?.tagName === "BUTTON" && target.dataset.boardCell !== "true") return;
-      const key = event.key.toUpperCase();
-      if (!/^[A-Z?]$/.test(key)) return;
-      setSelectedLetter(key);
-      setSelectedRackIndex(null);
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [keyboardBoardArmed, keyboardHotkeysEnabled]);
 
   function load(
     nextBoard: Record<string, BoardTile>,
@@ -193,6 +178,21 @@ export function useBoardEditor() {
     if (wildcardKey === action.key) setWildcardKey(null);
     setPlacementHistory((current) => current.slice(0, -1));
   }
+
+  useTileHotkeys({
+    enabled: keyboardHotkeysEnabled && keyboardBoardArmed,
+    onKey: (key) => {
+      if (key === "Backspace") {
+        undoLastPlacement();
+        setSelectedLetter("");
+        setSelectedRackIndex(null);
+        return;
+      }
+      if (key === "Enter") return;
+      setSelectedLetter(key);
+      setSelectedRackIndex(null);
+    },
+  });
 
   function chooseWildcardLetter(letter: string): void {
     if (!wildcardKey) return;
