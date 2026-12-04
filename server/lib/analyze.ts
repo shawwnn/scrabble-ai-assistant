@@ -18,6 +18,17 @@ const SUMMARY_GROUP_COUNT = 10;
 const MAX_HOOK_COVERAGE_EXTRA = 20;
 const MAX_SUGGESTIONS_PER_LENGTH = 100;
 
+function containsAllLetters(word: string, letters: string): boolean {
+  const remaining = new Map<string, number>();
+  for (const letter of word) remaining.set(letter, (remaining.get(letter) ?? 0) + 1);
+  for (const letter of letters) {
+    const count = remaining.get(letter) ?? 0;
+    if (count === 0) return false;
+    remaining.set(letter, count - 1);
+  }
+  return true;
+}
+
 export interface AnalysisOptions {
   mode?: AnalysisMode;
   limitPerWordLength?: number;
@@ -163,19 +174,24 @@ export function rankWordGroups(groups: WordGroupSummary[], limit = SUMMARY_GROUP
 }
 
 export function filterMoves(moves: Move[], filter: AnalysisFilter): Move[] {
-  const letter = filter.letter?.trim().toUpperCase() ?? "";
+  const contains = filter.contains?.trim().toUpperCase() ?? "";
   const coordinate = filter.coordinate?.trim().toUpperCase() ?? "";
   const target = coordinate ? parseCoordinate(coordinate) : null;
-  if ((!target && coordinate) || (!letter && !target) || (letter && !/^[A-Z]$/.test(letter))) return [];
+  if (
+    (!target && coordinate)
+    || (!contains && !target)
+    || (contains && !/^[A-Z]+$/.test(contains))
+    || (target && contains.length > 1)
+  ) return [];
 
   return moves.filter((move) => {
     const matches = !target
-      ? move.word.includes(letter)
+      ? containsAllLetters(move.word, contains)
       : (() => {
           const index = move.direction === "horizontal"
             ? target.row === move.row ? target.col - move.col : -1
             : target.col === move.col ? target.row - move.row : -1;
-          return index >= 0 && index < move.word.length && (!letter || move.word[index] === letter);
+          return index >= 0 && index < move.word.length && (!contains || move.word[index] === contains);
         })();
     return filter.exclude ? !matches : matches;
   });

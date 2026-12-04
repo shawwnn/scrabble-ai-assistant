@@ -212,21 +212,26 @@ describe("word-group summaries", () => {
     const dictionary = createDictionary(["CAT", "DOG"]);
     const result = analyzeBoard([], [..."CATDOG"], dictionary, {
       mode: "summary",
-      filter: { letter: "D" },
+      filter: { contains: "D" },
     });
 
     expect(result.groups).toHaveLength(1);
     expect(result.groups[0]).toMatchObject({ word: "DOG", rank: 2 });
   });
 
-  it("supports excluding matching words from a summary filter", () => {
+  it("matches all filter letters in any order for a summary filter", () => {
     const moves = [
       move({ word: "JOINERS" }),
+      move({ word: "ESR" }),
+      move({ word: "SRE" }),
+      move({ word: "SER" }),
       move({ word: "JOINER" }),
       move({ word: "TILE" }),
     ];
 
-    expect(filterMoves(moves, { letter: "S", exclude: true }).map((item) => item.word))
+    expect(filterMoves(moves, { contains: "ERS" }).map((item) => item.word))
+      .toEqual(["JOINERS", "ESR", "SRE", "SER"]);
+    expect(filterMoves(moves, { contains: "ERS", exclude: true }).map((item) => item.word))
       .toEqual(["JOINER", "TILE"]);
   });
 });

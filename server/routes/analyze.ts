@@ -11,10 +11,11 @@ import { RACK_SIZE } from "../lib/score.js";
 const boardLetter = z.string().regex(/^[A-Za-z]$/);
 const rackLetter = z.string().regex(/^[A-Za-z?]$/);
 const analysisFilter = z.object({
-  letter: z.string().regex(/^[A-Za-z]$/).transform((value) => value.toUpperCase()).optional(),
+  contains: z.string().regex(/^[A-Za-z]+$/).transform((value) => value.toUpperCase()).optional(),
   coordinate: z.string().regex(/^[A-Oa-o](1[0-5]|[1-9])$/).transform((value) => value.toUpperCase()).optional(),
   exclude: z.boolean().optional(),
-}).refine((value) => Boolean(value.letter || value.coordinate), "At least one filter is required.");
+}).refine((value) => Boolean(value.contains || value.coordinate), "At least one filter is required.")
+  .refine((value) => !value.coordinate || !value.contains || value.contains.length === 1, "A target square can only be combined with one letter.");
 
 const analyzeRequest = z.object({
   board: z.array(

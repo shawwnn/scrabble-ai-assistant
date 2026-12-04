@@ -62,6 +62,20 @@ describe("POST /api/analyze", () => {
     expect(body.suggestions[0]).toMatchObject({ word: "REPAINTED", bingo: true, score: 89 });
   });
 
+  it("accepts a multi-letter contains filter", async () => {
+    const response = await post({
+      board: [
+        { row: 7, col: 6, letter: "R" },
+        { row: 7, col: 7, letter: "E" },
+      ],
+      rack: ["P", "A", "I", "N", "T", "E", "D"],
+      filter: { contains: "DPR" },
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as AnalyzeResponse;
+    expect(body.groups.map(({ word }) => word)).toContain("REPAINTED");
+  });
+
   it("returns all placements for one selected word", async () => {
     const response = await postPlacements({
       board: [],

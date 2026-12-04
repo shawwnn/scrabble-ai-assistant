@@ -42,52 +42,57 @@ describe("targeted suggestion filtering", () => {
       move("MOP", 3, 5, "vertical"),
     ];
     expect(
-      filterSuggestionMoves(moves, { letter: "P", coordinate: "F6" }),
+      filterSuggestionMoves(moves, { contains: "P", coordinate: "F6" }),
     ).toEqual(moves);
   });
 
   it("rejects a wrong letter, a move that misses the square, or an invalid filter", () => {
     const moves = [move("APPLE", 5, 3, "horizontal")];
     expect(
-      filterSuggestionMoves(moves, { letter: "A", coordinate: "F6" }),
+      filterSuggestionMoves(moves, { contains: "A", coordinate: "F6" }),
     ).toEqual([]);
     expect(
-      filterSuggestionMoves(moves, { letter: "P", coordinate: "F7" }),
+      filterSuggestionMoves(moves, { contains: "P", coordinate: "F7" }),
     ).toEqual([]);
     expect(
-      filterSuggestionMoves(moves, { letter: "P", coordinate: "Z99" }),
+      filterSuggestionMoves(moves, { contains: "P", coordinate: "Z99" }),
     ).toEqual([]);
   });
 
-  it("supports letter-only and target-only filters", () => {
+  it("supports contains and target-only filters", () => {
     const moves = [
       move("PANE", 5, 5, "horizontal"),
       move("APPLE", 5, 3, "horizontal"),
       move("MOP", 3, 5, "vertical"),
     ];
 
-    expect(filterSuggestionMoves(moves, { letter: "P" }).map((item) => item.word)).toEqual(["PANE", "APPLE", "MOP"]);
+    expect(filterSuggestionMoves(moves, { contains: "P" }).map((item) => item.word)).toEqual(["PANE", "APPLE", "MOP"]);
     expect(filterSuggestionMoves(moves, { coordinate: "F6" }).map((item) => item.word)).toEqual(["PANE", "APPLE", "MOP"]);
   });
 
-  it("removes unrelated moves from a letter-only filter", () => {
+  it("removes unrelated moves from a contains filter", () => {
     const moves = [
       move("TEEVEE", 12, 1, "horizontal"),
       move("UT", 6, 7, "vertical"),
       move("EVE", 5, 7, "vertical"),
     ];
 
-    expect(filterSuggestionMoves(moves, { letter: "U" }).map((item) => item.word)).toEqual(["UT"]);
+    expect(filterSuggestionMoves(moves, { contains: "U" }).map((item) => item.word)).toEqual(["UT"]);
   });
 
-  it("supports excluding a letter from every matching word", () => {
+  it("matches all filter letters in any order for include and exclude", () => {
     const moves = [
       move("JOINERS", 0, 0, "horizontal"),
+      move("ESR", 0, 0, "horizontal"),
+      move("SRE", 0, 0, "horizontal"),
+      move("SER", 0, 0, "horizontal"),
       move("JOINER", 0, 0, "horizontal"),
       move("TILE", 0, 0, "horizontal"),
     ];
 
-    expect(filterSuggestionMoves(moves, { letter: "S", exclude: true }).map((item) => item.word))
+    expect(filterSuggestionMoves(moves, { contains: "ERS" }).map((item) => item.word))
+      .toEqual(["JOINERS", "ESR", "SRE", "SER"]);
+    expect(filterSuggestionMoves(moves, { contains: "ERS", exclude: true }).map((item) => item.word))
       .toEqual(["JOINER", "TILE"]);
   });
 
@@ -98,9 +103,10 @@ describe("targeted suggestion filtering", () => {
       move("MOP", 3, 5, "vertical"),
     ];
 
-    expect(filterSuggestionMoves(moves, { letter: "P", coordinate: "F6", exclude: true }).map((item) => item.word))
+    expect(filterSuggestionMoves(moves, { contains: "P", coordinate: "F6", exclude: true }).map((item) => item.word))
       .toEqual([]);
     expect(filterSuggestionMoves(moves, { coordinate: "F6", exclude: true }).map((item) => item.word))
       .toEqual([]);
+    expect(filterSuggestionMoves(moves, { contains: "PA", coordinate: "F6" })).toEqual([]);
   });
 });

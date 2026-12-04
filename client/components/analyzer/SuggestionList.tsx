@@ -41,8 +41,8 @@ const COMPACT_SORT_LABELS: Record<SuggestionSortMode, string> = {
 
 function describeTargetFilter(filter: TargetedMoveFilter): string {
   const prefix = filter.exclude ? "Excluding " : "";
-  if (filter.letter && filter.coordinate) return `${prefix}${filter.letter} at ${filter.coordinate}`;
-  if (filter.letter) return `${prefix}letter ${filter.letter}`;
+  if (filter.contains && filter.coordinate) return `${prefix}${filter.contains} at ${filter.coordinate}`;
+  if (filter.contains) return `${prefix}contains letters ${filter.contains}`;
   return `${prefix}target ${filter.coordinate}`;
 }
 
@@ -55,10 +55,10 @@ export default function SuggestionList({
   const [visibleAnalyses, setVisibleAnalyses] = useState(analyses);
   const [parentScoreFilters, setParentScoreFilters] = useState<ScoreThreshold[]>([]);
   const [childScoreFilters, setChildScoreFilters] = useState<ScoreThreshold[]>([]);
-  const [parentLetterInput, setParentLetterInput] = useState("");
+  const [parentContainsInput, setParentContainsInput] = useState("");
   const [parentCoordinateInput, setParentCoordinateInput] = useState("");
   const [parentExcludeInput, setParentExcludeInput] = useState(false);
-  const [childLetterInput, setChildLetterInput] = useState("");
+  const [childContainsInput, setChildContainsInput] = useState("");
   const [childCoordinateInput, setChildCoordinateInput] = useState("");
   const [childExcludeInput, setChildExcludeInput] = useState(false);
   const [parentFilter, setParentFilter] = useState<TargetedMoveFilter | null>(null);
@@ -126,15 +126,19 @@ export default function SuggestionList({
   }
 
   function validateFilter(): TargetedMoveFilter | null {
-    const letter = (activeLevel === "placements" ? childLetterInput : parentLetterInput).trim().toUpperCase();
+    const contains = (activeLevel === "placements" ? childContainsInput : parentContainsInput).trim().toUpperCase();
     const coordinate = (activeLevel === "placements" ? childCoordinateInput : parentCoordinateInput).trim().toUpperCase();
     const exclude = activeLevel === "placements" ? childExcludeInput : parentExcludeInput;
-    if (!letter && !coordinate) {
-      setFilterError("Enter a letter, a target square, or both.");
+    if (!contains && !coordinate) {
+      setFilterError("Enter text, a target square, or both.");
       return null;
     }
-    if (letter && !/^[A-Z]$/.test(letter)) {
-      setFilterError("Letter must be one A–Z character.");
+    if (contains && !/^[A-Z]+$/.test(contains)) {
+      setFilterError("Contains must use A–Z characters only.");
+      return null;
+    }
+    if (contains && coordinate && contains.length > 1) {
+      setFilterError("A target square can only be combined with one letter.");
       return null;
     }
     if (coordinate && !/^[A-O](1[0-5]|[1-9])$/.test(coordinate)) {
@@ -142,7 +146,7 @@ export default function SuggestionList({
       return null;
     }
     return {
-      ...(letter ? { letter } : {}),
+      ...(contains ? { contains } : {}),
       ...(coordinate ? { coordinate } : {}),
       ...(exclude ? { exclude: true } : {}),
     };
@@ -173,14 +177,14 @@ export default function SuggestionList({
   function clearTargetFilter(): void {
     if (activeLevel === "placements") {
       setChildFilter(null);
-      setChildLetterInput("");
+      setChildContainsInput("");
       setChildCoordinateInput("");
       setChildExcludeInput(false);
       return;
     }
     setVisibleAnalyses(analyses);
     setParentFilter(null);
-    setParentLetterInput("");
+    setParentContainsInput("");
     setParentCoordinateInput("");
     setParentExcludeInput(false);
     setFilterError("");
@@ -216,7 +220,7 @@ export default function SuggestionList({
     onSelect?.(move);
   }
 
-  const letterInput = activeLevel === "placements" ? childLetterInput : parentLetterInput;
+  const containsInput = activeLevel === "placements" ? childContainsInput : parentContainsInput;
   const coordinateInput = activeLevel === "placements" ? childCoordinateInput : parentCoordinateInput;
   const excludeInput = activeLevel === "placements" ? childExcludeInput : parentExcludeInput;
   const activeFilter = activeLevel === "placements" ? childFilter : parentFilter;
@@ -249,13 +253,12 @@ export default function SuggestionList({
       <form className="rounded-xl border border-border bg-muted/30 p-3" onSubmit={(event) => void applyTargetFilter(event)}>
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-end gap-2">
           <label className="min-w-0 text-[11px] font-semibold text-muted-foreground">
-            Letter
+            Contains letters
             <input
-              value={letterInput}
-              maxLength={1}
-              onChange={(event) => activeLevel === "placements" ? setChildLetterInput(event.target.value.toUpperCase()) : setParentLetterInput(event.target.value.toUpperCase())}
-              placeholder="P"
-              aria-label={`${activeLevel} letter filter`}
+              value={containsInput}
+              onChange={(event) => activeLevel === "placements" ? setChildContainsInput(event.target.value.toUpperCase()) : setParentContainsInput(event.target.value.toUpperCase())}
+              placeholder="ERS"
+              aria-label={`${activeLevel} contains filter`}
               className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-sm font-bold uppercase"
             />
           </label>

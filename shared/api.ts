@@ -36,9 +36,10 @@ export interface AnalyzeRequest {
 export type AnalysisMode = "summary" | "legacy";
 
 export interface AnalysisFilter {
-  letter?: string;
+  /** Text that must occur in the move's main word. */
+  contains?: string;
   coordinate?: string;
-  /** When true, moves matching the supplied target are removed instead. */
+  /** When true, moves matching the supplied filter are removed instead. */
   exclude?: boolean;
 }
 
