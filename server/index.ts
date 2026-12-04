@@ -3,7 +3,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { handleDemo } from "./routes/demo.js";
-import { handleAnalyze, handleImageAnalyze } from "./routes/analyze.js";
+import { handleAnalyze, handleAnalyzePlacements, handleImageAnalyze } from "./routes/analyze.js";
 import gamesRouter from "./routes/games.js";
 import validateMoveRouter from "./routes/validateMove.js";
 import { handleGeminiHealth } from "./routes/gemini-health.js";
@@ -28,6 +28,7 @@ export function createServer() {
 
   app.get("/api/demo", handleDemo);
   app.post("/api/analyze", handleAnalyze);
+  app.post("/api/analyze/placements", handleAnalyzePlacements);
   app.post("/api/analyze-image", handleImageAnalyze);
   app.get("/api/gemini-health", handleGeminiHealth);
   app.use("/api/auth", authRouter);

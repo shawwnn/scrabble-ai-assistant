@@ -72,6 +72,40 @@ Status: planned, pending Phase 2 measurements.
 - Keep the filesystem-dependent dictionary engine on Node.js rather than an
   Edge function unless the engine is redesigned for Edge compatibility.
 
+## Phase 2A — grouped summaries and lazy placement details
+
+Status: implemented 2026-12-04 on `feat/grouped-analysis-summary-detail`.
+
+### Problem addressed
+
+The bounded move list still repeated the same word for different coordinates
+and directions. A user who wanted every placement paid for all of them in the
+initial response and DOM.
+
+### Changes
+
+- Grouped generated moves by dictionary and complete word.
+- Returned the top 10 word groups per dictionary with one best placement each.
+- Added placement counts without returning every placement in the summary.
+- Added `POST /api/analyze/placements` for one selected word.
+- Reused the OCR board and rack for screenshot-result detail requests.
+- Kept child placement rows unranked and loaded them only on expansion.
+
+### Verification
+
+- Full Vitest suite: 22 files and 118 tests passed on 2026-12-04.
+- `pnpm typecheck` passed.
+- `pnpm build` passed for client and server bundles.
+- Local browser check showed one row per word, 10-group limits, one lazy
+  detail table, active-level controls, and collapse behavior.
+- Actual local API checks returned 10 summary groups for reviewed fixtures;
+  `sinuose` returned 26.8 KB and 16,915 total placements.
+- A selected `UNSONSIE` detail response returned 4 placements in 2.6 KB with
+  no rank field.
+- Headless Chrome verification passed at 390x844, 768x1024, and 1440x900.
+  Each viewport had no page overflow, 20 initial parent rows, active placement
+  sorting after expansion, and no child rank column.
+
 ## Phase 4 — mobile-first rack presentation
 
 Status: implemented 2026-12-03.

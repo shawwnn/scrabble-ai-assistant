@@ -84,3 +84,47 @@ The Manual Analyzer CTA hierarchy was corrected after the mobile polish pass pro
 ### Verification
 
 The change is documented here and in `docs/README.MD`; release verification is recorded with the commit that contains the implementation.
+
+## Session: grouped analyzer summaries and lazy placement details
+
+### Scope
+
+Option 1 was selected: a stateless summary response plus a stateless
+placement-detail request. The hypothetical word "joins" was treated as an
+example of repeated placements, not as a new domain concept.
+
+### Implementation units
+
+1. Added the PRD and created the dedicated local branch
+   `feat/grouped-analysis-summary-detail`.
+2. Added shared summary, filter, and placement-detail contracts.
+3. Grouped generated moves by dictionary and complete word, kept one best move
+   per group, and limited the initial groups to 10 per dictionary.
+4. Added `POST /api/analyze/placements`, which returns all placements for one
+   selected word without ranks.
+5. Replaced the shared flat suggestion table with parent word groups and a
+   lazy child placement table.
+6. Applied active-level sorting, score filtering, letter filtering, and
+   coordinate filtering to the shared analyzer and game-analysis callers.
+7. Preserved board preview callbacks, dictionary badges, warning behavior, and
+   screenshot board/rack state for later detail requests.
+
+### Verification — 2026-12-04
+
+- Full Vitest suite: 22 files, 118 tests passed.
+- Grouped helper tests: 3 tests passed, including blank-aware placement keys.
+- `pnpm typecheck`: passed.
+- `pnpm build`: passed for client and server bundles.
+- Local browser check: one row per word, 10-group dictionary limits, lazy
+  detail expansion, unranked child rows, active-level controls, and collapse.
+- Reviewed-fixture measurement: the largest legacy-style case was 175 rows and
+  about 94 KB; the grouped summary was 10 rows and about 14 KB.
+- Actual API verification: `sinuose` returned 10 groups and 26.8 KB; its
+  `UNSONSIE` detail returned 4 placements and 2.6 KB without rank fields.
+- Automated responsive verification passed at 390x844, 768x1024, and 1440x900:
+  no page overflow, 20 parent rows, 15 child rows, and working collapse.
+
+### Remaining work
+
+All planned implementation and verification phases are complete. The branch
+remains local and uncommitted for review; no remote branch was created.

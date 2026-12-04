@@ -24,7 +24,8 @@ There is no active duplicate `code/` or nested `scrabble-ai-assistant/` implemen
    - `rack`: visible rack letters
 6. The backend validates the OCR response with Zod.
 7. The existing `server/lib/analyze.ts` move engine validates the board and finds legal moves.
-8. The result is stored in the analyzer upload store and displayed by `AnalyzerResults.tsx`.
+8. The result is stored in the analyzer upload store and displayed by
+   `AnalyzerResults.tsx` as grouped word summaries.
 
 ## API contract
 
@@ -42,7 +43,14 @@ Request:
 }
 ```
 
-Success returns the existing `AnalyzeResponse` shape with `dictionary`, `recommendation`, and `suggestions`.
+Success returns the shared summary `AnalyzeResponse` shape with `mode: "summary"`,
+`dictionary`, `recommendation`, `groups`, and `suggestions` containing each
+group's best placement for compatibility.
+
+After a user expands a word, the client calls `POST /api/analyze/placements`
+with the recognized board, rack, dictionary, and selected word. The detail
+request does not upload the screenshot or run OCR again. It returns every
+placement for that word without ranks.
 
 Errors are returned as JSON with `error` and, when applicable, `issues`. Gemini configuration or upstream failures use server error statuses; invalid uploads use `400`; invalid recognized board data uses `422`.
 

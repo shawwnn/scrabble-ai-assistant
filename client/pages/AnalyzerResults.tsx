@@ -9,7 +9,8 @@ import AnalysisSuggestions, {
 import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
 import { useAnalyzerSuggestions } from "@/hooks/useAnalyzerSuggestions";
 import { requestAnalysis } from "@/lib/analyze-api";
-import { expandAnalysisResults } from "@/lib/analyzer-analysis";
+import { loadWordPlacements } from "@/lib/analyzer-analysis";
+import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
 import { tilePoints } from "@shared/tiles";
@@ -23,7 +24,6 @@ export default function AnalyzerResults() {
   const { data, error, isLoading } = useAnalyzerSuggestions();
   const editor = useBoardEditor();
   const [selected, setSelected] = useState<Move | null>(null);
-  const [expanding, setExpanding] = useState(false);
   const [boardFocused, setBoardFocused] = useState(false);
   const [boardVisible, setBoardVisible] = useState(true);
   const [rackInput, setRackInput] = useState("");
@@ -94,17 +94,6 @@ export default function AnalyzerResults() {
     () => getAnalysisWarnings(analyses),
     [analyses],
   );
-  async function expandResults() {
-    if (!data) return;
-    setExpanding(true);
-    try {
-      const result = await expandAnalysisResults(data, analyses);
-      setAnalysisResult(result);
-    } finally {
-      setExpanding(false);
-    }
-  }
-
   async function reanalyzeRack(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!data) return;
@@ -257,7 +246,24 @@ export default function AnalyzerResults() {
           </div>
         </div>
         <div className="w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm">
-          {data && <AnalysisSuggestions data={data} onSelect={selectMove} onExpand={expandResults} expanding={expanding} />}
+          {data && <AnalysisSuggestions
+            data={data}
+            onSelect={selectMove}
+            onLoadPlacements={(dictionary, word) => {
+              const analysis = analyses.find((item) => item.dictionary === dictionary);
+              return analysis ? loadWordPlacements(data, analysis, word) : Promise.resolve([]);
+            }}
+            onFilterGroups={(filter: TargetedMoveFilter) =>
+              requestAnalysis({
+                board: data.board,
+                rack: data.rack,
+                dictionaries: analyses.map((analysis) => analysis.dictionary),
+                limitPerWordLength: 5,
+                allowInvalidBoardWords: dictionaryWarnings.length > 0,
+                filter,
+              }).then((result) => getAnalysisComparisons(result))
+            }
+          />}
         </div>
       </div></>}
     </section>

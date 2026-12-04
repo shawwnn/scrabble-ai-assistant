@@ -320,6 +320,11 @@ Response:
 
 # AI Suggestion Endpoints
 
+> The current analyzer flow uses `POST /api/analyze` for top-10 word-group
+> summaries and `POST /api/analyze/placements` for one selected word's
+> unranked placement details. The legacy example below is retained for the
+> older game-suggestion contract.
+
 ## Generate Suggestions
 
 Endpoint:

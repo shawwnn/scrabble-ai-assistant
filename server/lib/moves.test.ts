@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BoardTileInput, Move } from "@shared/api";
-import { analyzeBoard, selectBestMove } from "./analyze";
+import { analyzeBoard, groupMovesByWord, rankWordGroups, selectBestMove } from "./analyze";
 import { buildGrid } from "./board";
 import { createDictionary, loadDictionary } from "./dictionary";
 import { generateMoves } from "./movegen";
@@ -183,5 +183,39 @@ describe("move selection", () => {
       move({ word: "ZAG", row: 5, col: 7, direction: "horizontal", score: 30 }),
       move({ word: "CAT", row: 5, col: 7, direction: "horizontal", score: 30 }),
     ])).toMatchObject({ word: "CAT" });
+  });
+});
+
+describe("word-group summaries", () => {
+  it("keeps one best placement and counts every placement for a word", () => {
+    const groups = groupMovesByWord([
+      move({ word: "CAT", score: 12, row: 7 }),
+      move({ word: "CAT", score: 20, row: 6 }),
+      move({ word: "DOG", score: 15, row: 5 }),
+    ]);
+    const ranked = rankWordGroups(groups);
+
+    expect(ranked.map((group) => group.word)).toEqual(["CAT", "DOG"]);
+    expect(ranked[0]).toMatchObject({ word: "CAT", placementCount: 2, bestMove: { score: 20, row: 6 } });
+  });
+
+  it("returns top word groups in summary mode", () => {
+    const result = analyzeBoard([], [..."CATXYZQ"], createDictionary(["CAT"]), { mode: "summary" });
+
+    expect(result.groups[0].word).toBe("CAT");
+    expect(result.groups[0].placementCount).toBeGreaterThan(1);
+    expect(result.suggestions).toEqual([result.groups[0].bestMove]);
+    expect(result.totalWordGroups).toBe(1);
+  });
+
+  it("preserves canonical ranks when a summary filter is active", () => {
+    const dictionary = createDictionary(["CAT", "DOG"]);
+    const result = analyzeBoard([], [..."CATDOG"], dictionary, {
+      mode: "summary",
+      filter: { letter: "D" },
+    });
+
+    expect(result.groups).toHaveLength(1);
+    expect(result.groups[0]).toMatchObject({ word: "DOG", rank: 2 });
   });
 });

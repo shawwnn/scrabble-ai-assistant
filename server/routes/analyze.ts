@@ -1,15 +1,19 @@
 import { RequestHandler } from "express";
 import { performance } from "node:perf_hooks";
 import { z } from "zod";
-import type { AnalyzeErrorResponse, AnalyzeRequest, AnalyzeResponse, BoardTileInput, DictionaryAnalysis, ImageAnalyzeRequest, ImageAnalyzeErrorCode } from "@shared/api";
+import type { AnalyzeErrorResponse, AnalyzeRequest, AnalyzeResponse, BoardTileInput, DictionaryAnalysis, ImageAnalyzeRequest, ImageAnalyzeErrorCode, PlacementAnalysisRequest, PlacementAnalysisResponse } from "@shared/api";
 // Relative path: vite.config.ts loads the server before path aliases are available.
 import { DICTIONARY_NAMES } from "../../shared/api.js";
-import { analyzeBoard } from "../lib/analyze.js";
+import { analyzeBoard, compareMoves } from "../lib/analyze.js";
 import { DictionaryUnavailableError, loadDictionary } from "../lib/dictionary.js";
 import { RACK_SIZE } from "../lib/score.js";
 
 const boardLetter = z.string().regex(/^[A-Za-z]$/);
 const rackLetter = z.string().regex(/^[A-Za-z?]$/);
+const analysisFilter = z.object({
+  letter: z.string().regex(/^[A-Za-z]$/).transform((value) => value.toUpperCase()).optional(),
+  coordinate: z.string().regex(/^[A-Oa-o](1[0-5]|[1-9])$/).transform((value) => value.toUpperCase()).optional(),
+}).refine((value) => Boolean(value.letter || value.coordinate), "At least one filter is required.");
 
 const analyzeRequest = z.object({
   board: z.array(
@@ -25,6 +29,7 @@ const analyzeRequest = z.object({
   dictionaries: z.array(z.enum(DICTIONARY_NAMES)).min(1).max(2).optional(),
   limitPerWordLength: z.number().int().min(1).max(1000).default(5),
   allowInvalidBoardWords: z.boolean().default(false),
+  filter: analysisFilter.optional(),
 });
 
 const imageAnalyzeRequest = z.object({
@@ -33,6 +38,15 @@ const imageAnalyzeRequest = z.object({
     data: z.string().min(1).max(14_000_000),
   }),
   dictionary: z.enum(DICTIONARY_NAMES).default("CSW2024"),
+});
+
+const placementAnalyzeRequest = analyzeRequest.pick({
+  board: true,
+  rack: true,
+  dictionary: true,
+  allowInvalidBoardWords: true,
+}).extend({
+  word: z.string().regex(/^[A-Za-z]+$/).min(2).transform((value) => value.toUpperCase()),
 });
 
 const ocrResponse = z.object({
@@ -134,7 +148,7 @@ export const handleAnalyze: RequestHandler = (req, res) => {
   }
 
   // Zod infers keys as optional when strictNullChecks is off, so the parsed shape is asserted.
-  const { board, rack, dictionary: dictionaryName, dictionaries, limitPerWordLength, allowInvalidBoardWords } = parsed.data as AnalyzeRequest;
+  const { board, rack, dictionary: dictionaryName, dictionaries, limitPerWordLength, allowInvalidBoardWords, filter } = parsed.data as AnalyzeRequest;
   const dictionaryNames = [...new Set(dictionaries ?? [dictionaryName])];
   const analyses: DictionaryAnalysis[] = [];
   for (const name of dictionaryNames) {
@@ -152,8 +166,10 @@ export const handleAnalyze: RequestHandler = (req, res) => {
     }
     timings[`dictionary-${name.toLowerCase()}`] = performance.now() - dictionaryStarted;
     const result = analyzeBoard(board, rack, dictionary, {
+      mode: "summary",
       limitPerWordLength,
       allowInvalidBoardWords,
+      filter,
       onTiming: ({ moveGenerationMs, resultProcessingMs }) => {
         timings[`moves-${name.toLowerCase()}`] = moveGenerationMs;
         timings[`rank-${name.toLowerCase()}`] = resultProcessingMs;
@@ -164,14 +180,71 @@ export const handleAnalyze: RequestHandler = (req, res) => {
       res.status(400).json(body);
       return;
     }
-    analyses.push({ dictionary: name, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength, suggestionCountsByLengthAtLeast30: result.suggestionCountsByLengthAtLeast30, ...(result.warnings.length ? { warnings: result.warnings } : {}) });
+    analyses.push({ dictionary: name, recommendation: result.recommendation, suggestions: result.suggestions, groups: result.groups, totalWordGroups: result.totalWordGroups, totalPlacements: result.totalPlacements, suggestionCountsByLength: result.suggestionCountsByLength, suggestionCountsByLengthAtLeast30: result.suggestionCountsByLengthAtLeast30, ...(result.warnings.length ? { warnings: result.warnings } : {}) });
   }
   const primary = analyses.find((analysis) => analysis.dictionary === dictionaryName) ?? analyses[0];
   if (!primary) {
     res.status(400).json({ error: "At least one dictionary is required." });
     return;
   }
-  const body: AnalyzeResponse = { ...primary, board, rack, comparisons: analyses };
+  const body: AnalyzeResponse = { ...primary, mode: "summary", board, rack, comparisons: analyses };
+  sendTimedJson(res, body, startedAt, timings);
+};
+
+export const handleAnalyzePlacements: RequestHandler = (req, res) => {
+  const startedAt = performance.now();
+  const timings: TimingMap = {};
+  const parsed = placementAnalyzeRequest.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: "Invalid placement request",
+      issues: parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`),
+    } satisfies AnalyzeErrorResponse);
+    return;
+  }
+
+  const input = parsed.data as PlacementAnalysisRequest;
+  let dictionary;
+  try {
+    const dictionaryStarted = performance.now();
+    dictionary = loadDictionary(input.dictionary);
+    timings[`dictionary-${input.dictionary.toLowerCase()}`] = performance.now() - dictionaryStarted;
+  } catch (error) {
+    if (error instanceof DictionaryUnavailableError) {
+      res.status(503).json({ error: error.message } satisfies AnalyzeErrorResponse);
+      return;
+    }
+    throw error;
+  }
+
+  const result = analyzeBoard(input.board, input.rack, dictionary, {
+    includeAllMoves: true,
+    allowInvalidBoardWords: input.allowInvalidBoardWords,
+    onTiming: ({ moveGenerationMs, resultProcessingMs }) => {
+      timings.moves = moveGenerationMs;
+      timings.rank = resultProcessingMs;
+    },
+  });
+  if (result.issues.length > 0) {
+    res.status(400).json({ error: "Board cannot be analyzed", issues: result.issues } satisfies AnalyzeErrorResponse);
+    return;
+  }
+
+  const placements = (result.allMoves ?? [])
+    .filter((move) => move.word === input.word)
+    .sort(compareMoves);
+  if (placements.length === 0) {
+    res.status(404).json({ error: `No legal placements found for ${input.word}.` } satisfies AnalyzeErrorResponse);
+    return;
+  }
+  const body: PlacementAnalysisResponse = {
+    mode: "placements",
+    dictionary: input.dictionary,
+    word: input.word,
+    placements,
+    totalPlacements: placements.length,
+    ...(result.warnings.length ? { warnings: result.warnings } : {}),
+  };
   sendTimedJson(res, body, startedAt, timings);
 };
 
@@ -192,6 +265,7 @@ export const handleImageAnalyze: RequestHandler = async (req, res) => {
     const dictionary = loadDictionary(dictionaryName);
     timings[`dictionary-${dictionaryName.toLowerCase()}`] = performance.now() - dictionaryStarted;
     const result = analyzeBoard(board, rack, dictionary, {
+      mode: "summary",
       onTiming: ({ moveGenerationMs, resultProcessingMs }) => {
         timings.moves = moveGenerationMs;
         timings.rank = resultProcessingMs;
@@ -201,8 +275,8 @@ export const handleImageAnalyze: RequestHandler = async (req, res) => {
       res.status(422).json({ error: "Recognized board cannot be analyzed", issues: result.issues });
       return;
     }
-    const comparison: DictionaryAnalysis = { dictionary: dictionaryName, recommendation: result.recommendation, suggestions: result.suggestions, suggestionCountsByLength: result.suggestionCountsByLength };
-    const body: AnalyzeResponse = { ...comparison, board, rack, comparisons: [comparison] };
+    const comparison: DictionaryAnalysis = { dictionary: dictionaryName, recommendation: result.recommendation, suggestions: result.suggestions, groups: result.groups, totalWordGroups: result.totalWordGroups, totalPlacements: result.totalPlacements, suggestionCountsByLength: result.suggestionCountsByLength, suggestionCountsByLengthAtLeast30: result.suggestionCountsByLengthAtLeast30, ...(result.warnings.length ? { warnings: result.warnings } : {}) };
+    const body: AnalyzeResponse = { ...comparison, mode: "summary", board, rack, comparisons: [comparison] };
     sendTimedJson(res, body, startedAt, timings);
   } catch (error) {
     const failure = error instanceof ImageAnalyzeFailure

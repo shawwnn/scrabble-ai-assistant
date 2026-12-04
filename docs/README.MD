@@ -24,6 +24,10 @@ The latest analyzer shell correction is documented in:
 
 * [Analyzer Header and Branding Correction](2-changes/analyzer-header-branding-correction.md)
 
+The planned grouped-results and lazy-placement workflow is documented in:
+
+* [Grouped Analyzer Results with Lazy Placement Details](1-plans/grouped-analysis-results-prd.md)
+
 ## Technology used
 
 The app is deployed as an installable Progressive Web App (PWA) in addition to being
@@ -40,7 +44,8 @@ The repository-verified primary workflow is the board-aware analyzer. It support
 1. Enter the rack as a normal seven-tile input and maintain the board manually.
 2. Use keyboard hotkeys, Quick Place, drag-and-drop, or the reviewed fixture loader to place tiles.
 3. Run board-aware analysis against the configured Scrabble dictionaries.
-4. Review ranked suggestions, sort by letters or points, filter by score, and inspect coordinates.
+4. Review one ranked row per word, expand a word for all placements, and use
+   the active-level sort and filter controls.
 5. Select a move to preview its placement while preserving blank-tile metadata.
 
 ### Feature status
@@ -52,7 +57,8 @@ Available in the current web app:
 * Keyboard hotkeys, Quick Place, collapsible controls, and undo support
 * Shared desktop and mobile touch drag-and-drop tile placement
 * Copy-paste JSON board/rack loading with format preview and validation
-* Board-aware move generation, dictionary checks, wildcard handling, ranking, sorting, and score filtering
+* Board-aware move generation, dictionary checks, wildcard handling, grouped
+  ranking, lazy placement details, sorting, and score filtering
 * Gameplay reference review and Fixture Lab correction workflows
 
 The app opens at `/analyzer`, a temporary overview page for possible Dashboard, Practice Hub, or Analysis History work. Manual board is at `/analyzer/manual`; `/analyzer/fixtures` and `/analyzer/references` are supported companion routes, while `/analyzer/results` is reached after analysis. The legacy `/analyzer/gameplay` route redirects to Reference Games. Other analyzer routes remain in the router for the surrounding workflow but are not presented as primary navigation destinations.
@@ -141,7 +147,8 @@ Users maintain:
 
 The system computes:
 
-* Top 5 move suggestions
+* Top 10 word-group summaries per dictionary
+* On-demand placement details for one selected word
 * Highest immediate score recommendations
 * Valid word placements
 * Tile usage tracking
@@ -252,7 +259,8 @@ Initial MVP:
 
 AI computes:
 
-* Top 5 possible moves
+* Top 10 word-group summaries per dictionary
+* On-demand placement details for one selected word
 * Immediate score ranking
 * Word placement coordinates
 * Tile usage
@@ -685,7 +693,7 @@ Game Logic
 AI Suggestion Engine
 
 * Move generation
-* Top 5 suggestions
+* Top 10 word-group summaries per dictionary
 * Score ranking
 
 ---

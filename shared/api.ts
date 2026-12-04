@@ -30,6 +30,14 @@ export interface AnalyzeRequest {
   dictionaries?: DictionaryName[];
   limitPerWordLength?: number;
   allowInvalidBoardWords?: boolean;
+  filter?: AnalysisFilter;
+}
+
+export type AnalysisMode = "summary" | "legacy";
+
+export interface AnalysisFilter {
+  letter?: string;
+  coordinate?: string;
 }
 
 /** Rows and columns are 0-based; (7, 7) is the center square. */
@@ -69,19 +77,48 @@ export interface MoveRecommendation extends Move {
   explanation: string;
 }
 
+export interface WordGroupSummary {
+  id: string;
+  word: string;
+  rank?: number;
+  bestMove: Move;
+  placementCount: number;
+}
+
 export interface DictionaryAnalysis {
   dictionary: DictionaryName;
   recommendation: MoveRecommendation | null;
   suggestions: Move[];
+  groups: WordGroupSummary[];
+  totalWordGroups: number;
+  totalPlacements: number;
   suggestionCountsByLength: Record<string, number>;
   suggestionCountsByLengthAtLeast30?: Record<string, number>;
   warnings?: string[];
 }
 
 export interface AnalyzeResponse extends DictionaryAnalysis {
+  mode: "summary";
   board: BoardTileInput[];
   rack: string[];
   comparisons: DictionaryAnalysis[];
+}
+
+export interface PlacementAnalysisRequest {
+  board: BoardTileInput[];
+  rack: string[];
+  dictionary: DictionaryName;
+  word: string;
+  allowInvalidBoardWords?: boolean;
+}
+
+export interface PlacementAnalysisResponse {
+  mode: "placements";
+  dictionary: DictionaryName;
+  word: string;
+  placements: Move[];
+  totalPlacements: number;
+  warnings?: string[];
 }
 
 export interface AnalyzeErrorResponse {

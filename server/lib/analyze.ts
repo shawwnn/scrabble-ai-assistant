@@ -1,17 +1,29 @@
-import type { BoardTileInput, Move, MoveRecommendation } from "@shared/api";
+import type {
+  AnalysisFilter,
+  AnalysisMode,
+  BoardTileInput,
+  Move,
+  MoveRecommendation,
+  WordGroupSummary,
+} from "@shared/api";
 import { BOARD_SIZE, buildGrid, inBounds, readRun, wordOf, type Grid } from "./board.js";
+import { parseCoordinate } from "../../shared/coordinates.js";
 import type { Dictionary } from "./dictionary";
 import { generateMoves } from "./movegen.js";
 import { BINGO_BONUS, RACK_SIZE } from "./score.js";
 import { performance } from "node:perf_hooks";
 
 const SUGGESTION_COUNT = 5;
+const SUMMARY_GROUP_COUNT = 10;
 const MAX_HOOK_COVERAGE_EXTRA = 20;
 const MAX_SUGGESTIONS_PER_LENGTH = 100;
 
 export interface AnalysisOptions {
+  mode?: AnalysisMode;
   limitPerWordLength?: number;
   allowInvalidBoardWords?: boolean;
+  includeAllMoves?: boolean;
+  filter?: AnalysisFilter;
   onTiming?: (timing: { moveGenerationMs: number; resultProcessingMs: number }) => void;
 }
 
@@ -20,14 +32,19 @@ export interface AnalysisResult {
   warnings: string[];
   recommendation: MoveRecommendation | null;
   suggestions: Move[];
+  groups: WordGroupSummary[];
+  totalWordGroups: number;
+  totalPlacements: number;
+  allMoves?: Move[];
   suggestionCountsByLength: Record<string, number>;
   suggestionCountsByLengthAtLeast30: Record<string, number>;
 }
 
 export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary: Dictionary, options: AnalysisOptions = {}): AnalysisResult {
+  const mode = options.mode ?? "legacy";
   const limitPerWordLength = options.limitPerWordLength ?? SUGGESTION_COUNT;
   const { grid, issues } = buildGrid(tiles);
-  if (issues.length > 0) return { issues, warnings: [], recommendation: null, suggestions: [], suggestionCountsByLength: {}, suggestionCountsByLengthAtLeast30: {} };
+  if (issues.length > 0) return emptyAnalysis(issues);
 
   const invalidWords = findInvalidBoardWords(grid, dictionary);
   const warnings = invalidWords.map((word) => `"${word}" on the board is not in the word list.`);
@@ -37,6 +54,9 @@ export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary
       warnings: [],
       recommendation: null,
       suggestions: [],
+      groups: [],
+      totalWordGroups: 0,
+      totalPlacements: 0,
       suggestionCountsByLength: {},
       suggestionCountsByLengthAtLeast30: {},
     };
@@ -46,13 +66,37 @@ export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary
   const moves = generateMoves(grid, dictionary, rack.map((letter) => letter.toUpperCase()));
   const moveGenerationMs = performance.now() - moveGenerationStarted;
   const resultProcessingStarted = performance.now();
-  const suggestions = rankMovesByLength(moves, limitPerWordLength, tiles.length > 0);
+  const candidateMoves = options.filter ? filterMoves(moves, options.filter) : moves;
+  const allGroups = groupMovesByWord(candidateMoves);
+  const canonicalGroups = rankWordGroups(groupMovesByWord(moves), Number.MAX_SAFE_INTEGER);
+  const canonicalRanks = new Map(canonicalGroups.map((group) => [group.word, group.rank ?? 0]));
+  const groups = options.filter
+    ? [...allGroups]
+      .sort((a, b) => (canonicalRanks.get(a.word) ?? Number.MAX_SAFE_INTEGER)
+        - (canonicalRanks.get(b.word) ?? Number.MAX_SAFE_INTEGER))
+      .slice(0, SUMMARY_GROUP_COUNT)
+      .map((group) => ({ ...group, rank: canonicalRanks.get(group.word) ?? 0 }))
+    : canonicalGroups.slice(0, SUMMARY_GROUP_COUNT);
+  const suggestions = mode === "summary"
+    ? groups.map(({ bestMove }) => bestMove)
+    : rankMovesByLength(moves, limitPerWordLength, tiles.length > 0);
   const best = selectBestMove(moves);
-  const suggestionCountsByLength = countByWordLength(moves);
-  const suggestionCountsByLengthAtLeast30 = countByWordLength(moves.filter((move) => move.score >= 30));
+  const suggestionCountsByLength = countByWordLength(candidateMoves);
+  const suggestionCountsByLengthAtLeast30 = countByWordLength(candidateMoves.filter((move) => move.score >= 30));
   options.onTiming?.({ moveGenerationMs, resultProcessingMs: performance.now() - resultProcessingStarted });
-  if (!best) return { issues: [], warnings, recommendation: null, suggestions, suggestionCountsByLength, suggestionCountsByLengthAtLeast30 };
-  return { issues: [], warnings, recommendation: { ...best, explanation: explain(best, rack.length) }, suggestions, suggestionCountsByLength, suggestionCountsByLengthAtLeast30 };
+  const result = {
+    issues: [],
+    warnings,
+    recommendation: best ? { ...best, explanation: explain(best, rack.length) } : null,
+    suggestions,
+    groups,
+    totalWordGroups: allGroups.length,
+    totalPlacements: candidateMoves.length,
+    ...(options.includeAllMoves ? { allMoves: moves } : {}),
+    suggestionCountsByLength,
+    suggestionCountsByLengthAtLeast30,
+  } satisfies AnalysisResult;
+  return result;
 }
 
 export function selectBestMove(moves: Move[]): Move | null {
@@ -92,6 +136,62 @@ function rankMovesByLength(moves: Move[], limit: number, preserveBoardHookCovera
     });
 }
 
+export function groupMovesByWord(moves: Move[]): WordGroupSummary[] {
+  const groups = new Map<string, WordGroupSummary>();
+  for (const move of moves) {
+    const current = groups.get(move.word);
+    if (!current) {
+      groups.set(move.word, {
+        id: move.word,
+        word: move.word,
+        bestMove: move,
+        placementCount: 1,
+      });
+      continue;
+    }
+    current.placementCount += 1;
+    if (compareMoves(move, current.bestMove) < 0) current.bestMove = move;
+  }
+  return [...groups.values()];
+}
+
+export function rankWordGroups(groups: WordGroupSummary[], limit = SUMMARY_GROUP_COUNT): WordGroupSummary[] {
+  return [...groups]
+    .sort((a, b) => compareMoves(a.bestMove, b.bestMove) || a.word.localeCompare(b.word))
+    .slice(0, limit)
+    .map((group, index) => ({ ...group, rank: index + 1 }));
+}
+
+export function filterMoves(moves: Move[], filter: AnalysisFilter): Move[] {
+  const letter = filter.letter?.trim().toUpperCase() ?? "";
+  const coordinate = filter.coordinate?.trim().toUpperCase() ?? "";
+  const target = coordinate ? parseCoordinate(coordinate) : null;
+  if ((!target && coordinate) || (!letter && !target) || (letter && !/^[A-Z]$/.test(letter))) return [];
+
+  return moves.filter((move) => {
+    if (!target) return move.word.includes(letter);
+    const index = move.direction === "horizontal"
+      ? target.row === move.row ? target.col - move.col : -1
+      : target.col === move.col ? target.row - move.row : -1;
+    if (index < 0 || index >= move.word.length) return false;
+    return !letter || move.word[index] === letter;
+  });
+}
+
+function emptyAnalysis(issues: string[]): AnalysisResult {
+  return {
+    issues,
+    warnings: [],
+    recommendation: null,
+    suggestions: [],
+    groups: [],
+    totalWordGroups: 0,
+    totalPlacements: 0,
+    suggestionCountsByLength: {},
+    suggestionCountsByLengthAtLeast30: {},
+  };
+}
+
 function countByWordLength(moves: Move[]): Record<string, number> {
   return moves.reduce<Record<string, number>>((counts, move) => {
     counts[move.wordLength] = (counts[move.wordLength] ?? 0) + 1;
@@ -99,7 +199,7 @@ function countByWordLength(moves: Move[]): Record<string, number> {
   }, {});
 }
 
-function compareMoves(a: Move, b: Move): number {
+export function compareMoves(a: Move, b: Move): number {
   if (a.score !== b.score) return b.score - a.score;
   if (a.row !== b.row) return a.row - b.row;
   if (a.col !== b.col) return a.col - b.col;

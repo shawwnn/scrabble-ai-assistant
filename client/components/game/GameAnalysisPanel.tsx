@@ -8,8 +8,9 @@ import RackInputTiles from "@/components/RackInputTiles";
 import RackTileRow from "@/components/RackTileRow";
 import { Button } from "@/components/ui/button";
 import { AnalysisRequestError, requestAnalysis } from "@/lib/analyze-api";
-import { expandAnalysisResults } from "@/lib/analyzer-analysis";
+import { loadWordPlacements } from "@/lib/analyzer-analysis";
 import { normalizeRack } from "@/lib/rack";
+import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
 import type { BoardTile } from "@/lib/game-data";
 
 type Props = {
@@ -52,7 +53,6 @@ export default function GameAnalysisPanel({
   const [data, setData] = useState<AnalyzeResponse | null>(null);
   const [selected, setSelected] = useState<Move | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
-  const [expanding, setExpanding] = useState(false);
   const [liveUpdates, setLiveUpdates] = useState(true);
   const [error, setError] = useState("");
   const [dictionaryIssues, setDictionaryIssues] = useState<string[]>([]);
@@ -143,22 +143,6 @@ export default function GameAnalysisPanel({
     onMoveSelectedRef.current?.(next);
   }, [data]);
 
-  async function expandResults(): Promise<void> {
-    if (!data || !analyses.length) return;
-    const currentRequestId = ++requestId.current;
-    setExpanding(true);
-    setError("");
-    try {
-      const result = await expandAnalysisResults(data, analyses);
-      if (currentRequestId === requestId.current) setData(result);
-    } catch (reason) {
-      if (currentRequestId === requestId.current)
-        setError(reason instanceof Error ? reason.message : "Analysis failed.");
-    } finally {
-      setExpanding(false);
-    }
-  }
-
   function clearAnalysis(): void {
     setData(null);
     setSelected(null);
@@ -223,7 +207,7 @@ export default function GameAnalysisPanel({
           <Button
             type="button"
             onClick={() => void runAnalysis()}
-            disabled={analyzing || expanding}
+            disabled={analyzing}
             className="h-10 flex-1 sm:min-w-32"
           >
             {analyzing ? "Analyzing…" : "Analyze"}
@@ -235,7 +219,7 @@ export default function GameAnalysisPanel({
               setRackInput(normalizeRack(rack));
               setError("");
             }}
-            disabled={analyzing || expanding}
+            disabled={analyzing}
             className="h-10 flex-1 sm:min-w-32"
           >
             Reset rack
@@ -279,8 +263,22 @@ export default function GameAnalysisPanel({
           <AnalysisSuggestions
             data={data}
             onSelect={selectMove}
-            onExpand={() => void expandResults()}
-            expanding={expanding}
+            onLoadPlacements={(dictionary, word) => {
+              const analysis = analyses.find((item) => item.dictionary === dictionary);
+              return analysis ? loadWordPlacements(data, analysis, word) : Promise.resolve([]);
+            }}
+            onFilterGroups={(filter: TargetedMoveFilter) =>
+              requestAnalysis({
+                board: boardToAnalysisInput(board),
+                rack: data.rack,
+                dictionaries: analyses.map((analysis) => analysis.dictionary),
+                limitPerWordLength: 5,
+                allowInvalidBoardWords: analyses.some(
+                  (analysis) => (analysis.warnings?.length ?? 0) > 0,
+                ),
+                filter,
+              }).then((result) => getAnalysisComparisons(result))
+            }
           />
         </div>
       ) : (
@@ -295,7 +293,7 @@ export default function GameAnalysisPanel({
           type="button"
           variant="outline"
           onClick={clearAnalysis}
-          disabled={analyzing || expanding}
+          disabled={analyzing}
           className="h-9 w-full"
         >
           Clear analysis

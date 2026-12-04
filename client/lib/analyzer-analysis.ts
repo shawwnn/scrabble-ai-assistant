@@ -1,17 +1,16 @@
-import type { AnalyzeResponse, DictionaryAnalysis } from "@shared/api";
-import { requestAnalysis } from "@/lib/analyze-api";
+import type { AnalyzeResponse, DictionaryAnalysis, DictionaryName, Move } from "@shared/api";
+import { requestWordPlacements } from "@/lib/analyze-api";
 
-export function expandAnalysisResults(
+export function loadWordPlacements(
   data: AnalyzeResponse,
-  analyses: DictionaryAnalysis[],
-): Promise<AnalyzeResponse> {
-  return requestAnalysis({
+  analysis: DictionaryAnalysis,
+  word: string,
+): Promise<Move[]> {
+  return requestWordPlacements({
     board: data.board,
     rack: data.rack,
-    dictionaries: analyses.map((analysis) => analysis.dictionary),
-    limitPerWordLength: 100,
-    allowInvalidBoardWords: analyses.some(
-      (analysis) => (analysis.warnings?.length ?? 0) > 0,
-    ),
-  });
+    dictionary: analysis.dictionary as DictionaryName,
+    word,
+    allowInvalidBoardWords: (analysis.warnings?.length ?? 0) > 0,
+  }).then((result) => result.placements);
 }

@@ -6,6 +6,11 @@ Strengthen the existing Scrabble analyzer so it can use the current board and ra
 
 This is a board-aware move engine, not only a rack word finder.
 
+Current result presentation is defined by
+[Grouped Analyzer Results with Lazy Placement Details](grouped-analysis-results-prd.md):
+the first level shows up to 10 word groups per dictionary, and the second
+level loads all placements for one selected word without ranking them.
+
 ## Existing code to reuse
 
 The codebase already contains the core engine. The feature should connect and extend these modules rather than create a second scoring engine:
@@ -52,7 +57,7 @@ The MVP results view needs only:
 4. Word-length group headings.
 5. Ranked move cards showing word, score, first placed tile, starting coordinate, direction (`across` or `down`), rack tiles used, bingo status, and leftover rack.
 6. Hook information showing which existing board letter or letters the move connects to, when applicable.
-7. The top 5 moves per word-length group with an expand toggle.
+7. The top 10 word groups per dictionary with a lazy placement-detail toggle.
 8. A short score explanation, including premiums, cross-words, blanks, and the bingo bonus.
 
 ### Results table format
@@ -65,7 +70,8 @@ Present ranked options as a compact table:
 
 Interpretation for the table:
 
-- `Rank` is the display order within the current word-length group.
+- `Rank` is the stable best-placement rank within the dictionary's top-10 word
+  groups.
 - `Letters` is the total length of the complete word formed on the board.
 - `Word` is the complete word formed on the board.
 - `Score` includes premiums, cross-words, blanks, and bingo bonus where applicable.

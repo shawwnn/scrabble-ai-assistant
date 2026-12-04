@@ -1,12 +1,13 @@
 import { useMemo } from "react";
-import type { AnalyzeResponse, DictionaryAnalysis, Move } from "@shared/api";
+import type { AnalyzeResponse, DictionaryAnalysis, DictionaryName, Move } from "@shared/api";
 import SuggestionList from "@/components/analyzer/SuggestionList";
+import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
 
 type Props = {
   data: AnalyzeResponse;
   onSelect?: (move: Move) => void;
-  onExpand?: () => void;
-  expanding?: boolean;
+  onLoadPlacements?: (dictionary: DictionaryName, word: string) => Promise<Move[]>;
+  onFilterGroups?: (filter: TargetedMoveFilter) => Promise<DictionaryAnalysis[]>;
 };
 
 export function getAnalysisComparisons(
@@ -22,13 +23,13 @@ export function getAnalysisWarnings(analyses: DictionaryAnalysis[]): string[] {
 export default function AnalysisSuggestions({
   data,
   onSelect,
-  onExpand,
-  expanding = false,
+  onLoadPlacements,
+  onFilterGroups,
 }: Props) {
   const analyses = useMemo(() => getAnalysisComparisons(data), [data]);
   const warnings = useMemo(() => getAnalysisWarnings(analyses), [analyses]);
   const hasSuggestions = analyses.some(
-    (analysis) => analysis.suggestions.length > 0,
+    (analysis) => analysis.groups.length > 0 || analysis.suggestions.length > 0,
   );
 
   return (
@@ -55,8 +56,8 @@ export default function AnalysisSuggestions({
         <SuggestionList
           analyses={analyses}
           onSelect={onSelect}
-          onExpand={onExpand}
-          expanding={expanding}
+          onLoadPlacements={onLoadPlacements}
+          onFilterGroups={onFilterGroups}
         />
       ) : (
         <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">

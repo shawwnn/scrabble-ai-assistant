@@ -34,6 +34,14 @@ function post(body: unknown) {
   });
 }
 
+function postPlacements(body: unknown) {
+  return fetch(`${baseUrl}/api/analyze/placements`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 describe("POST /api/analyze", () => {
   it("returns the bingo recommendation for a valid board and rack", async () => {
     const response = await post({
@@ -48,8 +56,36 @@ describe("POST /api/analyze", () => {
     expect(Number(response.headers.get("x-analyzer-response-bytes"))).toBeGreaterThan(0);
     const body = (await response.json()) as AnalyzeResponse;
     expect(body.dictionary).toBe("CSW2024");
+    expect(body.mode).toBe("summary");
+    expect(body.groups[0]).toMatchObject({ word: "REPAINTED", placementCount: 1 });
     expect(body.recommendation).toMatchObject({ word: "REPAINTED", bingo: true, score: 89 });
     expect(body.suggestions[0]).toMatchObject({ word: "REPAINTED", bingo: true, score: 89 });
+  });
+
+  it("returns all placements for one selected word", async () => {
+    const response = await postPlacements({
+      board: [],
+      rack: ["R", "E"],
+      dictionary: "CSW2024",
+      word: "RE",
+    });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toMatchObject({ mode: "placements", dictionary: "CSW2024", word: "RE" });
+    expect(body.placements.length).toBeGreaterThan(0);
+    expect(body.placements.every((move: { word: string }) => move.word === "RE")).toBe(true);
+    expect(body.totalPlacements).toBe(body.placements.length);
+  });
+
+  it("rejects a selected word with no legal placements", async () => {
+    const response = await postPlacements({
+      board: [],
+      rack: ["R", "E"],
+      dictionary: "CSW2024",
+      word: "ZZZ",
+    });
+    expect(response.status).toBe(404);
+    expect((await response.json()).error).toContain("ZZZ");
   });
 
   it("rejects a rack with more than seven tiles", async () => {
