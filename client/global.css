@@ -237,6 +237,53 @@
     font-size: 0.55rem;
   }
 
+  .bag-tile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3.35rem, 1fr));
+    gap: 0.45rem;
+  }
+
+  .bag-picker-tile {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    min-width: 0;
+    border: 2px solid #d6b477;
+    border-radius: 0.7rem;
+    background: linear-gradient(145deg, #fff8df 0%, #ffedbb 100%);
+    color: #2e2d38;
+    box-shadow: 0 3px 0 #d1ad6e;
+    font-size: clamp(1.35rem, 4vw, 2rem);
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .bag-picker-tile:hover:not(:disabled) {
+    transform: translateY(-0.12rem);
+  }
+
+  .bag-picker-tile:focus-visible {
+    outline: 3px solid hsl(var(--ring) / 0.38);
+    outline-offset: 3px;
+  }
+
+  .bag-picker-tile-on-board {
+    border-color: #ddd4c4;
+    background: #fffdf8;
+    color: #9a9aa3;
+    box-shadow: 0 3px 0 #e7dfd1;
+    cursor: not-allowed;
+  }
+
+  .bag-picker-tile-selected {
+    border-color: hsl(var(--primary));
+    background: hsl(var(--primary) / 0.12);
+    box-shadow:
+      0 3px 0 hsl(var(--primary) / 0.45),
+      0 0 0 3px hsl(var(--primary) / 0.14);
+  }
+
   .rack-tile:hover {
     transform: translateY(-0.1rem);
   }

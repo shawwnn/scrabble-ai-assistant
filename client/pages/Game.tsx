@@ -23,6 +23,7 @@ import DeleteGameDialog from "@/components/DeleteGameDialog";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
 import MobileTilePicker from "@/components/MobileTilePicker";
+import BagTilePicker from "@/components/game/BagTilePicker";
 import {
   Sheet,
   SheetContent,
@@ -1413,60 +1414,40 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           }
         }}
       >
-        <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>
-              {bagPickerMode === "user-rack"
-                ? "Choose your rack"
-                : bagPickerMode === "replacement"
-                  ? "Replenish your rack"
-                  : "Choose observed opponent tiles"}
+        <DialogContent className="w-[calc(100%-1rem)] max-w-5xl rounded-2xl p-4 sm:w-[calc(100%-2rem)] sm:p-6">
+          <DialogHeader className="text-center sm:text-center">
+            <DialogTitle className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              {game.bagCount} tiles remaining in the bag
             </DialogTitle>
             <DialogDescription>
               {bagPickerMode === "user-rack"
-                ? `Select ${Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))} tile${7 - (currentPlayer?.rack?.length ?? 0) === 1 ? "" : "s"} from the visible bag. They will be placed on your rack.`
+                ? `Select ${Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))} tile${7 - (currentPlayer?.rack?.length ?? 0) === 1 ? "" : "s"} to place on your rack.`
                 : bagPickerMode === "replacement"
                   ? `Select exactly ${replenishmentAction?.replacementCount ?? 0} replacement tile${replenishmentAction?.replacementCount === 1 ? "" : "s"} before ending your turn.`
-                  : "Select the tiles the opponent used. Only tiles actually placed on the board are removed from the bag."}
+                  : "Select the tiles the opponent used. Only tiles placed on the board are removed from the bag."}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid max-h-[45vh] grid-cols-7 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-10">
-            {game.bag.map((tile) => {
-              const selected = bagSelection.includes(tile.id);
-              const userSlots = Math.max(
-                0,
-                7 - (currentPlayer?.rack?.length ?? 0),
-              );
-              const selectionLimit =
-                bagPickerMode === "user-rack"
-                  ? userSlots
-                  : bagPickerMode === "replacement"
-                    ? (replenishmentAction?.replacementCount ?? 0)
-                    : Math.max(1, 7 - workingRack.length);
-              return (
-                <button
-                  type="button"
-                  key={tile.id}
-                  onClick={() =>
-                    setBagSelection((current) =>
-                      selected
-                        ? current.filter((id) => id !== tile.id)
-                        : current.length < selectionLimit
-                          ? [...current, tile.id]
-                          : current,
-                    )
-                  }
-                  aria-pressed={selected}
-                  className={`relative grid h-12 min-w-0 place-items-center rounded-lg border text-lg font-extrabold ${selected ? "border-primary bg-primary/10 ring-2 ring-primary/20" : "border-amber-200 bg-tile text-slate-800"}`}
-                >
-                  {tile.letter}
-                  <small className="absolute bottom-0.5 right-1 text-[9px]">
-                    {tile.points}
-                  </small>
-                </button>
-              );
-            })}
-          </div>
+          <div className="h-px bg-border" />
+          <BagTilePicker
+            bag={game.bag}
+            board={game.board}
+            selectedIds={bagSelection}
+            selectionLimit={
+              bagPickerMode === "user-rack"
+                ? Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))
+                : bagPickerMode === "replacement"
+                  ? (replenishmentAction?.replacementCount ?? 0)
+                  : Math.max(1, 7 - workingRack.length)
+            }
+            disabled={actionLoading}
+            onToggle={(tileId) =>
+              setBagSelection((current) =>
+                current.includes(tileId)
+                  ? current.filter((id) => id !== tileId)
+                  : [...current, tileId],
+              )
+            }
+          />
           <Button
             disabled={
               !bagSelection.length ||
