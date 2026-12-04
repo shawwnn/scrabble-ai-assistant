@@ -3,6 +3,24 @@ export type RackLetterTile = {
   wildcard?: boolean;
 };
 
+/**
+ * Returns the rack letters available to the ongoing-game analyzer.
+ *
+ * Pending tiles are still part of the physical rack for analysis purposes:
+ * they have only moved from the rack to the temporary board draft. Sorting
+ * makes the value stable when a player reorders rack tiles, since rack order
+ * does not change the available letters or require a fresh analysis.
+ */
+export function getAnalysisRackLetters(
+  rack: ReadonlyArray<RackLetterTile>,
+  pending: Readonly<Record<string, RackLetterTile>>,
+): string {
+  return [...rack, ...Object.values(pending)]
+    .map((tile) => (tile.wildcard ? "?" : tile.letter.toUpperCase()))
+    .sort()
+    .join("");
+}
+
 export function matchesRackLetter(
   letter: string,
   tile: RackLetterTile,

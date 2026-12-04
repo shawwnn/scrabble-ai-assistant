@@ -70,7 +70,11 @@ import {
   type BoardTile,
   type Tile,
 } from "@/lib/game-data";
-import { findPendingTileForLetter, matchesRackLetter } from "@/lib/game-rack";
+import {
+  findPendingTileForLetter,
+  getAnalysisRackLetters,
+  matchesRackLetter,
+} from "@/lib/game-rack";
 import { tilePoints } from "@shared/tiles";
 import type { Move } from "@shared/api";
 
@@ -273,7 +277,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [workingRack, setWorkingRack] = useState<Tile[]>([]);
-  const [analysisRack, setAnalysisRack] = useState<Tile[]>([]);
   // Keep the replenished rack visible briefly so the reviewer sees the tile transfer.
   const [rackCelebration, setRackCelebration] =
     useState<RackCelebration | null>(null);
@@ -374,6 +377,13 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       ? "?"
       : selectedRackTile.letter
     : "";
+  // The analyzer sees the same physical tiles as the game editor. Pending
+  // tiles are included because they have only moved from the rack to the
+  // temporary board draft; they have not left the player's rack permanently.
+  const analysisRack = useMemo(
+    () => getAnalysisRackLetters(workingRack, pending),
+    [workingRack, pending],
+  );
 
   useEffect(() => {
     if (!game) return;
@@ -381,11 +391,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       (player) => player.id === game.currentPlayerId,
     );
     setWorkingRack(
-      activePlayer?.role === "user"
-        ? (activePlayer.rack ?? []).map((tile) => ({ ...tile }))
-        : [],
-    );
-    setAnalysisRack(
       activePlayer?.role === "user"
         ? (activePlayer.rack ?? []).map((tile) => ({ ...tile }))
         : [],
@@ -743,7 +748,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         );
       } else {
         setWorkingRack((current) => [...current, ...selected].slice(0, 7));
-        setAnalysisRack((current) => [...current, ...selected].slice(0, 7));
         setFeedback(
           "Observed tiles added. Place the opponent’s move on the board.",
         );
@@ -1081,9 +1085,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         {!isCompleted && !navigation.isHistorical && (
           <GameAnalysisPanel
             board={game.board}
-            rack={analysisRack
-              .map((tile) => (tile.wildcard ? "?" : tile.letter))
-              .join("")}
+            rack={analysisRack}
             turnKey={analysisTurnKey}
             onMoveSelected={loadAnalysisMove}
           />

@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { findPendingTileForLetter } from "./game-rack";
+import { findPendingTileForLetter, getAnalysisRackLetters } from "./game-rack";
+
+describe("getAnalysisRackLetters", () => {
+  it("combines the visible rack and pending tiles into one stable rack", () => {
+    expect(
+      getAnalysisRackLetters(
+        [{ letter: "T" }, { letter: "A" }],
+        { "7,7": { letter: "?", wildcard: true } },
+      ),
+    ).toBe("?AT");
+  });
+
+  it("does not change when the physical rack is reordered", () => {
+    expect(getAnalysisRackLetters([{ letter: "T" }, { letter: "A" }], {})).toBe(
+      getAnalysisRackLetters([{ letter: "A" }, { letter: "T" }], {}),
+    );
+  });
+});
 
 describe("findPendingTileForLetter", () => {
   it("finds a loaded pending tile when Quick Place has no matching rack tile", () => {

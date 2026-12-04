@@ -4,7 +4,6 @@ import AnalysisSuggestions, {
   getAnalysisComparisons,
 } from "@/components/analyzer/AnalysisSuggestions";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
-import RackInputTiles from "@/components/RackInputTiles";
 import RackTileRow from "@/components/RackTileRow";
 import { Button } from "@/components/ui/button";
 import { AnalysisRequestError, requestAnalysis } from "@/lib/analyze-api";
@@ -49,15 +48,12 @@ export default function GameAnalysisPanel({
   turnKey,
   onMoveSelected,
 }: Props) {
-  const [rackInput, setRackInput] = useState(normalizeRack(rack));
   const [data, setData] = useState<AnalyzeResponse | null>(null);
   const [selected, setSelected] = useState<Move | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
-  const [liveUpdates, setLiveUpdates] = useState(true);
   const [error, setError] = useState("");
   const [dictionaryIssues, setDictionaryIssues] = useState<string[]>([]);
   const requestId = useRef(0);
-  const lastAnalyzedRack = useRef("");
   const onMoveSelectedRef = useRef(onMoveSelected);
 
   useEffect(() => {
@@ -68,27 +64,22 @@ export default function GameAnalysisPanel({
     () => (data ? getAnalysisComparisons(data) : []),
     [data],
   );
+  const currentRackLetters = normalizeRack(rack);
   const currentRack =
-    selected?.leftoverRack ?? data?.rack ?? rackInput.split("");
+    selected?.leftoverRack ?? data?.rack ?? currentRackLetters.split("");
   useEffect(() => {
-    const nextRack = normalizeRack(rack);
-    setRackInput(nextRack);
     setData(null);
     setSelected(null);
     setError("");
     setDictionaryIssues([]);
-    lastAnalyzedRack.current = "";
     onMoveSelectedRef.current?.(null);
   }, [rack, turnKey]);
 
-  async function runAnalysis(
-    requestedRack = rackInput,
-    allowInvalidBoardWords = false,
-  ): Promise<void> {
-    const normalizedRack = normalizeRack(requestedRack);
+  async function runAnalysis(allowInvalidBoardWords = false): Promise<void> {
+    const normalizedRack = currentRackLetters;
     const rackLetters = normalizedRack.split("");
     if (!rackLetters.length) {
-      setError("Enter your current rack before analyzing.");
+      setError("Pick the current rack from the tile bag before analyzing.");
       return;
     }
 
@@ -106,8 +97,6 @@ export default function GameAnalysisPanel({
         allowInvalidBoardWords,
       });
       if (currentRequestId !== requestId.current) return;
-      setRackInput(normalizedRack);
-      lastAnalyzedRack.current = normalizedRack;
       setData(result);
     } catch (reason) {
       if (currentRequestId !== requestId.current) return;
@@ -128,16 +117,6 @@ export default function GameAnalysisPanel({
   }
 
   useEffect(() => {
-    if (!liveUpdates || !data || analyzing) return;
-    const normalizedRack = normalizeRack(rackInput);
-    if (!normalizedRack || normalizedRack === lastAnalyzedRack.current) return;
-    const timeout = window.setTimeout(() => {
-      void runAnalysis(normalizedRack);
-    }, 450);
-    return () => window.clearTimeout(timeout);
-  }, [analyzing, data, liveUpdates, rackInput]);
-
-  useEffect(() => {
     const next = data?.recommendation ?? null;
     setSelected(next);
     onMoveSelectedRef.current?.(next);
@@ -148,7 +127,6 @@ export default function GameAnalysisPanel({
     setSelected(null);
     setError("");
     setDictionaryIssues([]);
-    lastAnalyzedRack.current = "";
     onMoveSelectedRef.current?.(null);
   }
 
@@ -166,33 +144,14 @@ export default function GameAnalysisPanel({
           </p>
           <h2 className="mt-1 text-lg font-bold">Best moves for this turn</h2>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Uses the saved board and a temporary analysis rack. Rack edits do
-            not change the game.
+            Uses the saved board and the rack selected from the tile bag. The
+            rack is read-only while reviewing an ongoing game.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={liveUpdates}
-            onChange={(event) => setLiveUpdates(event.target.checked)}
-          />
-          Live rack updates
-        </label>
       </div>
 
       <div className="grid gap-3 rounded-xl border border-primary/15 bg-background/80 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div className="min-w-0">
-          <label className="block text-xs font-semibold text-muted-foreground">
-            Analysis rack
-            <RackInputTiles
-              value={rackInput}
-              onChange={(value) => {
-                setRackInput(value);
-                setError("");
-              }}
-              className="mt-1 h-10"
-            />
-          </label>
           <p className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             {selected ? "Rack after preview" : "Current rack"}
           </p>
@@ -202,27 +161,20 @@ export default function GameAnalysisPanel({
             ariaLabel={`Current rack after preview: ${currentRack.join(" ")}`}
             className="mt-1"
           />
+          {!currentRackLetters && (
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+              Pick the current rack from the tile bag below before analyzing.
+            </p>
+          )}
         </div>
         <div className="flex gap-2 sm:flex-col">
           <Button
             type="button"
             onClick={() => void runAnalysis()}
-            disabled={analyzing}
+            disabled={analyzing || !currentRackLetters}
             className="h-10 flex-1 sm:min-w-32"
           >
             {analyzing ? "Analyzing…" : "Analyze"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setRackInput(normalizeRack(rack));
-              setError("");
-            }}
-            disabled={analyzing}
-            className="h-10 flex-1 sm:min-w-32"
-          >
-            Reset rack
           </Button>
         </div>
       </div>
@@ -312,7 +264,7 @@ export default function GameAnalysisPanel({
         onContinue={() => {
           if (!analyzing) {
             setDictionaryIssues([]);
-            void runAnalysis(rackInput, true);
+            void runAnalysis(true);
           }
         }}
       />
