@@ -53,6 +53,7 @@ function freshState(): FakeState {
         ended_reason: null,
         ended_by: null,
         ended_at: null,
+        is_pinned: false,
         updated_at: "2026-12-02T00:00:00.000Z",
       },
     ],
@@ -316,6 +317,19 @@ describe("private annotated game routes", () => {
 
     expect(response.status).toBe(200);
     expect(body.games.map((game: { id: string }) => game.id)).toEqual([gameId]);
+    expect(body.games[0].isPinned).toBe(false);
+  });
+
+  it("updates an owner-scoped game pin", async () => {
+    const response = await request(
+      `/api/games/${gameId}/pin`,
+      { pinned: true },
+      "PATCH",
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ id: gameId, isPinned: true });
+    expect(state.games[0].is_pinned).toBe(true);
   });
 
   it("does not load a game belonging to another owner", async () => {

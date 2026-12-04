@@ -1,9 +1,13 @@
-import { Clock3, Plus, Trash2, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Clock3, Pin, PinOff, Plus, Trash2, Users } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import DeleteGameDialog from "@/components/DeleteGameDialog";
 import { Button } from "@/components/ui/button";
-import { deletePersistedGame, listPersistedGames } from "@/lib/game-api";
+import {
+  deletePersistedGame,
+  listPersistedGames,
+  setPersistedGamePin,
+} from "@/lib/game-api";
 import type { UserGameSummary } from "@shared/game";
 
 export default function OngoingGames() {
@@ -15,6 +19,14 @@ export default function OngoingGames() {
   );
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [pinLoadingId, setPinLoadingId] = useState<string | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
+
+  const sortedGames = useMemo(() => {
+    return [...games].sort(
+      (first, second) => Number(second.isPinned) - Number(first.isPinned),
+    );
+  }, [games]);
 
   useEffect(() => {
     let active = true;
@@ -59,6 +71,38 @@ export default function OngoingGames() {
     }
   };
 
+  const togglePin = async (gameId: string, isPinned: boolean) => {
+    const nextIsPinned = !isPinned;
+    setPinError(null);
+    setPinLoadingId(gameId);
+    setGames((currentGames) =>
+      currentGames.map((game) =>
+        game.id === gameId ? { ...game, isPinned: nextIsPinned } : game,
+      ),
+    );
+    try {
+      const savedIsPinned = await setPersistedGamePin(gameId, nextIsPinned);
+      setGames((currentGames) =>
+        currentGames.map((game) =>
+          game.id === gameId ? { ...game, isPinned: savedIsPinned } : game,
+        ),
+      );
+    } catch (requestError) {
+      setGames((currentGames) =>
+        currentGames.map((game) =>
+          game.id === gameId ? { ...game, isPinned } : game,
+        ),
+      );
+      setPinError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to update this pin.",
+      );
+    } finally {
+      setPinLoadingId(null);
+    }
+  };
+
   return (
     <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -76,67 +120,89 @@ export default function OngoingGames() {
       </div>
       {loading && <LoadingState label="Loading your ongoing games…" />}
       {error && <ErrorState message={error} />}
+      {pinError && <ErrorState message={pinError} />}
       {deleteError && <ErrorState message={deleteError} />}
       {!loading && !error && !games.length && <EmptyState />}
       {!loading && !error && games.length > 0 && (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {games.map((game) => (
-            <article
-              key={game.id}
-              className="group rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:border-primary/40 hover:shadow-md sm:p-6"
-            >
-              <Link to={`/games/${game.id}`} className="block">
-                <div className="flex items-center gap-4">
-                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary/10 font-bold text-primary">
-                    {game.opponentName[0]?.toUpperCase() ?? "O"}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate font-bold">
-                        {game.opponentName}
-                      </h2>
-                      <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-700">
-                        {game.currentPlayerRole === "user"
-                          ? "Your turn"
-                          : game.currentPlayerRole === "opponent"
-                            ? "Opponent turn"
-                            : "Saved"}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      You {game.userScore} – {game.opponentScore}{" "}
-                      {game.opponentName} · {game.turnCount} turn
-                      {game.turnCount === 1 ? "" : "s"} saved
-                    </p>
-                  </div>
-                  <span className="text-primary opacity-0 transition group-hover:opacity-100">
-                    →
-                  </span>
-                </div>
-                <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Clock3 className="h-3.5 w-3.5" />{" "}
-                    {formatUpdatedAt(game.updatedAt)}
-                  </span>
-                  <span>Open board</span>
-                </div>
-              </Link>
-              <div className="mt-4 flex justify-end border-t border-border pt-3">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-destructive"
-                  onClick={() => {
-                    setDeleteError(null);
-                    setDeleteTarget(game);
-                  }}
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <div className="divide-y divide-border">
+            {sortedGames.map((game) => {
+              return (
+                <article
+                  key={game.id}
+                  className="group relative flex items-center gap-3 p-3 transition hover:bg-muted/35 sm:gap-4 sm:px-4 sm:py-3.5"
                 >
-                  <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete game
-                </Button>
-              </div>
-            </article>
-          ))}
+                  <Link
+                    to={`/games/${game.id}`}
+                    className="flex min-w-0 flex-1 items-center gap-3 pr-20 sm:gap-4 sm:pr-24"
+                  >
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary sm:h-10 sm:w-10">
+                      {game.opponentName[0]?.toUpperCase() ?? "O"}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <h2 className="truncate text-sm font-bold sm:text-base">
+                          {game.opponentName}
+                        </h2>
+                        <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          {game.currentPlayerRole === "user"
+                            ? "Your turn"
+                            : game.currentPlayerRole === "opponent"
+                              ? "Opponent turn"
+                              : "Saved"}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        You {game.userScore} – {game.opponentScore}{" "}
+                        {game.opponentName} · {game.turnCount} turn
+                        {game.turnCount === 1 ? "" : "s"} saved
+                      </p>
+                    </div>
+                    <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground sm:flex">
+                      <Clock3 className="h-3.5 w-3.5" />
+                      {formatUpdatedAt(game.updatedAt)}
+                    </span>
+                    <span className="text-lg leading-none text-primary opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+                      →
+                    </span>
+                  </Link>
+                  <div className="absolute right-3 top-2 flex items-center gap-1 sm:right-4 sm:top-3">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`${game.isPinned ? "Unpin" : "Pin"} game against ${game.opponentName}`}
+                      aria-pressed={game.isPinned}
+                      title={game.isPinned ? "Unpin game" : "Pin game"}
+                      disabled={pinLoadingId === game.id}
+                      className={`h-8 w-8 rounded-lg ${game.isPinned ? "text-primary hover:text-primary" : "text-muted-foreground"}`}
+                      onClick={() => void togglePin(game.id, game.isPinned)}
+                    >
+                      {game.isPinned ? (
+                        <PinOff className="h-4 w-4" />
+                      ) : (
+                        <Pin className="h-4 w-4" />
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Delete game against ${game.opponentName}`}
+                      title="Delete game"
+                      className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(game);
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
       )}
       <DeleteGameDialog
@@ -159,6 +225,7 @@ function formatUpdatedAt(value: string) {
     ? "Recently"
     : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
+
 function LoadingState({ label }: { label: string }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">

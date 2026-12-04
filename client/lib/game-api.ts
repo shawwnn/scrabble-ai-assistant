@@ -154,6 +154,22 @@ export async function deletePersistedGame(gameId: string): Promise<void> {
   if (!response.ok) throw new Error(await readApiError(response));
 }
 
+export async function setPersistedGamePin(
+  gameId: string,
+  isPinned: boolean,
+): Promise<boolean> {
+  const response = await authenticatedRequest(
+    `/api/games/${encodeURIComponent(gameId)}/pin`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ pinned: isPinned }),
+    },
+  );
+  if (!response.ok) throw new Error(await readApiError(response));
+  const body = (await response.json()) as { isPinned?: boolean };
+  return typeof body.isPinned === "boolean" ? body.isPinned : isPinned;
+}
+
 export async function listPersistedGames(
   status: "ongoing" | "completed",
 ): Promise<UserGameSummary[]> {

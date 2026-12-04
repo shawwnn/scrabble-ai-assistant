@@ -6,6 +6,7 @@ alter table public.players
 
 alter table public.games
   add column if not exists owner_id uuid references auth.users(id) on delete cascade,
+  add column if not exists is_pinned boolean not null default false,
   add column if not exists opponent_name text default 'Opponent',
   add column if not exists first_player_id uuid,
   add column if not exists current_player_id uuid,
@@ -69,6 +70,7 @@ $$;
 
 update public.games
 set opponent_name = coalesce(opponent_name, 'Opponent'),
+    is_pinned = coalesce(is_pinned, false),
     pass_streak = coalesce(pass_streak, 0),
     updated_at = coalesce(updated_at, created_at, now());
 

@@ -9,6 +9,7 @@ create table if not exists public.games (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
   status text not null default 'setup' check (status in ('setup', 'ongoing', 'completed')),
+  is_pinned boolean not null default false,
   dictionary text not null default 'TWL',
   opponent_name text not null default 'Opponent',
   first_player_id uuid references public.players(id) on delete set null,

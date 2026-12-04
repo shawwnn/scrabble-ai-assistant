@@ -42,6 +42,7 @@ export type CreateGameInput = {
 export type UserGameSummary = {
   id: string;
   status: GameStatus;
+  isPinned: boolean;
   opponentName: string;
   currentPlayerId: string | null;
   currentPlayerRole: GameParticipantRole | null;

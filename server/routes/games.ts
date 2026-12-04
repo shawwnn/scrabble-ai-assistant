@@ -193,7 +193,7 @@ router.get("/", async (_req, res) => {
     let query = getSupabase()
       .from("games")
       .select(
-        "id,status,opponent_name,current_player_id,ended_reason,ended_at,updated_at",
+        "id,status,is_pinned,opponent_name,current_player_id,ended_reason,ended_at,updated_at",
       )
       .eq("owner_id", currentOwnerId)
       .order("updated_at", { ascending: false });
@@ -251,6 +251,7 @@ router.get("/", async (_req, res) => {
         return {
           id: row.id,
           status: row.status,
+          isPinned: Boolean(row.is_pinned),
           opponentName: row.opponent_name,
           currentPlayerId: row.current_player_id,
           currentPlayerRole: currentPlayerRoles.get(row.id as string) ?? null,
@@ -337,6 +338,38 @@ router.post("/", async (req, res) => {
   } catch (error) {
     console.error("Unable to create game", error);
     res.status(500).json({ error: "Unable to create game." });
+  }
+});
+
+router.patch("/:gameId/pin", async (req, res) => {
+  try {
+    const currentOwnerId = ownerId(res);
+    const pinned = (req.body ?? {}).pinned;
+    if (typeof pinned !== "boolean")
+      return res
+        .status(422)
+        .json({ error: "A boolean pin value is required." });
+
+    const { data: game, error: gameError } = await getSupabase()
+      .from("games")
+      .select("id")
+      .eq("id", req.params.gameId)
+      .eq("owner_id", currentOwnerId)
+      .maybeSingle();
+    if (gameError) throw gameError;
+    if (!game) return res.status(404).json({ error: "Game not found." });
+
+    const { error: updateError } = await getSupabase()
+      .from("games")
+      .update({ is_pinned: pinned })
+      .eq("id", req.params.gameId)
+      .eq("owner_id", currentOwnerId);
+    if (updateError) throw updateError;
+
+    return res.json({ id: req.params.gameId, isPinned: pinned });
+  } catch (error) {
+    console.error("Unable to update game pin", error);
+    return res.status(500).json({ error: "Unable to update game pin." });
   }
 });
 
