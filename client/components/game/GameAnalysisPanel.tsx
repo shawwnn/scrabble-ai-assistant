@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AnalyzeResponse, BoardTileInput, Move, MoveRecommendation } from "@shared/api";
+import type {
+  AnalyzeResponse,
+  BoardTileInput,
+  Move,
+  MoveRecommendation,
+} from "@shared/api";
 import AnalysisSuggestions, {
   getAnalysisComparisons,
 } from "@/components/analyzer/AnalysisSuggestions";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
-import RackTileRow from "@/components/RackTileRow";
 import { Button } from "@/components/ui/button";
 import { AnalysisRequestError, requestAnalysis } from "@/lib/analyze-api";
 import { loadWordPlacements } from "@/lib/analyzer-analysis";
@@ -50,7 +54,9 @@ export default function GameAnalysisPanel({
 }: Props) {
   const [data, setData] = useState<AnalyzeResponse | null>(null);
   const [selected, setSelected] = useState<Move | null>(null);
-  const [filteredRecommendation, setFilteredRecommendation] = useState<MoveRecommendation | null | undefined>(undefined);
+  const [filteredRecommendation, setFilteredRecommendation] = useState<
+    MoveRecommendation | null | undefined
+  >(undefined);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState("");
   const [dictionaryIssues, setDictionaryIssues] = useState<string[]>([]);
@@ -66,8 +72,6 @@ export default function GameAnalysisPanel({
     [data],
   );
   const currentRackLetters = normalizeRack(rack);
-  const currentRack =
-    selected?.leftoverRack ?? data?.rack ?? currentRackLetters.split("");
   useEffect(() => {
     setData(null);
     setSelected(null);
@@ -125,9 +129,10 @@ export default function GameAnalysisPanel({
     onMoveSelectedRef.current?.(next);
   }, [data]);
 
-  const displayedRecommendation = filteredRecommendation === undefined
-    ? data?.recommendation ?? null
-    : filteredRecommendation;
+  const displayedRecommendation =
+    filteredRecommendation === undefined
+      ? (data?.recommendation ?? null)
+      : filteredRecommendation;
 
   function clearAnalysis(): void {
     setData(null);
@@ -160,17 +165,19 @@ export default function GameAnalysisPanel({
       <div className="grid gap-3 rounded-xl border border-primary/15 bg-background/80 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div className="min-w-0">
           <p className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {selected ? "Rack after preview" : "Current rack"}
+            Rack source
           </p>
-          <RackTileRow
-            value={currentRack.join("")}
-            readOnly
-            ariaLabel={`Current rack after preview: ${currentRack.join(" ")}`}
-            className="mt-1"
-          />
+          <p className="mt-1 text-sm font-semibold text-foreground">
+            Uses the single rack shown below.
+          </p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            {selected
+              ? "Tiles previewed on the board remain included in analysis."
+              : "The rack below is the only rack used for this turn."}
+          </p>
           {!currentRackLetters && (
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              Pick the current rack from the tile bag below before analyzing.
+              Pick the rack from the turn controls below before analyzing.
             </p>
           )}
         </div>
@@ -223,8 +230,12 @@ export default function GameAnalysisPanel({
             data={data}
             onSelect={selectMove}
             onLoadPlacements={(dictionary, word) => {
-              const analysis = analyses.find((item) => item.dictionary === dictionary);
-              return analysis ? loadWordPlacements(data, analysis, word) : Promise.resolve([]);
+              const analysis = analyses.find(
+                (item) => item.dictionary === dictionary,
+              );
+              return analysis
+                ? loadWordPlacements(data, analysis, word)
+                : Promise.resolve([]);
             }}
             onFilterGroups={(filter: TargetedMoveFilter) =>
               requestAnalysis({

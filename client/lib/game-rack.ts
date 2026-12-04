@@ -28,6 +28,14 @@ export function matchesRackLetter(
   return letter === "?" ? Boolean(tile.wildcard) : tile.letter === letter;
 }
 
+/** Finds the first physical rack tile matching a selected letter. */
+export function findRackTileForLetter<T extends RackLetterTile>(
+  letter: string,
+  rack: ReadonlyArray<T>,
+): T | null {
+  return rack.find((tile) => matchesRackLetter(letter, tile)) ?? null;
+}
+
 /** Finds the most recently loaded pending tile for a Quick Place letter. */
 export function findPendingTileForLetter(
   letter: string,

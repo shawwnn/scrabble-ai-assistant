@@ -74,8 +74,8 @@ import {
 } from "@/lib/game-data";
 import {
   findPendingTileForLetter,
+  findRackTileForLetter,
   getAnalysisRackLetters,
-  matchesRackLetter,
 } from "@/lib/game-rack";
 import { tilePoints } from "@shared/tiles";
 import type { Move } from "@shared/api";
@@ -443,9 +443,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         return;
       const key = event.key.toUpperCase();
       if (!/^[A-Z?]$/.test(key)) return;
-      const tile = workingRack.find((candidate) =>
-        key === "?" ? candidate.wildcard : candidate.letter === key,
-      );
+      const tile = findRackTileForLetter(key, workingRack);
       if (!tile) {
         setFeedback(`There is no ${key} tile available in this rack.`);
         return;
@@ -463,9 +461,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   ]);
 
   const selectRackLetter = (letter: string) => {
-    const tile = workingRack.find((candidate) =>
-      matchesRackLetter(letter, candidate),
-    );
+    const tile = findRackTileForLetter(letter, workingRack);
     if (tile) {
       setSelectedRackId(tile.id);
       return;

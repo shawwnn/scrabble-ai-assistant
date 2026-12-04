@@ -1,13 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { findPendingTileForLetter, getAnalysisRackLetters } from "./game-rack";
+import {
+  findPendingTileForLetter,
+  findRackTileForLetter,
+  getAnalysisRackLetters,
+  matchesRackLetter,
+} from "./game-rack";
+
+type TestRackTile = {
+  id: string;
+  letter: string;
+  wildcard?: boolean;
+};
+
+const rackTile = (
+  id: string,
+  letter: string,
+  wildcard = false,
+): TestRackTile => ({
+  id,
+  letter,
+  ...(wildcard ? { wildcard: true } : {}),
+});
 
 describe("getAnalysisRackLetters", () => {
   it("combines the visible rack and pending tiles into one stable rack", () => {
     expect(
-      getAnalysisRackLetters(
-        [{ letter: "T" }, { letter: "A" }],
-        { "7,7": { letter: "?", wildcard: true } },
-      ),
+      getAnalysisRackLetters([{ letter: "T" }, { letter: "A" }], {
+        "7,7": { letter: "?", wildcard: true },
+      }),
     ).toBe("?AT");
   });
 
@@ -15,6 +35,129 @@ describe("getAnalysisRackLetters", () => {
     expect(getAnalysisRackLetters([{ letter: "T" }, { letter: "A" }], {})).toBe(
       getAnalysisRackLetters([{ letter: "A" }, { letter: "T" }], {}),
     );
+  });
+
+  it.each([
+    ["empty rack and pending state", [], {}, ""],
+    ["only visible rack", [{ letter: "C" }, { letter: "A" }], {}, "AC"],
+    [
+      "only pending tiles",
+      [],
+      { "7,7": { letter: "Z" }, "7,8": { letter: "B" } },
+      "BZ",
+    ],
+    [
+      "multiple pending tiles",
+      [{ letter: "L" }],
+      { "7,7": { letter: "E" }, "7,8": { letter: "A" } },
+      "AEL",
+    ],
+    [
+      "duplicate letters",
+      [{ letter: "A" }, { letter: "A" }],
+      { "7,7": { letter: "A" } },
+      "AAA",
+    ],
+    [
+      "mixed-case input",
+      [{ letter: "t" }, { letter: "a" }],
+      { "7,7": { letter: "B" } },
+      "ABT",
+    ],
+    [
+      "wildcard rack tile",
+      [{ letter: "?", wildcard: true }, { letter: "E" }],
+      {},
+      "?E",
+    ],
+    [
+      "wildcard pending tile with assigned display letter",
+      [{ letter: "R" }],
+      { "7,7": { letter: "A", wildcard: true } },
+      "?R",
+    ],
+    [
+      "all seven physical tiles",
+      [
+        { letter: "S" },
+        { letter: "T" },
+        { letter: "A" },
+        { letter: "R" },
+        { letter: "E" },
+      ],
+      { "7,7": { letter: "?", wildcard: true }, "7,8": { letter: "D" } },
+      "?ADE RST".replace(" ", ""),
+    ],
+  ])("%s", (_label, rack, pending, expected) => {
+    expect(getAnalysisRackLetters(rack, pending)).toBe(expected);
+  });
+});
+
+describe("matchesRackLetter", () => {
+  it.each([
+    ["a regular tile", "A", { letter: "A" }, true],
+    ["a different regular tile", "A", { letter: "B" }, false],
+    ["a blank shortcut", "?", { letter: "?", wildcard: true }, true],
+    ["a blank shortcut against a regular tile", "?", { letter: "?" }, false],
+    [
+      "a chosen letter represented by a blank tile",
+      "A",
+      { letter: "A", wildcard: true },
+      true,
+    ],
+    [
+      "a different letter represented by a blank tile",
+      "B",
+      { letter: "A", wildcard: true },
+      false,
+    ],
+    [
+      "lowercase input against uppercase rack data",
+      "a",
+      { letter: "A" },
+      false,
+    ],
+  ])("%s", (_label, letter, tile, expected) => {
+    expect(matchesRackLetter(letter, tile)).toBe(expected);
+  });
+});
+
+describe("findRackTileForLetter", () => {
+  it("returns the matching physical tile", () => {
+    const tile = rackTile("a-1", "A");
+    expect(findRackTileForLetter("A", [tile])).toBe(tile);
+  });
+
+  it("returns null when the rack is empty", () => {
+    expect(findRackTileForLetter("A", [])).toBeNull();
+  });
+
+  it("returns null when the letter is not available", () => {
+    expect(findRackTileForLetter("Z", [rackTile("a-1", "A")])).toBeNull();
+  });
+
+  it("returns the first matching duplicate tile", () => {
+    const first = rackTile("a-1", "A");
+    const second = rackTile("a-2", "A");
+    expect(findRackTileForLetter("A", [first, second])).toBe(first);
+  });
+
+  it("finds a wildcard for the blank shortcut", () => {
+    const blank = rackTile("blank-1", "?", true);
+    expect(findRackTileForLetter("?", [rackTile("a-1", "A"), blank])).toBe(
+      blank,
+    );
+  });
+
+  it("finds a wildcard that already has a chosen display letter", () => {
+    const blank = rackTile("blank-1", "A", true);
+    expect(findRackTileForLetter("A", [blank])).toBe(blank);
+  });
+
+  it("preserves the tile ID needed for board placement", () => {
+    expect(
+      findRackTileForLetter("T", [rackTile("physical-tile-42", "T")])?.id,
+    ).toBe("physical-tile-42");
   });
 });
 
@@ -49,5 +192,35 @@ describe("findPendingTileForLetter", () => {
         "7,8": { letter: "A", wildcard: true },
       }),
     ).toBe("7,8");
+  });
+
+  it.each([
+    ["empty pending state", "A", {}, null],
+    [
+      "no matching letter",
+      "Z",
+      { "7,7": { letter: "A" }, "7,8": { letter: "B" } },
+      null,
+    ],
+    [
+      "regular letter among other pending tiles",
+      "E",
+      { "7,7": { letter: "A" }, "7,8": { letter: "E" } },
+      "7,8",
+    ],
+    [
+      "blank shortcut among regular pending tiles",
+      "?",
+      { "7,7": { letter: "A" }, "7,8": { letter: "?", wildcard: true } },
+      "7,8",
+    ],
+    [
+      "latest matching tile when unrelated tiles follow it",
+      "A",
+      { "7,7": { letter: "A" }, "7,8": { letter: "B" } },
+      "7,7",
+    ],
+  ])("%s", (_label, letter, pending, expected) => {
+    expect(findPendingTileForLetter(letter, pending)).toBe(expected);
   });
 });
