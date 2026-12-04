@@ -11,7 +11,7 @@ import { RACK_SIZE } from "../lib/score.js";
 const boardLetter = z.string().regex(/^[A-Za-z]$/);
 const rackLetter = z.string().regex(/^[A-Za-z?]$/);
 const analysisFilter = z.object({
-  contains: z.string().regex(/^[A-Za-z]+$/).transform((value) => value.toUpperCase()).optional(),
+  contains: z.string().regex(/^[A-Za-z?]+$/).transform((value) => value.toUpperCase()).optional(),
   coordinate: z.string().regex(/^[A-Oa-o](1[0-5]|[1-9])$/).transform((value) => value.toUpperCase()).optional(),
   exclude: z.boolean().optional(),
 }).refine((value) => Boolean(value.contains || value.coordinate), "At least one filter is required.")

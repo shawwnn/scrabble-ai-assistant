@@ -80,6 +80,18 @@ describe("targeted suggestion filtering", () => {
     expect(filterSuggestionMoves(moves, { contains: "U" }).map((item) => item.word)).toEqual(["UT"]);
   });
 
+  it("matches the blank-tile marker and blank tiles at a target square", () => {
+    const blankMove = move("QA", 0, 0, "horizontal");
+    blankMove.tiles = [{ row: 0, col: 0, letter: "Q", blank: true }];
+    const regularMove = move("QA", 0, 0, "horizontal");
+    regularMove.tiles = [{ row: 0, col: 0, letter: "Q" }];
+
+    expect(filterSuggestionMoves([blankMove, regularMove], { contains: "?" }))
+      .toEqual([blankMove]);
+    expect(filterSuggestionMoves([blankMove, regularMove], { contains: "?", coordinate: "A1" }))
+      .toEqual([blankMove]);
+  });
+
   it("matches all filter letters in any order for include and exclude", () => {
     const moves = [
       move("JOINERS", 0, 0, "horizontal"),

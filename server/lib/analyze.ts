@@ -29,8 +29,21 @@ function containsAllLetters(word: string, letters: string): boolean {
   return true;
 }
 
-function containsAnyLetter(word: string, letters: string): boolean {
-  return [...new Set(letters)].some((letter) => word.includes(letter));
+function containsBlankTile(move: Move): boolean {
+  return move.tiles.some((tile) => tile.blank === true);
+}
+
+function containsAllFilterLetters(move: Move, letters: string): boolean {
+  const regularLetters = letters.replace(/\?/g, "");
+  const blankCount = [...letters].filter((letter) => letter === "?").length;
+  return containsAllLetters(move.word, regularLetters)
+    && (blankCount === 0 || move.tiles.filter((tile) => tile.blank === true).length >= blankCount);
+}
+
+function containsAnyFilterLetter(move: Move, letters: string): boolean {
+  return [...new Set(letters)].some((letter) => letter === "?"
+    ? containsBlankTile(move)
+    : move.word.includes(letter));
 }
 
 export interface AnalysisOptions {
@@ -184,20 +197,22 @@ export function filterMoves(moves: Move[], filter: AnalysisFilter): Move[] {
   if (
     (!target && coordinate)
     || (!contains && !target)
-    || (contains && !/^[A-Z]+$/.test(contains))
+    || (contains && !/^[A-Z?]+$/.test(contains))
     || (target && contains.length > 1)
   ) return [];
 
   return moves.filter((move) => {
     const matches = !target
       ? filter.exclude
-        ? containsAnyLetter(move.word, contains)
-        : containsAllLetters(move.word, contains)
+        ? containsAnyFilterLetter(move, contains)
+        : containsAllFilterLetters(move, contains)
       : (() => {
           const index = move.direction === "horizontal"
             ? target.row === move.row ? target.col - move.col : -1
             : target.col === move.col ? target.row - move.row : -1;
-          return index >= 0 && index < move.word.length && (!contains || move.word[index] === contains);
+          const tileAtTarget = move.tiles.find((tile) => tile.row === target.row && tile.col === target.col);
+          return index >= 0 && index < move.word.length && (!contains
+            || (contains === "?" ? tileAtTarget?.blank === true : move.word[index] === contains));
         })();
     return filter.exclude ? !matches : matches;
   });

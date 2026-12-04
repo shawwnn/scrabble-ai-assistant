@@ -135,8 +135,8 @@ export default function SuggestionList({
       setFilterError("Enter text, a target square, or both.");
       return null;
     }
-    if (contains && !/^[A-Z]+$/.test(contains)) {
-      setFilterError("Contains must use A–Z characters only.");
+    if (contains && !/^[A-Z?]+$/.test(contains)) {
+      setFilterError("Contains must use A–Z characters or ?.");
       return null;
     }
     if (contains && coordinate && contains.length > 1) {
@@ -259,7 +259,11 @@ export default function SuggestionList({
             Contains letters
             <input
               value={containsInput}
-              onChange={(event) => activeLevel === "placements" ? setChildContainsInput(event.target.value.toUpperCase()) : setParentContainsInput(event.target.value.toUpperCase())}
+              onChange={(event) => {
+                const value = event.target.value.toUpperCase().replace(/ /g, "?");
+                if (activeLevel === "placements") setChildContainsInput(value);
+                else setParentContainsInput(value);
+              }}
               placeholder="ERS"
               aria-label={`${activeLevel} contains filter`}
               className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-sm font-bold uppercase"

@@ -11,6 +11,14 @@ export default function RackInputTiles({ value, onChange, className }: Props) {
     <input
       value={value}
       onChange={(event) => onChange(normalizeRack(event.target.value))}
+      onKeyDown={(event) => {
+        if (event.key !== " ") return;
+        event.preventDefault();
+        const input = event.currentTarget;
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? start;
+        onChange(normalizeRack(`${input.value.slice(0, start)}?${input.value.slice(end)}`));
+      }}
       aria-label="Current rack letters"
       placeholder="ABCDEFG"
       maxLength={7}

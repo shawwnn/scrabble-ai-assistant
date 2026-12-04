@@ -251,4 +251,18 @@ describe("word-group summaries", () => {
     ], { contains: "SR", exclude: true }).map((item) => item.word))
       .toEqual(["NAIAN"]);
   });
+
+  it("matches blank-tile filters using move tile metadata", () => {
+    const blankMove = move({
+      word: "QA",
+      tiles: [{ row: 7, col: 7, letter: "Q", blank: true }],
+    });
+    const regularMove = move({
+      word: "QA",
+      tiles: [{ row: 7, col: 7, letter: "Q" }],
+    });
+
+    expect(filterMoves([blankMove, regularMove], { contains: "?" })).toEqual([blankMove]);
+    expect(filterMoves([blankMove, regularMove], { contains: "?", coordinate: "H8" })).toEqual([blankMove]);
+  });
 });

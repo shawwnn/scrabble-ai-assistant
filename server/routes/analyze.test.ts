@@ -76,6 +76,17 @@ describe("POST /api/analyze", () => {
     expect(body.groups.map(({ word }) => word)).toContain("REPAINTED");
   });
 
+  it("accepts the blank-tile marker in a contains filter", async () => {
+    const response = await post({
+      board: [],
+      rack: ["?", "E"],
+      filter: { contains: "?" },
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as AnalyzeResponse;
+    expect(body.groups.map(({ word }) => word)).toContain("RE");
+  });
+
   it("returns all placements for one selected word", async () => {
     const response = await postPlacements({
       board: [],

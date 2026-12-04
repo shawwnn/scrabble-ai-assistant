@@ -1220,12 +1220,12 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                 (currentPlayer.rack?.length ?? 0) < 7 &&
                 Object.keys(pending).length === 0 && (
                   <Button
-                    variant={highlightPickFromBag ? "default" : "outline"}
+                    variant="default"
                     size="sm"
                     className={
                       highlightPickFromBag
                         ? "ring-2 ring-primary/40 shadow-md"
-                        : undefined
+                        : "shadow-sm"
                     }
                     onClick={() => openBagPicker("user-rack")}
                     disabled={actionLoading}
