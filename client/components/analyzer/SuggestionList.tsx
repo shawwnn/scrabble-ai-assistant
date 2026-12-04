@@ -16,6 +16,9 @@ import {
 } from "@/lib/suggestion-sorting";
 import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
 import { markAnalyzer } from "@/lib/analyzer-performance";
+import ScoreThresholdFilters, {
+  type ScoreThreshold,
+} from "@/components/analyzer/ScoreThresholdFilters";
 
 type Props = {
   analyses: DictionaryAnalysis[];
@@ -43,8 +46,8 @@ export default function SuggestionList({
   onFilterGroups,
 }: Props) {
   const [visibleAnalyses, setVisibleAnalyses] = useState(analyses);
-  const [parentScoreFilter, setParentScoreFilter] = useState(false);
-  const [childScoreFilter, setChildScoreFilter] = useState(false);
+  const [parentScoreFilters, setParentScoreFilters] = useState<ScoreThreshold[]>([]);
+  const [childScoreFilters, setChildScoreFilters] = useState<ScoreThreshold[]>([]);
   const [parentLetterInput, setParentLetterInput] = useState("");
   const [parentCoordinateInput, setParentCoordinateInput] = useState("");
   const [childLetterInput, setChildLetterInput] = useState("");
@@ -87,14 +90,22 @@ export default function SuggestionList({
       const filteredGroups = parentFilter && !parentFilter.coordinate
         ? filterWordGroups(sourceGroups, parentFilter)
         : sourceGroups;
-      const scoreFiltered = parentScoreFilter
-        ? filteredGroups.filter((group) => group.bestMove.score >= 30)
+      const scoreFiltered = parentScoreFilters.length
+        ? filteredGroups.filter((group) => parentScoreFilters.some((threshold) => group.bestMove.score >= threshold))
         : filteredGroups;
       const orderedGroups = sortWordGroups(scoreFiltered, parentSortState);
       const ranks = new Map(sourceGroups.map((group, index) => [group.id, group.rank ?? index + 1]));
       return { analysis, groups: orderedGroups, ranks };
     });
-  }, [visibleAnalyses, parentFilter, parentScoreFilter, parentSortState]);
+  }, [visibleAnalyses, parentFilter, parentScoreFilters, parentSortState]);
+
+  function toggleScoreThreshold(level: "parent" | "child", threshold: ScoreThreshold): void {
+    const update = (current: ScoreThreshold[]) => current.includes(threshold)
+      ? current.filter((value) => value !== threshold)
+      : [...current, threshold];
+    if (level === "parent") setParentScoreFilters(update);
+    else setChildScoreFilters(update);
+  }
 
   function updateSort(mode: SuggestionSortMode): void {
     markAnalyzer("sort-click");
@@ -190,7 +201,6 @@ export default function SuggestionList({
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <div>
           <p className="text-sm font-semibold">{activeLevel === "placements" ? "Placements" : "Move options"}</p>
-          <p className="text-[11px] text-muted-foreground">Sort {activeLevel === "placements" ? "placements" : "words"}</p>
         </div>
         <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" aria-label={`Sort ${activeLevel}`}>
           {SORT_BUTTONS.map(([mode, label]) => (
@@ -205,16 +215,12 @@ export default function SuggestionList({
             </button>
           ))}
         </div>
-        <label className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={activeLevel === "placements" ? childScoreFilter : parentScoreFilter}
-            onChange={(event) => activeLevel === "placements"
-              ? setChildScoreFilter(event.target.checked)
-              : setParentScoreFilter(event.target.checked)}
+        <div className="ml-auto">
+          <ScoreThresholdFilters
+            activeThresholds={activeLevel === "placements" ? childScoreFilters : parentScoreFilters}
+            onToggle={(threshold) => toggleScoreThreshold(activeLevel === "placements" ? "child" : "parent", threshold)}
           />
-          <span>30+ points</span>
-        </label>
+        </div>
       </div>
       <form className="rounded-xl border border-border bg-muted/30 p-3" onSubmit={(event) => void applyTargetFilter(event)}>
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
@@ -254,7 +260,7 @@ export default function SuggestionList({
       </form>
       <SuggestionGroupTables
         preparedAnalyses={preparedAnalyses}
-        childScoreFilter={childScoreFilter}
+        childScoreFilters={childScoreFilters}
         childFilter={childFilter}
         parentSortState={parentSortState}
         childSortState={childSortState}

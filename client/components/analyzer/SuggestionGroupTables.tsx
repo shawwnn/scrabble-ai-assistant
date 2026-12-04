@@ -2,12 +2,17 @@ import { Fragment } from "react";
 import type { DictionaryAnalysis, Move, WordGroupSummary } from "@shared/api";
 import { formatCoordinate } from "@shared/coordinates";
 import UsedTiles from "@/components/analyzer/UsedTiles";
-import { filterSuggestionMoves, type TargetedMoveFilter } from "@/lib/suggestion-filtering";
+import {
+  filterSuggestionMoves,
+  type TargetedMoveFilter,
+} from "@/lib/suggestion-filtering";
 import { moveKey, sortPlacementMoves } from "@/lib/suggestion-groups";
 import type { SuggestionSortState } from "@/lib/suggestion-sorting";
 import goldBadge from "@/assets/rank-badges/rank-gold.svg";
 import silverBadge from "@/assets/rank-badges/rank-silver.svg";
 import threeBadge from "@/assets/rank-badges/rank-three.svg";
+import type { ScoreThreshold } from "@/components/analyzer/ScoreThresholdFilters";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
 export type PreparedAnalysis = {
   analysis: DictionaryAnalysis;
@@ -17,7 +22,7 @@ export type PreparedAnalysis = {
 
 type Props = {
   preparedAnalyses: PreparedAnalysis[];
-  childScoreFilter: boolean;
+  childScoreFilters: ScoreThreshold[];
   childFilter: TargetedMoveFilter | null;
   parentSortState: SuggestionSortState;
   childSortState: SuggestionSortState;
@@ -27,12 +32,19 @@ type Props = {
   detailError: string;
   wordDictionaries: Map<string, number>;
   onSelect?: (move: Move) => void;
-  onToggleGroup: (analysis: DictionaryAnalysis, group: WordGroupSummary) => void;
+  onToggleGroup: (
+    analysis: DictionaryAnalysis,
+    group: WordGroupSummary,
+  ) => void;
 };
 
 function hooks(move: Move): string {
   return move.hooks.length
-    ? move.hooks.map((hook) => `${hook.letter} (${formatCoordinate(hook.row, hook.col)})`).join(", ")
+    ? move.hooks
+        .map(
+          (hook) => `${hook.letter} (${formatCoordinate(hook.row, hook.col)})`,
+        )
+        .join(", ")
     : "—";
 }
 
@@ -64,23 +76,31 @@ function groupSections(
     if (section) section.push(group);
     else sections.set(group.bestMove.wordLength, [group]);
   });
-  return [...sections.entries()].sort(([a], [b]) => state.direction === "ascending" ? a - b : b - a);
+  return [...sections.entries()].sort(([a], [b]) =>
+    state.direction === "ascending" ? a - b : b - a,
+  );
 }
 
 function childRows(
   rawPlacements: Move[],
   filter: TargetedMoveFilter | null,
-  scoreFilter: boolean,
+  scoreFilters: ScoreThreshold[],
   sortState: SuggestionSortState,
 ): Move[] {
-  const filtered = filter ? filterSuggestionMoves(rawPlacements, filter) : rawPlacements;
-  const scored = scoreFilter ? filtered.filter((move) => move.score >= 30) : filtered;
+  const filtered = filter
+    ? filterSuggestionMoves(rawPlacements, filter)
+    : rawPlacements;
+  const scored = scoreFilters.length
+    ? filtered.filter((move) =>
+        scoreFilters.some((threshold) => move.score >= threshold),
+      )
+    : filtered;
   return sortPlacementMoves(scored, sortState);
 }
 
 export default function SuggestionGroupTables({
   preparedAnalyses,
-  childScoreFilter,
+  childScoreFilters,
   childFilter,
   parentSortState,
   childSortState,
@@ -95,7 +115,10 @@ export default function SuggestionGroupTables({
   return (
     <div className="space-y-4">
       {preparedAnalyses.map(({ analysis, groups, ranks }) => (
-        <section key={analysis.dictionary} className="overflow-hidden rounded-xl border border-border">
+        <section
+          key={analysis.dictionary}
+          className="overflow-hidden rounded-xl border border-border"
+        >
           <div className="border-b border-border bg-muted/40 px-3 py-2 text-sm font-bold">
             {analysis.dictionary}
           </div>
@@ -104,142 +127,229 @@ export default function SuggestionGroupTables({
               No words match the current filters.
             </p>
           )}
-          {groupSections(groups, parentSortState).map(([length, sectionGroups]) => (
-            <div key={`${analysis.dictionary}-${length}`} className="min-w-0 border-b border-border last:border-b-0">
-              <h3 className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {parentSortState.mode === "points"
-                  ? "Words · points"
-                  : parentSortState.mode === "alphabetical"
-                    ? "Words · alphabetical"
-                    : `${length} letters`}
-              </h3>
-              <div className="w-full min-w-0 overflow-x-auto">
-                <table className="w-full min-w-[620px] text-left text-sm">
-                  <thead className="text-xs text-muted-foreground">
-                    <tr>
-                      <th className="w-12 whitespace-nowrap px-2 py-2 sm:px-3">Rank</th>
-                      <th className="w-32 whitespace-nowrap px-2 py-2 sm:px-3">Word</th>
-                      <th className="w-20 whitespace-nowrap px-2 py-2 sm:px-3">Points</th>
-                      <th className="w-40 whitespace-nowrap px-2 py-2 sm:px-3">Best placement</th>
-                      <th className="w-20 whitespace-nowrap px-2 py-2 sm:px-3">Placements</th>
-                      <th className="w-20 whitespace-nowrap px-2 py-2 sm:px-3">Expand</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sectionGroups.map((group) => {
-                      const key = `${analysis.dictionary}:${group.id}`;
-                      const rank = ranks.get(group.id) ?? 0;
-                      const badge = rankBadge(rank);
-                      const isExpanded = expandedKey === key;
-                      const rawPlacements = placements[key] ?? [];
-                      const rows = isExpanded
-                        ? childRows(rawPlacements, childFilter, childScoreFilter, childSortState)
-                        : [];
-                      return (
-                        <Fragment key={key}>
-                          <tr
-                            onClick={() => onSelect?.(group.bestMove)}
-                            className={`cursor-pointer border-t border-border transition-colors hover:bg-primary/5 ${rankRowClass(rank)}`}
-                          >
-                            <td className="px-2 py-2 font-semibold sm:px-3">
-                              {badge ? <img src={badge} alt={`Rank ${rank}`} className="h-7 w-7" /> : rank}
-                            </td>
-                            <td className="break-words px-2 py-2 font-bold sm:px-3">
-                              {group.word}
-                              {(wordDictionaries.get(group.word) ?? 0) < preparedAnalyses.length && (
-                                <span className="mt-1 block w-fit rounded bg-amber-100 px-1.5 py-0.5 text-[10px] leading-tight text-amber-800">
-                                  {analysis.dictionary} only
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-2 py-2 font-bold text-primary sm:px-3">
-                              {group.bestMove.score}
-                            </td>
-                            <td className="px-2 py-2 sm:px-3">
-                              {formatCoordinate(group.bestMove.row, group.bestMove.col)} {group.bestMove.direction === "horizontal" ? "Across" : "Down"}
-                            </td>
-                            <td className="px-2 py-2 sm:px-3">{group.placementCount}</td>
-                            <td className="px-2 py-2 sm:px-3">
-                              <button
-                                type="button"
-                                aria-expanded={isExpanded}
-                                aria-label={`${isExpanded ? "Collapse" : "Expand"} placements for ${group.word}`}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  onToggleGroup(analysis, group);
-                                }}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-primary/30 text-lg font-bold text-primary"
-                              >
-                                {loadingKey === key ? "…" : isExpanded ? "−" : "+"}
-                              </button>
-                            </td>
-                          </tr>
-                          {isExpanded && (
-                            <tr key={`${key}-detail`} className="border-t border-primary/20 bg-primary/[0.03]">
-                              <td colSpan={6} className="p-3 sm:p-4">
-                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                  <div>
-                                    <p className="text-xs font-bold uppercase tracking-wider text-primary">All placements</p>
-                                    <p className="mt-1 text-xs text-muted-foreground">{group.word} · unranked detail</p>
-                                  </div>
-                                  <span className="text-xs font-semibold text-muted-foreground">{rows.length} shown</span>
-                                </div>
-                                {detailError && loadingKey === null && (
-                                  <p role="alert" className="mb-3 rounded-lg bg-rose-50 p-3 text-xs font-semibold text-rose-700">
-                                    {detailError}
-                                  </p>
-                                )}
-                                {loadingKey === key && (
-                                  <p className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">
-                                    Loading placements…
-                                  </p>
-                                )}
-                                {!loadingKey && !rows.length && (
-                                  <p className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">
-                                    No placements match the active child filters.
-                                  </p>
-                                )}
-                                {rows.length > 0 && (
-                                  <div className="overflow-x-auto">
-                                    <table className="w-full min-w-[620px] text-left text-sm">
-                                      <thead className="text-xs text-muted-foreground">
-                                        <tr>
-                                          <th className="px-2 py-2">Points</th>
-                                          <th className="px-2 py-2">Direction</th>
-                                          <th className="px-2 py-2">Location</th>
-                                          <th className="px-2 py-2">Used tiles</th>
-                                          <th className="px-2 py-2">Hooks</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        {rows.map((move) => (
-                                          <tr
-                                            key={moveKey(move)}
-                                            onClick={() => onSelect?.(move)}
-                                            className="cursor-pointer border-t border-border hover:bg-primary/5"
-                                          >
-                                            <td className="px-2 py-2 font-bold text-primary">{move.score}</td>
-                                            <td className="px-2 py-2">{move.direction === "horizontal" ? "Across" : "Down"}</td>
-                                            <td className="px-2 py-2">{formatCoordinate(move.row, move.col)}</td>
-                                            <td className="px-2 py-2"><UsedTiles tiles={move.tiles} /></td>
-                                            <td className="px-2 py-2">{hooks(move)}</td>
-                                          </tr>
-                                        ))}
-                                      </tbody>
-                                    </table>
-                                  </div>
+          {groupSections(groups, parentSortState).map(
+            ([length, sectionGroups]) => (
+              <div
+                key={`${analysis.dictionary}-${length}`}
+                className="min-w-0 border-b border-border last:border-b-0"
+              >
+                <h3 className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  {parentSortState.mode === "points"
+                    ? "Words · points"
+                    : parentSortState.mode === "alphabetical"
+                      ? "Words · alphabetical"
+                      : `${length} letters`}
+                </h3>
+                <div className="w-full min-w-0 overflow-x-auto">
+                  <table className="w-full min-w-[500px] text-left text-[13px] sm:min-w-[620px] sm:text-sm">
+                    <thead className="text-xs text-muted-foreground">
+                      <tr>
+                        <th className="sticky left-0 z-20 w-11 whitespace-nowrap border-r border-border bg-card px-1.5 py-2 sm:w-14 sm:px-3">
+                          <span className="sr-only sm:not-sr-only">Expand</span>
+                        </th>
+                        <th className="w-12 whitespace-nowrap px-1.5 py-2 sm:w-16 sm:px-3">
+                          Rank
+                        </th>
+                        <th className="w-24 whitespace-nowrap px-1.5 py-2 sm:w-32 sm:px-3">
+                          Word
+                        </th>
+                        <th className="w-16 whitespace-nowrap px-1.5 py-2 sm:w-20 sm:px-3">
+                          Points
+                        </th>
+                        <th className="w-32 whitespace-nowrap px-1.5 py-2 sm:w-40 sm:px-3">
+                          Best placement
+                        </th>
+                        <th className="w-20 whitespace-nowrap px-1.5 py-2 sm:px-3">
+                          Placements
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sectionGroups.map((group) => {
+                        const key = `${analysis.dictionary}:${group.id}`;
+                        const rank = ranks.get(group.id) ?? 0;
+                        const badge = rankBadge(rank);
+                        const isExpanded = expandedKey === key;
+                        const rawPlacements = placements[key] ?? [];
+                        const rows = isExpanded
+                          ? childRows(
+                              rawPlacements,
+                              childFilter,
+                              childScoreFilters,
+                              childSortState,
+                            )
+                          : [];
+                        return (
+                          <Fragment key={key}>
+                            <tr
+                              onClick={() => onSelect?.(group.bestMove)}
+                              className={`cursor-pointer border-t border-border transition-colors hover:bg-primary/5 ${rankRowClass(rank)}`}
+                            >
+                              <td className="sticky left-0 z-10 border-r border-border bg-inherit px-1.5 py-2 sm:px-3">
+                                <button
+                                  type="button"
+                                  aria-expanded={isExpanded}
+                                  aria-label={`${isExpanded ? "Collapse" : "Expand"} placements for ${group.word}`}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    onToggleGroup(analysis, group);
+                                  }}
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-primary/30 text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-9 sm:w-9"
+                                >
+                                  {loadingKey === key ? (
+                                    "…"
+                                  ) : isExpanded ? (
+                                    <ChevronUp
+                                      className="h-4 w-4"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <ChevronDown
+                                      className="h-4 w-4"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                </button>
+                              </td>
+                              <td className="px-1.5 py-2 font-semibold sm:px-3">
+                                {badge ? (
+                                  <img
+                                    src={badge}
+                                    alt={`Rank ${rank}`}
+                                    className="h-7 w-7"
+                                  />
+                                ) : (
+                                  rank
                                 )}
                               </td>
+                              <td className="break-words px-1.5 py-2 font-bold sm:px-3">
+                                {group.word}
+                                {(wordDictionaries.get(group.word) ?? 0) <
+                                  preparedAnalyses.length && (
+                                  <span className="mt-1 block w-fit rounded bg-amber-100 px-1.5 py-0.5 text-[10px] leading-tight text-amber-800">
+                                    {analysis.dictionary} only
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-1.5 py-2 font-bold text-primary sm:px-3">
+                                {group.bestMove.score}
+                              </td>
+                              <td className="px-1.5 py-2 sm:px-3">
+                                {formatCoordinate(
+                                  group.bestMove.row,
+                                  group.bestMove.col,
+                                )}{" "}
+                                {group.bestMove.direction === "horizontal"
+                                  ? "Across"
+                                  : "Down"}
+                              </td>
+                              <td className="px-1.5 py-2 sm:px-3">
+                                {group.placementCount}
+                              </td>
                             </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                            {isExpanded && (
+                              <tr
+                                key={`${key}-detail`}
+                                className="border-t border-primary/20 bg-primary/[0.03]"
+                              >
+                                <td colSpan={6} className="p-3 sm:p-4">
+                                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                      <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                                        All placements
+                                      </p>
+                                      <p className="mt-1 text-xs text-muted-foreground">
+                                        {group.word} · unranked detail
+                                      </p>
+                                    </div>
+                                    <span className="text-xs font-semibold text-muted-foreground">
+                                      {rows.length} shown
+                                    </span>
+                                  </div>
+                                  {detailError && loadingKey === null && (
+                                    <p
+                                      role="alert"
+                                      className="mb-3 rounded-lg bg-rose-50 p-3 text-xs font-semibold text-rose-700"
+                                    >
+                                      {detailError}
+                                    </p>
+                                  )}
+                                  {loadingKey === key && (
+                                    <p className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">
+                                      Loading placements…
+                                    </p>
+                                  )}
+                                  {!loadingKey && !rows.length && (
+                                    <p className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">
+                                      No placements match the active child
+                                      filters.
+                                    </p>
+                                  )}
+                                  {rows.length > 0 && (
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full min-w-[520px] text-left text-[13px] sm:min-w-[620px] sm:text-sm">
+                                        <thead className="text-xs text-muted-foreground">
+                                          <tr>
+                                            <th className="px-2 py-2">
+                                              Points
+                                            </th>
+                                            <th className="px-2 py-2">
+                                              Direction
+                                            </th>
+                                            <th className="px-2 py-2">
+                                              Location
+                                            </th>
+                                            <th className="px-2 py-2">
+                                              Used tiles
+                                            </th>
+                                            <th className="px-2 py-2">Hooks</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {rows.map((move) => (
+                                            <tr
+                                              key={moveKey(move)}
+                                              onClick={() => onSelect?.(move)}
+                                              className="cursor-pointer border-t border-border hover:bg-primary/5"
+                                            >
+                                              <td className="px-2 py-2 font-bold text-primary">
+                                                {move.score}
+                                              </td>
+                                              <td className="px-2 py-2">
+                                                {move.direction === "horizontal"
+                                                  ? "Across"
+                                                  : "Down"}
+                                              </td>
+                                              <td className="px-2 py-2">
+                                                {formatCoordinate(
+                                                  move.row,
+                                                  move.col,
+                                                )}
+                                              </td>
+                                              <td className="px-2 py-2">
+                                                <UsedTiles tiles={move.tiles} />
+                                              </td>
+                                              <td className="px-2 py-2">
+                                                {hooks(move)}
+                                              </td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  )}
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-          ))}
+            ),
+          )}
         </section>
       ))}
     </div>
