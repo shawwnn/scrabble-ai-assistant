@@ -93,7 +93,13 @@ describe("targeted suggestion filtering", () => {
     expect(filterSuggestionMoves(moves, { contains: "ERS" }).map((item) => item.word))
       .toEqual(["JOINERS", "ESR", "SRE", "SER"]);
     expect(filterSuggestionMoves(moves, { contains: "ERS", exclude: true }).map((item) => item.word))
-      .toEqual(["JOINER", "TILE"]);
+      .toEqual([]);
+
+    expect(filterSuggestionMoves([
+      move("ANNAS", 0, 0, "horizontal"),
+      move("NAIAN", 0, 0, "horizontal"),
+    ], { contains: "SR", exclude: true }).map((item) => item.word))
+      .toEqual(["NAIAN"]);
   });
 
   it("can exclude moves that match a letter at a target square", () => {

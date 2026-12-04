@@ -41,7 +41,7 @@ const COMPACT_SORT_LABELS: Record<SuggestionSortMode, string> = {
 };
 
 function describeTargetFilter(filter: TargetedMoveFilter): string {
-  const prefix = filter.exclude ? "Excluding " : "";
+  const prefix = filter.exclude ? "Excluding words with any of " : "";
   if (filter.contains && filter.coordinate) return `${prefix}${filter.contains} at ${filter.coordinate}`;
   if (filter.contains) return `${prefix}contains letters ${filter.contains}`;
   return `${prefix}target ${filter.coordinate}`;

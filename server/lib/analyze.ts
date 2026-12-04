@@ -29,6 +29,10 @@ function containsAllLetters(word: string, letters: string): boolean {
   return true;
 }
 
+function containsAnyLetter(word: string, letters: string): boolean {
+  return [...new Set(letters)].some((letter) => word.includes(letter));
+}
+
 export interface AnalysisOptions {
   mode?: AnalysisMode;
   limitPerWordLength?: number;
@@ -186,7 +190,9 @@ export function filterMoves(moves: Move[], filter: AnalysisFilter): Move[] {
 
   return moves.filter((move) => {
     const matches = !target
-      ? containsAllLetters(move.word, contains)
+      ? filter.exclude
+        ? containsAnyLetter(move.word, contains)
+        : containsAllLetters(move.word, contains)
       : (() => {
           const index = move.direction === "horizontal"
             ? target.row === move.row ? target.col - move.col : -1

@@ -20,6 +20,10 @@ function containsAllLetters(word: string, letters: string): boolean {
   return true;
 }
 
+function containsAnyLetter(word: string, letters: string): boolean {
+  return [...new Set(letters)].some((letter) => word.includes(letter));
+}
+
 /** Returns moves at or above the score threshold used by the results toggle. */
 export function filterMovesByMinimumScore(
   moves: Move[],
@@ -45,7 +49,9 @@ export function filterSuggestionMoves(
 
   return moves.filter((move) => {
     const matches = !target
-      ? containsAllLetters(move.word.toUpperCase(), contains)
+      ? filter.exclude
+        ? containsAnyLetter(move.word.toUpperCase(), contains)
+        : containsAllLetters(move.word.toUpperCase(), contains)
       : (() => {
           const index = move.direction === "horizontal"
             ? target.row === move.row ? target.col - move.col : -1

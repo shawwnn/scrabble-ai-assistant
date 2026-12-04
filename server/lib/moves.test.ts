@@ -243,6 +243,12 @@ describe("word-group summaries", () => {
     expect(filterMoves(moves, { contains: "ERS" }).map((item) => item.word))
       .toEqual(["JOINERS", "ESR", "SRE", "SER"]);
     expect(filterMoves(moves, { contains: "ERS", exclude: true }).map((item) => item.word))
-      .toEqual(["JOINER", "TILE"]);
+      .toEqual([]);
+
+    expect(filterMoves([
+      move({ word: "ANNAS" }),
+      move({ word: "NAIAN" }),
+    ], { contains: "SR", exclude: true }).map((item) => item.word))
+      .toEqual(["NAIAN"]);
   });
 });

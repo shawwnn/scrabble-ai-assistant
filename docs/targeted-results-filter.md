@@ -13,6 +13,9 @@ The initial Results panel shows one row per complete word, ranked by its best
 placement. Enter a letter, a target square, or both, then press **Filter**.
 
 - A letter-only filter matches the complete word.
+- With **Exclude** enabled, a multi-letter filter removes words containing any
+  of the entered letters. For example, excluding `SR` removes words with `S`
+  or `R`, leaving only moves that can use the remaining rack letters.
 - A target-only filter matches a word with at least one placement covering the
   square.
 - When both fields are supplied, a matching placement must put that letter on
