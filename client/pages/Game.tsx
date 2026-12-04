@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Hand,
@@ -17,6 +17,7 @@ import {
   useParams,
 } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import BoardReturnToggle from "@/components/BoardReturnToggle";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import DeleteGameDialog from "@/components/DeleteGameDialog";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
@@ -315,6 +316,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [actionLoading, setActionLoading] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [replayPosition, setReplayPosition] = useState(0);
+  const boardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -656,9 +658,14 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     );
   };
 
-  const canDropOnBoard = (source: GameDragSource, row: number, col: number): boolean => {
+  const canDropOnBoard = (
+    source: GameDragSource,
+    row: number,
+    col: number,
+  ): boolean => {
     const key = `${row},${col}`;
-    if (source.kind === "pending") return source.key === key || (!displayedBoard[key] && !pending[key]);
+    if (source.kind === "pending")
+      return source.key === key || (!displayedBoard[key] && !pending[key]);
     return !displayedBoard[key] && !pending[key];
   };
 
@@ -956,6 +963,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
 
   return (
     <div className="space-y-4 pb-6 sm:space-y-5">
+      <BoardReturnToggle boardRef={boardRef} />
       <header className="flex items-center justify-between gap-3 px-3 pt-2 sm:px-0 sm:pt-0">
         <Link
           to="/games"
@@ -1014,44 +1022,49 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             {game.turns.length} turns saved
           </span>
         </div>
-        <ScrabbleBoard
-          board={displayedBoard}
-          pending={pending}
-          onCellClick={
-            isCompleted || navigation.isHistorical ? undefined : placeTile
-          }
-          onPendingDragStart={
-            isCompleted || navigation.isHistorical
-              ? undefined
-              : setDraggedPendingKey
-          }
-          onPendingTilePointerDown={
-            isCompleted || navigation.isHistorical
-              ? undefined
-              : (key, event) =>
-                  pointerDrag.startPointerDrag({ kind: "pending", key }, event)
-          }
-          shouldSuppressClick={
-            isCompleted || navigation.isHistorical
-              ? undefined
-              : pointerDrag.consumeSuppressedClick
-          }
-          onCellDrop={
-            isCompleted || navigation.isHistorical
-              ? undefined
-              : (row, col) => {
-                  if (draggedPendingKey)
-                    movePendingTile(draggedPendingKey, row, col);
-                  else if (draggedRackId) placeTile(row, col, draggedRackId);
-                  setDraggedRackId(null);
-                  setDraggedPendingKey(null);
-                }
-          }
-          validationStatus={validation.status}
-          affectedKeys={validation.affectedKeys}
-          moveScore={validation.score}
-          dragState={pointerDrag.dragState}
-        />
+        <div ref={boardRef} className="relative">
+          <ScrabbleBoard
+            board={displayedBoard}
+            pending={pending}
+            onCellClick={
+              isCompleted || navigation.isHistorical ? undefined : placeTile
+            }
+            onPendingDragStart={
+              isCompleted || navigation.isHistorical
+                ? undefined
+                : setDraggedPendingKey
+            }
+            onPendingTilePointerDown={
+              isCompleted || navigation.isHistorical
+                ? undefined
+                : (key, event) =>
+                    pointerDrag.startPointerDrag(
+                      { kind: "pending", key },
+                      event,
+                    )
+            }
+            shouldSuppressClick={
+              isCompleted || navigation.isHistorical
+                ? undefined
+                : pointerDrag.consumeSuppressedClick
+            }
+            onCellDrop={
+              isCompleted || navigation.isHistorical
+                ? undefined
+                : (row, col) => {
+                    if (draggedPendingKey)
+                      movePendingTile(draggedPendingKey, row, col);
+                    else if (draggedRackId) placeTile(row, col, draggedRackId);
+                    setDraggedRackId(null);
+                    setDraggedPendingKey(null);
+                  }
+            }
+            validationStatus={validation.status}
+            affectedKeys={validation.affectedKeys}
+            moveScore={validation.score}
+            dragState={pointerDrag.dragState}
+          />
+        </div>
         {!isCompleted && !navigation.isHistorical && (
           <div className="mt-2 space-y-2">
             <KeyboardTileStatus
@@ -1711,9 +1724,14 @@ function PrototypeGame() {
     setFeedback("Pending tile moved. The move was validated again.");
   };
 
-  const canDropOnBoard = (source: GameDragSource, row: number, col: number): boolean => {
+  const canDropOnBoard = (
+    source: GameDragSource,
+    row: number,
+    col: number,
+  ): boolean => {
     const key = `${row},${col}`;
-    if (source.kind === "pending") return source.key === key || (!board[key] && !pending[key]);
+    if (source.kind === "pending")
+      return source.key === key || (!board[key] && !pending[key]);
     return !board[key] && !pending[key];
   };
 

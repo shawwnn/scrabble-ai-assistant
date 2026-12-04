@@ -142,29 +142,32 @@ export default function SuggestionGroupTables({
                       ? "Words · alphabetical"
                       : `${length} letters`}
                 </h3>
-                <div className="w-full min-w-0 overflow-x-auto">
-                  <table className="w-full min-w-[500px] text-left text-[13px] sm:min-w-[620px] sm:text-sm">
+                <div
+                  className="w-full min-w-0 overflow-x-auto overscroll-x-contain"
+                  aria-label="Move results; scroll horizontally for placement details"
+                >
+                  <table className="w-full min-w-[620px] text-left text-[13px] sm:min-w-[700px] sm:text-sm">
                     <thead className="text-xs text-muted-foreground">
                       <tr>
-                        <th className="w-11 whitespace-nowrap border-r border-border bg-card px-1.5 py-2 sm:w-14 sm:px-3">
+                        <th className="w-9 min-w-9 whitespace-nowrap border-r border-border bg-card px-1 py-2 sm:w-14 sm:min-w-14 sm:px-3">
                           <span className="sr-only">Expand</span>
                         </th>
-                        <th className="w-12 whitespace-nowrap px-1.5 py-2 sm:w-16 sm:px-3">
+                        <th className="w-11 min-w-11 whitespace-nowrap px-1.5 py-2 sm:w-16 sm:min-w-16 sm:px-3">
                           Rank
                         </th>
-                        <th className="w-24 whitespace-nowrap px-1.5 py-2 sm:w-32 sm:px-3">
+                        <th className="w-32 min-w-32 whitespace-nowrap px-1.5 py-2 sm:w-36 sm:min-w-36 sm:px-3">
                           Word
                         </th>
-                        <th className="w-16 whitespace-nowrap px-1.5 py-2 sm:w-20 sm:px-3">
+                        <th className="w-16 min-w-16 whitespace-nowrap px-1.5 py-2 sm:w-20 sm:min-w-20 sm:px-3">
                           Points
                         </th>
-                        <th className="w-20 whitespace-nowrap px-1.5 py-2 sm:px-3">
+                        <th className="w-28 min-w-28 whitespace-nowrap px-1.5 py-2 sm:w-32 sm:min-w-32 sm:px-3">
                           Used tiles
                         </th>
-                        <th className="w-32 whitespace-nowrap px-1.5 py-2 sm:w-40 sm:px-3">
+                        <th className="w-36 min-w-36 whitespace-nowrap px-1.5 py-2 sm:w-40 sm:min-w-40 sm:px-3">
                           Best placement
                         </th>
-                        <th className="w-20 whitespace-nowrap px-1.5 py-2 sm:px-3">
+                        <th className="w-24 min-w-24 whitespace-nowrap px-1.5 py-2 sm:w-28 sm:min-w-28 sm:px-3">
                           Placements
                         </th>
                       </tr>
@@ -192,7 +195,7 @@ export default function SuggestionGroupTables({
                               }
                               className={`cursor-pointer border-t border-border transition-colors hover:bg-primary/5 ${rankRowClass(rank)}`}
                             >
-                              <td className="border-r border-border bg-inherit px-1.5 py-2 sm:px-3">
+                              <td className="border-r border-border bg-inherit px-1 py-2 sm:px-3">
                                 <button
                                   type="button"
                                   aria-expanded={isExpanded}
@@ -201,13 +204,13 @@ export default function SuggestionGroupTables({
                                     event.stopPropagation();
                                     onToggleGroup(analysis, group);
                                   }}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-primary/50 bg-primary/10 text-primary shadow-sm transition-colors hover:border-primary hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:h-9 sm:w-9"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-primary/50 bg-primary/10 text-primary shadow-sm transition-colors hover:border-primary hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:h-9 sm:w-9"
                                 >
                                   {loadingKey === key ? (
                                     "…"
                                   ) : (
                                     <ChevronDown
-                                      className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
+                                      className={`h-3.5 w-3.5 transition-transform duration-200 sm:h-4 sm:w-4 ${isExpanded ? "rotate-180" : ""}`}
                                       aria-hidden="true"
                                     />
                                   )}
@@ -218,14 +221,16 @@ export default function SuggestionGroupTables({
                                   <img
                                     src={badge}
                                     alt={`Rank ${rank}`}
-                                    className="h-7 w-7"
+                                    className="h-6 w-6 sm:h-7 sm:w-7"
                                   />
                                 ) : (
                                   rank
                                 )}
                               </td>
-                              <td className="break-words px-1.5 py-2 font-bold sm:px-3">
-                                {group.word}
+                              <td className="px-1.5 py-2 font-bold sm:px-3">
+                                <span className="whitespace-nowrap">
+                                  {group.word}
+                                </span>
                                 {(wordDictionaries.get(group.word) ?? 0) <
                                   preparedAnalyses.length && (
                                   <span className="mt-1 block w-fit rounded bg-amber-100 px-1.5 py-0.5 text-[10px] leading-tight text-amber-800">

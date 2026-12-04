@@ -1,4 +1,5 @@
 import ProcessingSpinner from "@/components/analyzer/ProcessingSpinner";
+import BoardReturnToggle from "@/components/BoardReturnToggle";
 import RackInputTiles from "@/components/RackInputTiles";
 import RackTileRow from "@/components/RackTileRow";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
@@ -15,7 +16,7 @@ import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
 import type { Move } from "@shared/api";
-import { Maximize2, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -24,7 +25,6 @@ export default function AnalyzerResults() {
   const { data, error, isLoading } = useAnalyzerSuggestions();
   const editor = useBoardEditor();
   const [selected, setSelected] = useState<Move | null>(null);
-  const [boardVisible, setBoardVisible] = useState(true);
   const [rackInput, setRackInput] = useState("");
   const [reanalyzing, setReanalyzing] = useState(false);
   const [rackError, setRackError] = useState("");
@@ -35,7 +35,10 @@ export default function AnalyzerResults() {
 
   useEffect(() => {
     if (!data) return;
-    const resultsBoard = buildAnalyzerResultsBoard(data.board ?? [], selected?.tiles ?? []);
+    const resultsBoard = buildAnalyzerResultsBoard(
+      data.board ?? [],
+      selected?.tiles ?? [],
+    );
     editor.load(
       resultsBoard.board,
       (selected?.leftoverRack ?? data.rack).join(""),
@@ -46,16 +49,6 @@ export default function AnalyzerResults() {
   useEffect(() => {
     if (!data) navigate("/analyzer/manual", { replace: true });
   }, [data, navigate]);
-
-  useEffect(() => {
-    const boardElement = boardRef.current;
-    if (!boardElement || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => {
-      setBoardVisible(entry.isIntersecting && entry.intersectionRatio >= 0.15);
-    }, { threshold: [0, 0.15] });
-    observer.observe(boardElement);
-    return () => observer.disconnect();
-  }, [data]);
 
   const currentRack = editor.rack.split("");
   const analyses = useMemo(
@@ -86,10 +79,18 @@ export default function AnalyzerResults() {
           ...(tile.wildcard ? { blank: true } : {}),
         };
       });
-      const result = await requestAnalysis({ board, rack, dictionaries: analyses.map((analysis) => analysis.dictionary), limitPerWordLength: 5, allowInvalidBoardWords: dictionaryWarnings.length > 0 });
+      const result = await requestAnalysis({
+        board,
+        rack,
+        dictionaries: analyses.map((analysis) => analysis.dictionary),
+        limitPerWordLength: 5,
+        allowInvalidBoardWords: dictionaryWarnings.length > 0,
+      });
       setAnalysisResult(result);
     } catch (reason) {
-      setRackError(reason instanceof Error ? reason.message : "Analysis failed.");
+      setRackError(
+        reason instanceof Error ? reason.message : "Analysis failed.",
+      );
     } finally {
       setReanalyzing(false);
     }
@@ -106,15 +107,16 @@ export default function AnalyzerResults() {
       state: {
         board: Object.entries(editor.board).map(([key, tile]) => {
           const [row, col] = key.split(",").map(Number);
-          return { row, col, letter: tile.letter, ...(tile.wildcard ? { blank: true } : {}) };
+          return {
+            row,
+            col,
+            letter: tile.letter,
+            ...(tile.wildcard ? { blank: true } : {}),
+          };
         }),
         rack: editor.rack,
       },
     });
-  }
-
-  function scrollToBoard(): void {
-    boardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function selectMove(move: Move): void {
@@ -130,100 +132,150 @@ export default function AnalyzerResults() {
       )}
 
       {error && (
-        <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
+        >
           {error.message}
         </div>
       )}
 
-      {data && <>
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={editPosition}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold text-muted-foreground shadow-sm hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
-          >
-            <Pencil className="h-4 w-4" aria-hidden="true" />
-            <span>Edit position</span>
-          </button>
-        </div>
-        {!boardVisible && <button type="button" onClick={scrollToBoard} className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-11 items-center gap-2 rounded-full border border-primary/20 bg-card px-4 text-sm font-bold text-primary shadow-lg shadow-slate-900/15 lg:hidden" aria-label="Scroll to board preview">
-          <Maximize2 className="h-4 w-4" aria-hidden="true" />
-          View board
-        </button>}
-        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)] xl:items-start">
-        <div className="min-w-0 space-y-3">
-          <div
-            ref={boardRef}
-            id="analyzer-board"
-            className="relative"
-          >
-            <ScrabbleBoard
-              board={editor.board}
-              validationStatus={selected ? "valid" : "unchanged"}
-              moveScore={selected?.score ?? 0}
-              onCellClick={editor.clickCell}
-              onCellDrop={editor.dropTile}
-              onBoardTileDragStart={editor.setDraggedBoardKey}
-              onBoardTilePointerDown={(key, event) => editor.startPointerDrag({ kind: "board", key }, event)}
-              canDragBoardTile={editor.isBoardTileEditable}
-              shouldSuppressClick={editor.consumeSuppressedClick}
-              dragState={editor.dragState}
-            />
+      {data && (
+        <>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={editPosition}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold text-muted-foreground shadow-sm hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              <span>Edit position</span>
+            </button>
           </div>
-          <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
-            <div className="flex min-w-0 flex-wrap items-end gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Current rack</p>
-                <RackTileRow
-                  value={currentRack.join("")}
-                  selectedIndex={editor.selectedRackIndex}
-                  draggedIndex={editor.draggedRackIndex}
-                  dragTarget={editor.dragState?.target}
-                  ariaLabel={`Current rack: ${currentRack.join(" ")}`}
-                  className="mt-2"
-                  onPointerDown={(index, event) => editor.startPointerDrag({ kind: "rack", index }, event)}
-                  onSelectIndex={(index) => {
-                    if (editor.consumeSuppressedClick()) return;
-                    editor.setSelectedRackIndex(index);
-                  }}
-                  onDragStart={editor.setDraggedRackIndex}
-                  onDragEnd={() => editor.setDraggedRackIndex(null)}
-                  onMoveIndex={editor.moveRackTile}
-                  onDropIndex={(index) => {
-                    if (editor.draggedBoardKey) editor.returnBoardTileToRack(editor.draggedBoardKey, index);
-                    else if (editor.draggedRackIndex !== null) editor.moveRackTile(editor.draggedRackIndex, index);
-                  }}
+          <BoardReturnToggle boardRef={boardRef} />
+          <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)] xl:items-start">
+            <div className="min-w-0 space-y-3">
+              <div ref={boardRef} id="analyzer-board" className="relative">
+                <ScrabbleBoard
+                  board={editor.board}
+                  validationStatus={selected ? "valid" : "unchanged"}
+                  moveScore={selected?.score ?? 0}
+                  onCellClick={editor.clickCell}
+                  onCellDrop={editor.dropTile}
+                  onBoardTileDragStart={editor.setDraggedBoardKey}
+                  onBoardTilePointerDown={(key, event) =>
+                    editor.startPointerDrag({ kind: "board", key }, event)
+                  }
+                  canDragBoardTile={editor.isBoardTileEditable}
+                  shouldSuppressClick={editor.consumeSuppressedClick}
+                  dragState={editor.dragState}
                 />
               </div>
-              <form onSubmit={reanalyzeRack} className="flex w-full min-w-0 items-end gap-2 sm:w-auto sm:flex-1 xl:basis-full xl:flex-none xl:w-full">
-                <label className="min-w-0 flex-1 text-xs font-semibold text-muted-foreground sm:max-w-48">New rack<RackInputTiles value={rackInput} onChange={(value) => { setRackInput(value); setRackError(""); }} className="mt-1 h-9 text-sm" /></label>
-                <AnalyzerActionButtons primaryLabel="Reanalyze" primaryType="submit" primaryBusy={reanalyzing} onClear={clearBoard} clearDisabled={reanalyzing} clearLabel="Clear" className="shrink-0" />
-              </form>
+              <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+                <div className="flex min-w-0 flex-wrap items-end gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Current rack
+                    </p>
+                    <RackTileRow
+                      value={currentRack.join("")}
+                      selectedIndex={editor.selectedRackIndex}
+                      draggedIndex={editor.draggedRackIndex}
+                      dragTarget={editor.dragState?.target}
+                      ariaLabel={`Current rack: ${currentRack.join(" ")}`}
+                      className="mt-2"
+                      onPointerDown={(index, event) =>
+                        editor.startPointerDrag({ kind: "rack", index }, event)
+                      }
+                      onSelectIndex={(index) => {
+                        if (editor.consumeSuppressedClick()) return;
+                        editor.setSelectedRackIndex(index);
+                      }}
+                      onDragStart={editor.setDraggedRackIndex}
+                      onDragEnd={() => editor.setDraggedRackIndex(null)}
+                      onMoveIndex={editor.moveRackTile}
+                      onDropIndex={(index) => {
+                        if (editor.draggedBoardKey)
+                          editor.returnBoardTileToRack(
+                            editor.draggedBoardKey,
+                            index,
+                          );
+                        else if (editor.draggedRackIndex !== null)
+                          editor.moveRackTile(editor.draggedRackIndex, index);
+                      }}
+                    />
+                  </div>
+                  <form
+                    onSubmit={reanalyzeRack}
+                    className="flex w-full min-w-0 items-end gap-2 sm:w-auto sm:flex-1 xl:basis-full xl:flex-none xl:w-full"
+                  >
+                    <label className="min-w-0 flex-1 text-xs font-semibold text-muted-foreground sm:max-w-48">
+                      New rack
+                      <RackInputTiles
+                        value={rackInput}
+                        onChange={(value) => {
+                          setRackInput(value);
+                          setRackError("");
+                        }}
+                        className="mt-1 h-9 text-sm"
+                      />
+                    </label>
+                    <AnalyzerActionButtons
+                      primaryLabel="Reanalyze"
+                      primaryType="submit"
+                      primaryBusy={reanalyzing}
+                      onClear={clearBoard}
+                      clearDisabled={reanalyzing}
+                      clearLabel="Clear"
+                      className="shrink-0"
+                    />
+                  </form>
+                </div>
+                {rackError && (
+                  <p
+                    role="alert"
+                    className="mt-2 text-xs font-semibold text-destructive"
+                  >
+                    {rackError}
+                  </p>
+                )}
+              </div>
             </div>
-            {rackError && <p role="alert" className="mt-2 text-xs font-semibold text-destructive">{rackError}</p>}
+            <div className="w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm">
+              {data && (
+                <AnalysisSuggestions
+                  data={data}
+                  onSelect={selectMove}
+                  onLoadPlacements={(dictionary, word) => {
+                    const analysis = analyses.find(
+                      (item) => item.dictionary === dictionary,
+                    );
+                    return analysis
+                      ? loadWordPlacements(data, analysis, word)
+                      : Promise.resolve([]);
+                  }}
+                  onFilterGroups={(filter: TargetedMoveFilter) =>
+                    requestAnalysis({
+                      board: data.board,
+                      rack: data.rack,
+                      dictionaries: analyses.map(
+                        (analysis) => analysis.dictionary,
+                      ),
+                      limitPerWordLength: 5,
+                      allowInvalidBoardWords: dictionaryWarnings.length > 0,
+                      filter,
+                    }).then((result) => {
+                      setSelected(result.recommendation);
+                      return getAnalysisComparisons(result);
+                    })
+                  }
+                  onFilterCleared={() => setSelected(data.recommendation ?? null)}
+                />
+              )}
+            </div>
           </div>
-        </div>
-        <div className="w-full min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm">
-          {data && <AnalysisSuggestions
-            data={data}
-            onSelect={selectMove}
-            onLoadPlacements={(dictionary, word) => {
-              const analysis = analyses.find((item) => item.dictionary === dictionary);
-              return analysis ? loadWordPlacements(data, analysis, word) : Promise.resolve([]);
-            }}
-            onFilterGroups={(filter: TargetedMoveFilter) =>
-              requestAnalysis({
-                board: data.board,
-                rack: data.rack,
-                dictionaries: analyses.map((analysis) => analysis.dictionary),
-                limitPerWordLength: 5,
-                allowInvalidBoardWords: dictionaryWarnings.length > 0,
-                filter,
-              }).then((result) => getAnalysisComparisons(result))
-            }
-          />}
-        </div>
-      </div></>}
+        </>
+      )}
     </section>
   );
 }
