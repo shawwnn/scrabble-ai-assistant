@@ -4,6 +4,7 @@ import { parseCoordinate } from "@shared/coordinates";
 export type TargetedMoveFilter = {
   letter?: string;
   coordinate?: string;
+  exclude?: boolean;
 };
 
 export const MINIMUM_SCORE_FILTER = 30;
@@ -27,11 +28,14 @@ export function filterSuggestionMoves(
   if ((!target && coordinate) || (!letter && !target) || (letter && !/^[A-Z]$/.test(letter))) return [];
 
   return moves.filter((move) => {
-    if (!target) return move.word.toUpperCase().includes(letter);
-    const index = move.direction === "horizontal"
-      ? target.row === move.row ? target.col - move.col : -1
-      : target.col === move.col ? target.row - move.row : -1;
-    if (index < 0 || index >= move.word.length) return false;
-    return !letter || move.word[index]?.toUpperCase() === letter;
+    const matches = !target
+      ? move.word.toUpperCase().includes(letter)
+      : (() => {
+          const index = move.direction === "horizontal"
+            ? target.row === move.row ? target.col - move.col : -1
+            : target.col === move.col ? target.row - move.row : -1;
+          return index >= 0 && index < move.word.length && (!letter || move.word[index]?.toUpperCase() === letter);
+        })();
+    return filter.exclude ? !matches : matches;
   });
 }

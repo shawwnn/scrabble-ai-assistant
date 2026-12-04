@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BoardTileInput, Move } from "@shared/api";
-import { analyzeBoard, groupMovesByWord, rankWordGroups, selectBestMove } from "./analyze";
+import { analyzeBoard, filterMoves, groupMovesByWord, rankWordGroups, selectBestMove } from "./analyze";
 import { buildGrid } from "./board";
 import { createDictionary, loadDictionary } from "./dictionary";
 import { generateMoves } from "./movegen";
@@ -217,5 +217,16 @@ describe("word-group summaries", () => {
 
     expect(result.groups).toHaveLength(1);
     expect(result.groups[0]).toMatchObject({ word: "DOG", rank: 2 });
+  });
+
+  it("supports excluding matching words from a summary filter", () => {
+    const moves = [
+      move({ word: "JOINERS" }),
+      move({ word: "JOINER" }),
+      move({ word: "TILE" }),
+    ];
+
+    expect(filterMoves(moves, { letter: "S", exclude: true }).map((item) => item.word))
+      .toEqual(["JOINER", "TILE"]);
   });
 });

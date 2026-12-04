@@ -33,10 +33,17 @@ const SORT_BUTTONS: Array<[SuggestionSortMode, string]> = [
   ["alphabetical", "Alphabetical"],
 ];
 
+const COMPACT_SORT_LABELS: Record<SuggestionSortMode, string> = {
+  letters: "Length",
+  points: "Points",
+  alphabetical: "A–Z",
+};
+
 function describeTargetFilter(filter: TargetedMoveFilter): string {
-  if (filter.letter && filter.coordinate) return `${filter.letter} at ${filter.coordinate}`;
-  if (filter.letter) return `Letter ${filter.letter}`;
-  return `Target ${filter.coordinate}`;
+  const prefix = filter.exclude ? "Excluding " : "";
+  if (filter.letter && filter.coordinate) return `${prefix}${filter.letter} at ${filter.coordinate}`;
+  if (filter.letter) return `${prefix}letter ${filter.letter}`;
+  return `${prefix}target ${filter.coordinate}`;
 }
 
 export default function SuggestionList({
@@ -50,8 +57,10 @@ export default function SuggestionList({
   const [childScoreFilters, setChildScoreFilters] = useState<ScoreThreshold[]>([]);
   const [parentLetterInput, setParentLetterInput] = useState("");
   const [parentCoordinateInput, setParentCoordinateInput] = useState("");
+  const [parentExcludeInput, setParentExcludeInput] = useState(false);
   const [childLetterInput, setChildLetterInput] = useState("");
   const [childCoordinateInput, setChildCoordinateInput] = useState("");
+  const [childExcludeInput, setChildExcludeInput] = useState(false);
   const [parentFilter, setParentFilter] = useState<TargetedMoveFilter | null>(null);
   const [childFilter, setChildFilter] = useState<TargetedMoveFilter | null>(null);
   const [filterError, setFilterError] = useState("");
@@ -119,6 +128,7 @@ export default function SuggestionList({
   function validateFilter(): TargetedMoveFilter | null {
     const letter = (activeLevel === "placements" ? childLetterInput : parentLetterInput).trim().toUpperCase();
     const coordinate = (activeLevel === "placements" ? childCoordinateInput : parentCoordinateInput).trim().toUpperCase();
+    const exclude = activeLevel === "placements" ? childExcludeInput : parentExcludeInput;
     if (!letter && !coordinate) {
       setFilterError("Enter a letter, a target square, or both.");
       return null;
@@ -131,7 +141,11 @@ export default function SuggestionList({
       setFilterError("Target must be a square such as F6.");
       return null;
     }
-    return { ...(letter ? { letter } : {}), ...(coordinate ? { coordinate } : {}) };
+    return {
+      ...(letter ? { letter } : {}),
+      ...(coordinate ? { coordinate } : {}),
+      ...(exclude ? { exclude: true } : {}),
+    };
   }
 
   async function applyTargetFilter(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -161,12 +175,14 @@ export default function SuggestionList({
       setChildFilter(null);
       setChildLetterInput("");
       setChildCoordinateInput("");
+      setChildExcludeInput(false);
       return;
     }
     setVisibleAnalyses(analyses);
     setParentFilter(null);
     setParentLetterInput("");
     setParentCoordinateInput("");
+    setParentExcludeInput(false);
     setFilterError("");
   }
 
@@ -202,37 +218,36 @@ export default function SuggestionList({
 
   const letterInput = activeLevel === "placements" ? childLetterInput : parentLetterInput;
   const coordinateInput = activeLevel === "placements" ? childCoordinateInput : parentCoordinateInput;
+  const excludeInput = activeLevel === "placements" ? childExcludeInput : parentExcludeInput;
   const activeFilter = activeLevel === "placements" ? childFilter : parentFilter;
   const sortState = activeLevel === "placements" ? childSortState : parentSortState;
 
   return (
     <div className="min-w-0 space-y-5">
-      <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <div>
-          <p className="text-sm font-semibold">{activeLevel === "placements" ? "Placements" : "Move options"}</p>
-        </div>
-        <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" aria-label={`Sort ${activeLevel}`}>
+      <div className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap pb-1">
+        <p className="shrink-0 text-sm font-semibold">{activeLevel === "placements" ? "Placements" : "Move options"}</p>
+        <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5" aria-label={`Sort ${activeLevel}`}>
           {SORT_BUTTONS.map(([mode, label]) => (
             <button
               key={mode}
               type="button"
               aria-pressed={sortState.mode === mode}
               onClick={() => updateSort(mode)}
-              className={`rounded-md px-2 py-1 text-xs font-semibold ${sortState.mode === mode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}
+              className={`rounded-md px-1.5 py-1 text-[11px] font-semibold sm:px-2 sm:text-xs ${sortState.mode === mode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}
             >
-              {label}{sortState.mode === mode ? (sortState.direction === "ascending" ? " ↑" : " ↓") : ""}
+              <span className="sm:hidden">{COMPACT_SORT_LABELS[mode]}</span>
+              <span className="hidden sm:inline">{label}</span>
+              {sortState.mode === mode ? (sortState.direction === "ascending" ? " ↑" : " ↓") : ""}
             </button>
           ))}
         </div>
-        <div className="ml-auto">
-          <ScoreThresholdFilters
-            activeThresholds={activeLevel === "placements" ? childScoreFilters : parentScoreFilters}
-            onToggle={(threshold) => toggleScoreThreshold(activeLevel === "placements" ? "child" : "parent", threshold)}
-          />
-        </div>
+        <ScoreThresholdFilters
+          activeThresholds={activeLevel === "placements" ? childScoreFilters : parentScoreFilters}
+          onToggle={(threshold) => toggleScoreThreshold(activeLevel === "placements" ? "child" : "parent", threshold)}
+        />
       </div>
       <form className="rounded-xl border border-border bg-muted/30 p-3" onSubmit={(event) => void applyTargetFilter(event)}>
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-end gap-2">
           <label className="min-w-0 text-[11px] font-semibold text-muted-foreground">
             Letter
             <input
@@ -254,6 +269,15 @@ export default function SuggestionList({
               aria-label={`${activeLevel} target filter`}
               className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-sm font-bold uppercase"
             />
+          </label>
+          <label className="flex h-9 shrink-0 items-center gap-1 rounded-lg border border-input bg-background px-2 text-xs font-semibold text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={excludeInput}
+              onChange={(event) => activeLevel === "placements" ? setChildExcludeInput(event.target.checked) : setParentExcludeInput(event.target.checked)}
+              aria-label="Exclude matching moves"
+            />
+            Exclude
           </label>
           <button type="submit" disabled={filtering} className="h-9 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">
             {filtering ? "Filtering…" : "Filter"}

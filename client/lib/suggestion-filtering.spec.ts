@@ -79,4 +79,28 @@ describe("targeted suggestion filtering", () => {
 
     expect(filterSuggestionMoves(moves, { letter: "U" }).map((item) => item.word)).toEqual(["UT"]);
   });
+
+  it("supports excluding a letter from every matching word", () => {
+    const moves = [
+      move("JOINERS", 0, 0, "horizontal"),
+      move("JOINER", 0, 0, "horizontal"),
+      move("TILE", 0, 0, "horizontal"),
+    ];
+
+    expect(filterSuggestionMoves(moves, { letter: "S", exclude: true }).map((item) => item.word))
+      .toEqual(["JOINER", "TILE"]);
+  });
+
+  it("can exclude moves that match a letter at a target square", () => {
+    const moves = [
+      move("PANE", 5, 5, "horizontal"),
+      move("APPLE", 5, 3, "horizontal"),
+      move("MOP", 3, 5, "vertical"),
+    ];
+
+    expect(filterSuggestionMoves(moves, { letter: "P", coordinate: "F6", exclude: true }).map((item) => item.word))
+      .toEqual([]);
+    expect(filterSuggestionMoves(moves, { coordinate: "F6", exclude: true }).map((item) => item.word))
+      .toEqual([]);
+  });
 });

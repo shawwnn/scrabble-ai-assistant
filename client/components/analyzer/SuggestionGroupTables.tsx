@@ -146,7 +146,7 @@ export default function SuggestionGroupTables({
                   <table className="w-full min-w-[500px] text-left text-[13px] sm:min-w-[620px] sm:text-sm">
                     <thead className="text-xs text-muted-foreground">
                       <tr>
-                        <th className="sticky left-0 z-20 w-11 whitespace-nowrap border-r border-border bg-card px-1.5 py-2 sm:w-14 sm:px-3">
+                        <th className="w-11 whitespace-nowrap border-r border-border bg-card px-1.5 py-2 sm:w-14 sm:px-3">
                           <span className="sr-only">Expand</span>
                         </th>
                         <th className="w-12 whitespace-nowrap px-1.5 py-2 sm:w-16 sm:px-3">
@@ -192,7 +192,7 @@ export default function SuggestionGroupTables({
                               }
                               className={`cursor-pointer border-t border-border transition-colors hover:bg-primary/5 ${rankRowClass(rank)}`}
                             >
-                              <td className="sticky left-0 z-10 border-r border-border bg-inherit px-1.5 py-2 sm:px-3">
+                              <td className="border-r border-border bg-inherit px-1.5 py-2 sm:px-3">
                                 <button
                                   type="button"
                                   aria-expanded={isExpanded}
@@ -201,13 +201,13 @@ export default function SuggestionGroupTables({
                                     event.stopPropagation();
                                     onToggleGroup(analysis, group);
                                   }}
-                                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border-2 border-primary/50 bg-primary/10 text-primary shadow-sm transition-colors hover:border-primary hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-primary/50 bg-primary/10 text-primary shadow-sm transition-colors hover:border-primary hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:h-9 sm:w-9"
                                 >
                                   {loadingKey === key ? (
                                     "…"
                                   ) : (
                                     <ChevronDown
-                                      className={`h-5 w-5 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
+                                      className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
                                       aria-hidden="true"
                                     />
                                   )}

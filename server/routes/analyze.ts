@@ -13,6 +13,7 @@ const rackLetter = z.string().regex(/^[A-Za-z?]$/);
 const analysisFilter = z.object({
   letter: z.string().regex(/^[A-Za-z]$/).transform((value) => value.toUpperCase()).optional(),
   coordinate: z.string().regex(/^[A-Oa-o](1[0-5]|[1-9])$/).transform((value) => value.toUpperCase()).optional(),
+  exclude: z.boolean().optional(),
 }).refine((value) => Boolean(value.letter || value.coordinate), "At least one filter is required.");
 
 const analyzeRequest = z.object({

@@ -38,6 +38,8 @@ export type AnalysisMode = "summary" | "legacy";
 export interface AnalysisFilter {
   letter?: string;
   coordinate?: string;
+  /** When true, moves matching the supplied target are removed instead. */
+  exclude?: boolean;
 }
 
 /** Rows and columns are 0-based; (7, 7) is the center square. */
