@@ -12,7 +12,7 @@ import goldBadge from "@/assets/rank-badges/rank-gold.svg";
 import silverBadge from "@/assets/rank-badges/rank-silver.svg";
 import threeBadge from "@/assets/rank-badges/rank-three.svg";
 import type { ScoreThreshold } from "@/components/analyzer/ScoreThresholdFilters";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 export type PreparedAnalysis = {
   analysis: DictionaryAnalysis;
@@ -198,18 +198,13 @@ export default function SuggestionGroupTables({
                                     event.stopPropagation();
                                     onToggleGroup(analysis, group);
                                   }}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-primary/30 text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-9 sm:w-9"
+                                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border-2 border-primary/50 bg-primary/10 text-primary shadow-sm transition-colors hover:border-primary hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                 >
                                   {loadingKey === key ? (
                                     "…"
-                                  ) : isExpanded ? (
-                                    <ChevronUp
-                                      className="h-4 w-4"
-                                      aria-hidden="true"
-                                    />
                                   ) : (
                                     <ChevronDown
-                                      className="h-4 w-4"
+                                      className={`h-5 w-5 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
                                       aria-hidden="true"
                                     />
                                   )}
