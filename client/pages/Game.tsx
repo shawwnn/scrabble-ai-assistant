@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
+  Eye,
   Hand,
   Menu as MenuIcon,
   RotateCcw,
   Shuffle,
   Sparkles,
   Trash2,
+  UserRound,
   Undo2,
 } from "lucide-react";
 import {
@@ -1005,6 +1007,12 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           active={currentPlayer?.role === "opponent"}
         />
       </div>
+      {!isCompleted && !navigation.isHistorical && currentPlayer && (
+        <TurnStatusBanner
+          playerName={currentPlayer.name}
+          role={currentPlayer.role}
+        />
+      )}
       <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
           <div>
@@ -2407,21 +2415,76 @@ function ScoreCard({
 }) {
   return (
     <div
-      className={`rounded-2xl border p-3 sm:p-4 ${active ? "border-primary/30 bg-primary/5" : "border-border bg-card"}`}
+      className={`relative overflow-hidden rounded-2xl border p-3 transition sm:p-4 ${active ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20 ring-2 ring-primary/20" : "border-border bg-card text-foreground"}`}
     >
       <div className="flex items-center gap-2 sm:gap-3">
-        <div className="grid h-8 w-8 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+        <div
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold sm:h-10 sm:w-10 ${active ? "bg-primary-foreground/15 text-primary-foreground" : "bg-primary/10 text-primary"}`}
+        >
           {name[0]}
         </div>
         <div className="flex-1">
-          <p className="text-[10px] text-muted-foreground">{label}</p>
+          <p
+            className={`text-[10px] ${active ? "text-primary-foreground/75" : "text-muted-foreground"}`}
+          >
+            {label}
+          </p>
           <p className="text-sm font-semibold">{name}</p>
         </div>
-        <strong className="text-xl sm:text-2xl">{score}</strong>
+        <div className="text-right">
+          {active && (
+            <span className="block text-[9px] font-extrabold uppercase tracking-[0.16em] text-primary-foreground/75">
+              Active
+            </span>
+          )}
+          <strong className="text-xl sm:text-2xl">{score}</strong>
+        </div>
       </div>
     </div>
   );
 }
+
+function TurnStatusBanner({
+  playerName,
+  role,
+}: {
+  playerName: string;
+  role: "user" | "opponent";
+}) {
+  const isOpponent = role === "opponent";
+  const Icon = isOpponent ? Eye : UserRound;
+
+  return (
+    <section
+      aria-label="Current turn"
+      className={`flex items-center gap-3 rounded-2xl border px-3 py-3 shadow-sm sm:px-4 ${isOpponent ? "border-amber-300 bg-amber-100 text-amber-950" : "border-primary/40 bg-primary text-primary-foreground"}`}
+    >
+      <div
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${isOpponent ? "bg-amber-200 text-amber-900" : "bg-primary-foreground/15 text-primary-foreground"}`}
+      >
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-extrabold uppercase tracking-[0.14em]">
+          {isOpponent ? "Opponent’s turn" : "Your turn"}
+        </p>
+        <p
+          className={`mt-0.5 text-sm font-medium ${isOpponent ? "text-amber-900/80" : "text-primary-foreground/80"}`}
+        >
+          {isOpponent
+            ? `Record ${playerName}'s move: pick observed tiles, then place them on the board.`
+            : "Select a tile from your rack, then place it on the board."}
+        </p>
+      </div>
+      <span
+        className={`hidden shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider sm:inline-flex ${isOpponent ? "bg-amber-200 text-amber-900" : "bg-primary-foreground/15 text-primary-foreground"}`}
+      >
+        Active
+      </span>
+    </section>
+  );
+}
+
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-muted p-3">
