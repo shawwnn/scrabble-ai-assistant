@@ -8,6 +8,7 @@ type Props = {
   onSelect?: (move: Move) => void;
   onLoadPlacements?: (dictionary: DictionaryName, word: string) => Promise<Move[]>;
   onFilterGroups?: (filter: TargetedMoveFilter) => Promise<DictionaryAnalysis[]>;
+  onFilterCleared?: () => void;
 };
 
 export function getAnalysisComparisons(
@@ -25,6 +26,7 @@ export default function AnalysisSuggestions({
   onSelect,
   onLoadPlacements,
   onFilterGroups,
+  onFilterCleared,
 }: Props) {
   const analyses = useMemo(() => getAnalysisComparisons(data), [data]);
   const warnings = useMemo(() => getAnalysisWarnings(analyses), [analyses]);
@@ -58,6 +60,7 @@ export default function AnalysisSuggestions({
           onSelect={onSelect}
           onLoadPlacements={onLoadPlacements}
           onFilterGroups={onFilterGroups}
+          onFilterCleared={onFilterCleared}
         />
       ) : (
         <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">

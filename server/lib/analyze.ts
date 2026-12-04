@@ -90,8 +90,8 @@ export function analyzeBoard(tiles: BoardTileInput[], rack: string[], dictionary
     : canonicalGroups.slice(0, SUMMARY_GROUP_COUNT);
   const suggestions = mode === "summary"
     ? groups.map(({ bestMove }) => bestMove)
-    : rankMovesByLength(moves, limitPerWordLength, tiles.length > 0);
-  const best = selectBestMove(moves);
+    : rankMovesByLength(candidateMoves, limitPerWordLength, tiles.length > 0);
+  const best = selectBestMove(candidateMoves);
   const suggestionCountsByLength = countByWordLength(candidateMoves);
   const suggestionCountsByLengthAtLeast30 = countByWordLength(candidateMoves.filter((move) => move.score >= 30));
   options.onTiming?.({ moveGenerationMs, resultProcessingMs: performance.now() - resultProcessingStarted });

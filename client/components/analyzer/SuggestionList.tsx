@@ -25,6 +25,7 @@ type Props = {
   onSelect?: (move: Move) => void;
   onLoadPlacements?: (dictionary: DictionaryName, word: string) => Promise<Move[]>;
   onFilterGroups?: (filter: TargetedMoveFilter) => Promise<DictionaryAnalysis[]>;
+  onFilterCleared?: () => void;
 };
 
 const SORT_BUTTONS: Array<[SuggestionSortMode, string]> = [
@@ -51,6 +52,7 @@ export default function SuggestionList({
   onSelect,
   onLoadPlacements,
   onFilterGroups,
+  onFilterCleared,
 }: Props) {
   const [visibleAnalyses, setVisibleAnalyses] = useState(analyses);
   const [parentScoreFilters, setParentScoreFilters] = useState<ScoreThreshold[]>([]);
@@ -188,6 +190,7 @@ export default function SuggestionList({
     setParentCoordinateInput("");
     setParentExcludeInput(false);
     setFilterError("");
+    onFilterCleared?.();
   }
 
   async function toggleGroup(analysis: DictionaryAnalysis, group: WordGroupSummary): Promise<void> {

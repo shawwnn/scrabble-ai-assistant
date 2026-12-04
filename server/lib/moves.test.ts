@@ -219,6 +219,17 @@ describe("word-group summaries", () => {
     expect(result.groups[0]).toMatchObject({ word: "DOG", rank: 2 });
   });
 
+  it("uses the filtered candidates for the recommendation", () => {
+    const dictionary = createDictionary(["QRS", "AAA"]);
+    const result = analyzeBoard([], [..."QRSAAA"], dictionary, {
+      mode: "summary",
+      filter: { contains: "RS", exclude: true },
+    });
+
+    expect(result.recommendation?.word).toBe("AAA");
+    expect(result.groups.map((group) => group.word)).toEqual(["AAA"]);
+  });
+
   it("matches all filter letters in any order for a summary filter", () => {
     const moves = [
       move({ word: "JOINERS" }),

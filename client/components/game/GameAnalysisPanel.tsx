@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AnalyzeResponse, BoardTileInput, Move } from "@shared/api";
+import type { AnalyzeResponse, BoardTileInput, Move, MoveRecommendation } from "@shared/api";
 import AnalysisSuggestions, {
   getAnalysisComparisons,
 } from "@/components/analyzer/AnalysisSuggestions";
@@ -50,6 +50,7 @@ export default function GameAnalysisPanel({
 }: Props) {
   const [data, setData] = useState<AnalyzeResponse | null>(null);
   const [selected, setSelected] = useState<Move | null>(null);
+  const [filteredRecommendation, setFilteredRecommendation] = useState<MoveRecommendation | null | undefined>(undefined);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState("");
   const [dictionaryIssues, setDictionaryIssues] = useState<string[]>([]);
@@ -70,6 +71,7 @@ export default function GameAnalysisPanel({
   useEffect(() => {
     setData(null);
     setSelected(null);
+    setFilteredRecommendation(undefined);
     setError("");
     setDictionaryIssues([]);
     onMoveSelectedRef.current?.(null);
@@ -118,9 +120,14 @@ export default function GameAnalysisPanel({
 
   useEffect(() => {
     const next = data?.recommendation ?? null;
+    setFilteredRecommendation(undefined);
     setSelected(next);
     onMoveSelectedRef.current?.(next);
   }, [data]);
+
+  const displayedRecommendation = filteredRecommendation === undefined
+    ? data?.recommendation ?? null
+    : filteredRecommendation;
 
   function clearAnalysis(): void {
     setData(null);
@@ -188,21 +195,21 @@ export default function GameAnalysisPanel({
         </p>
       )}
 
-      {data?.recommendation && (
+      {displayedRecommendation && (
         <div className="rounded-xl border border-primary/20 bg-background p-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
               Best move
             </span>
-            <strong className="text-lg">{data.recommendation.word}</strong>
+            <strong className="text-lg">{displayedRecommendation.word}</strong>
             <span className="font-bold text-primary">
-              {data.recommendation.score} points
+              {displayedRecommendation.score} points
             </span>
           </div>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            {data.recommendation.explanation}
+            {displayedRecommendation.explanation}
           </p>
-          {selected && selected.word !== data.recommendation.word && (
+          {selected && selected.word !== displayedRecommendation.word && (
             <p className="mt-2 text-xs font-semibold text-primary">
               Previewing {selected.word} on the board.
             </p>
@@ -229,8 +236,19 @@ export default function GameAnalysisPanel({
                   (analysis) => (analysis.warnings?.length ?? 0) > 0,
                 ),
                 filter,
-              }).then((result) => getAnalysisComparisons(result))
+              }).then((result) => {
+                setFilteredRecommendation(result.recommendation);
+                setSelected(result.recommendation);
+                onMoveSelectedRef.current?.(result.recommendation);
+                return getAnalysisComparisons(result);
+              })
             }
+            onFilterCleared={() => {
+              setFilteredRecommendation(undefined);
+              const next = data.recommendation ?? null;
+              setSelected(next);
+              onMoveSelectedRef.current?.(next);
+            }}
           />
         </div>
       ) : (
