@@ -70,6 +70,7 @@ import {
   type BoardTile,
   type Tile,
 } from "@/lib/game-data";
+import { findPendingTileForLetter, matchesRackLetter } from "@/lib/game-rack";
 import { tilePoints } from "@shared/tiles";
 import type { Move } from "@shared/api";
 
@@ -455,13 +456,23 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
 
   const selectRackLetter = (letter: string) => {
     const tile = workingRack.find((candidate) =>
-      letter === "?" ? candidate.wildcard : candidate.letter === letter,
+      matchesRackLetter(letter, candidate),
     );
-    if (!tile) {
-      setFeedback(`There is no ${letter} tile available in this rack.`);
+    if (tile) {
+      setSelectedRackId(tile.id);
       return;
     }
-    setSelectedRackId(tile.id);
+
+    // A loaded analysis move removes its tiles from the working rack. If the
+    // user chooses one of those letters from Quick Place, treat it like
+    // selecting the pending tile to undo so the tile is restored to the rack.
+    const pendingKey = findPendingTileForLetter(letter, pending);
+    if (pendingKey) {
+      returnPendingTileToRack(pendingKey);
+      return;
+    }
+
+    setFeedback(`There is no ${letter} tile available in this rack.`);
   };
 
   const placeTile = (row: number, col: number, rackId = selectedRackId) => {
