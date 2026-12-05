@@ -5,6 +5,7 @@ import { tilePoints } from "@shared/tiles";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import DragOverlay from "@/components/DragOverlay";
 import type { DragState } from "@/hooks/usePointerDragDrop";
+import { useHasCoarsePointer } from "@/hooks/use-mobile";
 
 const premiumStyles = {
   tw: "bg-premium-tw text-white",
@@ -50,6 +51,8 @@ export default function ScrabbleBoard({
   moveScore = 0,
   dragState = null,
 }: Props) {
+  const hasCoarsePointer = useHasCoarsePointer();
+  const directManipulationEnabled = !hasCoarsePointer;
   const affectedKeySet = new Set(affectedKeys);
   const columns = Array.from({ length: 15 }, (_, index) => String.fromCharCode(65 + index));
   const rows = Array.from({ length: 15 }, (_, index) => index + 1);
@@ -79,6 +82,7 @@ export default function ScrabbleBoard({
             const tileTextClass = tile?.wildcard ? "text-sky-500" : "text-slate-900";
             const isDragTarget = dragState?.target?.kind === "board" && dragState.target.row === row && dragState.target.col === col;
             const boardTileCanDrag = Boolean(
+              directManipulationEnabled &&
               tile &&
               !isPreview &&
               (onBoardTileDragStart || onBoardTilePointerDown) &&
@@ -96,9 +100,9 @@ export default function ScrabbleBoard({
                 data-drag-wildcard={tile?.wildcard ? "true" : undefined}
                 aria-label={tile ? `${tile.letter} at ${coordinate} (zero-based row ${row}, column ${col})${isPending ? ", pending" : isPreview ? ", analysis preview" : ""}` : `Empty board square ${coordinate} (zero-based row ${row}, column ${col})`}
                 onClick={() => { if (shouldSuppressClick?.()) return; onCellClick?.(row, col); }}
-                onPointerDown={(event) => { if (isPending) onPendingTilePointerDown?.(key, event); else if (boardTileCanDrag) onBoardTilePointerDown?.(key, event); }}
-                draggable={isPending || boardTileCanDrag}
-                onDragStart={() => { if (isPending) onPendingDragStart?.(key); else if (boardTileCanDrag) onBoardTileDragStart?.(key); }}
+                onPointerDown={(event) => { if (directManipulationEnabled && isPending) onPendingTilePointerDown?.(key, event); else if (boardTileCanDrag) onBoardTilePointerDown?.(key, event); }}
+                draggable={directManipulationEnabled && (isPending || boardTileCanDrag)}
+                onDragStart={() => { if (directManipulationEnabled && isPending) onPendingDragStart?.(key); else if (boardTileCanDrag) onBoardTileDragStart?.(key); }}
                 onDragOver={(event) => { if (onCellDrop) event.preventDefault(); }}
                 onDrop={(event) => { event.preventDefault(); onCellDrop?.(row, col); }}
                 className={`board-cell relative min-h-0 min-w-0 rounded-[clamp(4px,0.75vw,10px)] text-[clamp(6px,1.45vw,11px)] font-black shadow-[inset_0_0_0_1px_rgba(148,163,184,.08)] ${premium ? premiumStyles[premium] : "bg-board"} ${isAffected && validationStatus === "valid" ? "ring-2 ring-inset ring-emerald-400" : ""} ${isAffected && validationStatus === "invalid" ? "ring-2 ring-inset ring-rose-500" : ""} ${isPending && validationStatus === "unchanged" ? "ring-2 ring-inset ring-amber-300" : ""} ${isDragTarget && dragState?.target?.valid ? "drag-drop-target-valid" : ""} ${isDragTarget && !dragState?.target?.valid ? "drag-drop-target-invalid" : ""} ${onCellDrop ? "touch-none" : ""} ${onCellClick ? "cursor-pointer hover:brightness-110 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-primary" : "cursor-default"}`}

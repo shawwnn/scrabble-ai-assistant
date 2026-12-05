@@ -309,9 +309,25 @@
     font-size: 0.55rem;
   }
 
+  /*
+   * Tile-bag sizing contract:
+   * - Keep bag tiles independent from rack/board tile rules.
+   * - Change the mobile value only through --bag-picker-tile-size-mobile.
+   * - The mobile picker is intentionally compact so the real inventory can
+   *   remain visible in the modal without inheriting a global tile resize.
+   */
+  .bag-tile-picker {
+    --bag-picker-tile-size: 3.35rem;
+    --bag-picker-tile-size-mobile: 2.25rem;
+    max-height: min(67vh, 42rem);
+  }
+
   .bag-tile-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(3.35rem, 1fr));
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(var(--bag-picker-tile-size), 1fr)
+    );
     gap: 0.45rem;
   }
 
@@ -354,6 +370,42 @@
     box-shadow:
       0 3px 0 hsl(var(--primary) / 0.45),
       0 0 0 3px hsl(var(--primary) / 0.14);
+  }
+
+  @media (max-width: 767px) {
+    .bag-tile-picker {
+      max-height: min(calc(100dvh - 13rem), 42rem);
+    }
+
+    .bag-tile-grid {
+      grid-template-columns: repeat(
+        auto-fill,
+        minmax(var(--bag-picker-tile-size-mobile), 1fr)
+      );
+      gap: 0.25rem;
+    }
+
+    .bag-picker-group-title {
+      margin-bottom: 0.35rem;
+      font-size: 1rem;
+    }
+
+    .bag-picker-tile {
+      border-width: 1px;
+      border-radius: 0.45rem;
+      box-shadow: 0 2px 0 #d1ad6e;
+      font-size: 1rem;
+    }
+
+    .bag-picker-tile-selected {
+      box-shadow:
+        0 2px 0 hsl(var(--primary) / 0.45),
+        0 0 0 2px hsl(var(--primary) / 0.14);
+    }
+
+    .bag-picker-footnote {
+      font-size: 0.65rem;
+    }
   }
 
   .tile-selection-preview {

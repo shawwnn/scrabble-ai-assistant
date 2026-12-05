@@ -128,7 +128,7 @@ export default function BagTilePicker({
 
   return (
     <div
-      className="max-h-[min(67vh,42rem)] space-y-7 overflow-y-auto pr-1"
+      className="bag-tile-picker space-y-7 overflow-y-auto pr-1"
       data-tile-hotkeys="true"
     >
       {groups.map((group) => {
@@ -141,7 +141,7 @@ export default function BagTilePicker({
             key={group.label}
             aria-label={`${group.label}: ${availableCount}`}
           >
-            <h3 className="mb-2 text-xl font-normal tracking-tight text-foreground sm:text-2xl">
+            <h3 className="bag-picker-group-title mb-2 text-xl font-normal tracking-tight text-foreground sm:text-2xl">
               {group.label}: {availableCount}
             </h3>
             <div className="bag-tile-grid">
@@ -182,7 +182,7 @@ export default function BagTilePicker({
           </section>
         );
       })}
-      <p className="text-xs text-muted-foreground">
+      <p className="bag-picker-footnote text-xs text-muted-foreground">
         Muted tiles are already placed on the board. Tiles currently on a rack
         are not shown here.
       </p>

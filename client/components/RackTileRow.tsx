@@ -1,6 +1,7 @@
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { tilePoints } from "@shared/tiles";
 import type { DragTarget } from "@/hooks/usePointerDragDrop";
+import { useHasCoarsePointer } from "@/hooks/use-mobile";
 import { normalizeRack } from "@/lib/rack";
 import { cn } from "@/lib/utils";
 
@@ -65,6 +66,8 @@ export default function RackTileRow({
   onMoveIndex,
   onDropIndex,
 }: Props) {
+  const hasCoarsePointer = useHasCoarsePointer();
+  const directManipulationEnabled = !hasCoarsePointer;
   const rackTiles: RackTile[] = tiles
     ? [...tiles]
     : [...normalizeRack(value ?? "")].map((letter) => ({
@@ -142,17 +145,23 @@ export default function RackTileRow({
             <button
               type="button"
               key={`${tile.id ?? tile.letter}-${index}`}
-              draggable
+              draggable={directManipulationEnabled}
               data-rack-tile-index={index}
               data-drag-letter={tile.letter}
               data-drag-points={points}
               data-drag-wildcard={tile.wildcard ? "true" : undefined}
               aria-label={tileLabel(tile, index)}
               aria-pressed={isSelected}
-              onPointerDown={(event) => onPointerDown?.(index, event)}
+              onPointerDown={(event) => {
+                if (directManipulationEnabled) onPointerDown?.(index, event);
+              }}
               onClick={() => onSelectIndex?.(index)}
-              onDragStart={() => onDragStart?.(index)}
-              onDragEnd={() => onDragEnd?.()}
+              onDragStart={() => {
+                if (directManipulationEnabled) onDragStart?.(index);
+              }}
+              onDragEnd={() => {
+                if (directManipulationEnabled) onDragEnd?.();
+              }}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => {
                 event.preventDefault();

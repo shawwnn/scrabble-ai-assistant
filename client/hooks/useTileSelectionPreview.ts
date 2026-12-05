@@ -19,14 +19,30 @@ function fallbackPointerPosition(): { x: number; y: number } {
   };
 }
 
-/** Keeps the selected tile visibly attached to the current mouse position. */
+function isTouchInput(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(pointer: coarse)")?.matches === true
+  );
+}
+
+/**
+ * Keeps a selected tile attached to a mouse or pen position. Touch uses the
+ * tap-to-select interaction and must never create a floating tile preview.
+ */
 export function useTileSelectionPreview() {
   const pointerPosition = useRef(fallbackPointerPosition());
+  const lastPointerType = useRef<string | null>(null);
   const [preview, setPreview] = useState<TileSelectionPreview | null>(null);
 
   useEffect(() => {
     function rememberPointer(event: PointerEvent): void {
       pointerPosition.current = { x: event.clientX, y: event.clientY };
+      lastPointerType.current = event.pointerType;
+      if (event.pointerType === "touch") {
+        setPreview(null);
+        return;
+      }
       setPreview((current) =>
         current
           ? { ...current, x: event.clientX, y: event.clientY }
@@ -43,6 +59,7 @@ export function useTileSelectionPreview() {
   }, []);
 
   const select = useCallback((tile: SelectionPreviewTile): void => {
+    if (lastPointerType.current === "touch" || isTouchInput()) return;
     setPreview({ ...tile, ...pointerPosition.current });
   }, []);
 

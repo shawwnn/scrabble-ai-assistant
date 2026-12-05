@@ -47,6 +47,10 @@ type Options<Source> = {
 const DRAG_THRESHOLD = 8;
 const RETURN_ANIMATION_MS = 190;
 
+export function canStartPointerDrag(pointerType: string): boolean {
+  return pointerType !== "touch";
+}
+
 /**
  * Adds direct-manipulation dragging to the board-and-rack interaction while
  * preserving the existing HTML5 draggable/drop handlers as a fallback.
@@ -220,6 +224,7 @@ export function usePointerDragDrop<Source>({
   }, []);
 
   const startPointerDrag = useCallback((source: Source, event: ReactPointerEvent<HTMLElement>): void => {
+    if (!canStartPointerDrag(event.pointerType)) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if (returnTimer.current !== null) {
       window.clearTimeout(returnTimer.current);
