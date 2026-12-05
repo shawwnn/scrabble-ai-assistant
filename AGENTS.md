@@ -67,6 +67,10 @@ className={cn(
 )}
 ```
 
+### Brand lockup guardrail
+
+Treat the logo, `SCRABBLE`, and `ANALYZER` as one responsive lockup. Preserve their grouped layout, two-line hierarchy, and no-overflow behavior across mobile, tablet, desktop, and extra-wide screens.
+
 ### Express Server Integration
 
 - **Development**: Single port (8080) for both frontend/backend

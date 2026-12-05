@@ -1,8 +1,9 @@
 import { Menu, RefreshCw, X } from "lucide-react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import AuthButton from "@/components/auth/AuthButton";
 import { useAuth } from "@/auth/AuthProvider";
+import BrandLockup from "@/components/BrandLockup";
 
 const analyzerNav = [
   { to: "/analyzer/manual", label: "Manual board", end: false },
@@ -59,20 +60,7 @@ export default function AppShell() {
         className={`fixed inset-y-0 left-0 z-40 flex w-[min(16rem,calc(100vw-1rem))] flex-col bg-sidebar text-sidebar-foreground transition-transform ${isGame ? "xl:translate-x-0" : "lg:translate-x-0"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex h-20 items-center justify-between border-b border-sidebar-border px-7">
-          <Link
-            to="/analyzer"
-            className="flex items-center gap-3"
-            onClick={() => setMobileOpen(false)}
-          >
-            <img
-              src="/scrabble-analyzer-logo.png"
-              alt=""
-              className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-lg shadow-black/20"
-            />
-            <span className="text-lg font-extrabold tracking-[.22em]">
-              SCRABBLE
-            </span>
-          </Link>
+          <BrandLockup onClick={() => setMobileOpen(false)} />
           <button
             type="button"
             aria-label="Close navigation"
