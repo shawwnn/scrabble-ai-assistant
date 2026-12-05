@@ -239,7 +239,16 @@ export default function SuggestionList({
     <div className="min-w-0 space-y-5">
       <form className="rounded-xl border border-border bg-muted/30 p-3" onSubmit={(event) => void applyTargetFilter(event)}>
         <div className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-border/60 pb-2">
-          <p className="shrink-0 text-sm font-semibold">{activeLevel === "placements" ? "Placements" : "Move options"}</p>
+          <p className="shrink-0 text-sm font-semibold">
+            {activeLevel === "placements" ? (
+              "Placements"
+            ) : (
+              <>
+                <span className="lg:hidden">Moves</span>
+                <span className="hidden lg:inline">Move options</span>
+              </>
+            )}
+          </p>
           <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5" aria-label={`Sort ${activeLevel}`}>
             {SORT_BUTTONS.map(([mode, label]) => (
               <button
