@@ -131,6 +131,27 @@ export default function BagTilePicker({
       className="bag-tile-picker space-y-7 overflow-y-auto pr-1"
       data-tile-hotkeys="true"
     >
+      <div
+        className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/40 p-2"
+        aria-label="Tiles remaining by group"
+      >
+        {groups.map((group) => {
+          const availableCount = group.tiles.filter(
+            (tile) => tile.status === "available",
+          ).length;
+
+          return (
+            <div key={group.label} className="min-w-0 text-center">
+              <p className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground sm:text-xs">
+                {group.label}
+              </p>
+              <p className="text-base font-bold text-foreground sm:text-lg">
+                {availableCount}
+              </p>
+            </div>
+          );
+        })}
+      </div>
       {groups.map((group) => {
         const availableCount = group.tiles.filter(
           (tile) => tile.status === "available",
@@ -142,7 +163,7 @@ export default function BagTilePicker({
             aria-label={`${group.label}: ${availableCount}`}
           >
             <h3 className="bag-picker-group-title mb-2 text-xl font-normal tracking-tight text-foreground sm:text-2xl">
-              {group.label}: {availableCount}
+              {group.label}
             </h3>
             <div className="bag-tile-grid">
               {group.tiles.map((tile) => {

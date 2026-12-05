@@ -1,7 +1,19 @@
 import { useEffect, useState } from "react";
+import {
+  Clipboard,
+  FolderOpen,
+  Hand,
+  Keyboard,
+  Palette,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
+import MobileBoardActionBar, {
+  type MobileBoardActionGroup,
+} from "@/components/MobileBoardActionBar";
 import MobileTilePicker from "@/components/MobileTilePicker";
 import RackInputTiles from "@/components/RackInputTiles";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -15,6 +27,13 @@ import { tilePoints } from "@shared/tiles";
 import JsonBoardLoader from "@/components/analyzer/JsonBoardLoader";
 import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
 import RackTileRow from "@/components/RackTileRow";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 type FixtureListResponse = {
   fixtures: string[];
@@ -43,6 +62,11 @@ export default function AnalyzerManual() {
     string[]
   >([]);
   const [fixtureExpanded, setFixtureExpanded] = useState(false);
+  const [tilePickerOpen, setTilePickerOpen] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [jsonOpen, setJsonOpen] = useState(false);
+  const [fixtureOpen, setFixtureOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,6 +138,7 @@ export default function AnalyzerManual() {
         (fixture.rack ?? []).join(""),
       );
       setLoadedFixture(selectedFixture);
+      setFixtureOpen(false);
     } catch {
       setError("Unable to load the selected fixture.");
       setLoadedFixture("");
@@ -188,10 +213,92 @@ export default function AnalyzerManual() {
     setLoadedFixture("");
   }
 
+  const mobileActionGroups: MobileBoardActionGroup[] = [
+    {
+      id: "move",
+      label: "Build this position",
+      description: "Choose tiles, clear the board, or run analysis.",
+      icon: Hand,
+      actions: [
+        {
+          id: "quick-place",
+          label: "Pick a tile",
+          description: editor.selectedLetter
+            ? `Selected ${editor.selectedLetter}. Return to the board to place it.`
+            : "Choose a letter once, then tap board squares to place it.",
+          icon: Hand,
+          onSelect: () => setTilePickerOpen(true),
+        },
+        {
+          id: "clear-board",
+          label: "Clear board",
+          description: "Remove placed tiles and reset the current position.",
+          icon: RotateCcw,
+          disabled: Object.keys(editor.board).length === 0 || analyzing,
+          onSelect: clearBoard,
+        },
+        {
+          id: "analyze",
+          label: "Analyze board",
+          description: "Find the best moves for the current rack and board.",
+          icon: Sparkles,
+          disabled: analyzing,
+          onSelect: () => void analyzeCurrentBoard(),
+        },
+      ],
+    },
+    {
+      id: "setup",
+      label: "Load position",
+      description: "Bring in a board, rack, or reviewed fixture.",
+      icon: FolderOpen,
+      actions: [
+        {
+          id: "json",
+          label: "Paste board & rack JSON",
+          description: "Load a coordinate map and rack from clipboard or text.",
+          icon: Clipboard,
+          onSelect: () => setJsonOpen(true),
+        },
+        {
+          id: "fixture",
+          label: "Load reviewed fixture",
+          description: "Choose a saved position from Fixture Lab.",
+          icon: FolderOpen,
+          onSelect: () => setFixtureOpen(true),
+        },
+      ],
+    },
+    {
+      id: "tools",
+      label: "Board tools",
+      description: "Adjust input and tile-selection helpers.",
+      icon: Keyboard,
+      actions: [
+        {
+          id: "keyboard",
+          label: "Keyboard controls",
+          description: editor.keyboardHotkeysEnabled
+            ? "Hotkeys are on."
+            : "Hotkeys are off.",
+          icon: Keyboard,
+          onSelect: () => setKeyboardOpen(true),
+        },
+        {
+          id: "palette",
+          label: "Letter palette",
+          description: "Choose a letter from the full A–Z palette.",
+          icon: Palette,
+          onSelect: () => setPaletteOpen(true),
+        },
+      ],
+    },
+  ];
+
   return (
-    <section className="manual-analyzer min-w-0 space-y-6">
+    <section className="manual-analyzer min-w-0 space-y-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(360px,420px)_minmax(0,1fr)] lg:items-start">
-        <aside className="order-first h-fit space-y-4 rounded-2xl border-2 border-primary/20 bg-card p-4 shadow-sm shadow-primary/5 lg:sticky lg:top-24">
+        <aside className="order-first hidden h-fit space-y-4 rounded-2xl border-2 border-primary/20 bg-card p-4 shadow-sm shadow-primary/5 lg:sticky lg:top-24 lg:block">
           <JsonBoardLoader
             onLoad={(board, rack) => {
               editor.load(board, rack);
@@ -281,113 +388,120 @@ export default function AnalyzerManual() {
         </aside>
         <div className="order-last flex min-w-0 justify-center">
           <div className="scrabble-board-width flex min-w-0 flex-col gap-[8px]">
-            <KeyboardTileStatus
-              enabled={editor.keyboardHotkeysEnabled}
-              armed={editor.keyboardBoardArmed}
-              selectedLetter={editor.selectedLetter}
-              onToggle={editor.toggleKeyboardHotkeys}
-            />
-            <MobileTilePicker
-              selectedLetter={editor.selectedLetter}
-              canUndo={editor.canUndo}
-              onSelect={(letter) => {
-                editor.setSelectedLetter(letter);
-                editor.setSelectedRackIndex(null);
-              }}
-              onClear={() => editor.setSelectedLetter("")}
-              onUndo={editor.undoLastPlacement}
-            />
-            <section
-              className="space-y-1.5 rounded-xl border border-primary/20 bg-primary/5 p-2"
-              aria-label="Load fixture controls"
-            >
-              <button
-                type="button"
-                onClick={() => setFixtureExpanded((current) => !current)}
-                aria-expanded={fixtureExpanded}
-                className="flex w-full min-w-0 items-center gap-1.5 text-left"
+            <div className="hidden lg:block">
+              <KeyboardTileStatus
+                enabled={editor.keyboardHotkeysEnabled}
+                armed={editor.keyboardBoardArmed}
+                selectedLetter={editor.selectedLetter}
+                onToggle={editor.toggleKeyboardHotkeys}
+              />
+            </div>
+            <div className="hidden lg:block">
+              <MobileTilePicker
+                selectedLetter={editor.selectedLetter}
+                canUndo={editor.canUndo}
+                onSelect={(letter) => {
+                  editor.setSelectedLetter(letter);
+                  editor.setSelectedRackIndex(null);
+                }}
+                onClear={() => editor.setSelectedLetter("")}
+                onUndo={editor.undoLastPlacement}
+              />
+            </div>
+            <div className="hidden lg:block">
+              <section
+                className="space-y-1.5 rounded-xl border border-primary/20 bg-primary/5 p-2"
+                aria-label="Load fixture controls"
               >
-                <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                  Load fixture
-                </span>
-                <span className="truncate text-xs font-semibold text-muted-foreground">
-                  {selectedFixture
-                    ? fixtureReviewStatus[selectedFixture]
-                      ? "Reviewed fixture"
-                      : "Needs Fixture Lab review"
-                    : "Choose a fixture"}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="ml-auto text-xs text-muted-foreground"
+                <button
+                  type="button"
+                  onClick={() => setFixtureExpanded((current) => !current)}
+                  aria-expanded={fixtureExpanded}
+                  className="flex w-full min-w-0 items-center gap-1.5 text-left"
                 >
-                  {fixtureExpanded ? "▴" : "▾"}
-                </span>
-              </button>
-              {fixtureExpanded && (
-                <div className="border-t border-primary/20 pt-1.5">
-                  <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                    <select
-                      value={selectedFixture}
-                      onChange={(event) => {
-                        setSelectedFixture(event.target.value);
-                        setLoadedFixture("");
-                        setError("");
-                      }}
-                      className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm"
-                      disabled={!fixtureNames.length || loadingFixture}
-                    >
-                      <option value="">Choose a fixture…</option>
-                      {fixtureNames.map((name) => (
-                        <option key={name} value={name}>
-                          {name}{" "}
-                          {fixtureReviewStatus[name]
-                            ? "· reviewed"
-                            : "· needs review"}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={loadFixture}
-                      disabled={!selectedFixture || loadingFixture}
-                      className="h-10 rounded-md border border-primary/30 bg-background px-3 text-xs font-semibold text-primary disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {loadingFixture ? "Loading…" : "Load fixture"}
-                    </button>
-                  </div>
-                  {loadedFixture && (
-                    <p
-                      role="status"
-                      className="text-xs font-semibold text-emerald-700"
-                    >
-                      Loaded reviewed fixture: {loadedFixture}
-                    </p>
-                  )}
-                  {selectedFixture && !fixtureReviewStatus[selectedFixture] && (
-                    <>
-                      <p className="text-xs font-semibold text-amber-700">
-                        Review this fixture in Fixture Lab before loading.
-                      </p>
-                      <Link
-                        to="/analyzer/fixtures"
-                        className="inline-block text-xs font-semibold text-primary underline underline-offset-2"
+                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                    Load fixture
+                  </span>
+                  <span className="truncate text-xs font-semibold text-muted-foreground">
+                    {selectedFixture
+                      ? fixtureReviewStatus[selectedFixture]
+                        ? "Reviewed fixture"
+                        : "Needs Fixture Lab review"
+                      : "Choose a fixture"}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="ml-auto text-xs text-muted-foreground"
+                  >
+                    {fixtureExpanded ? "▴" : "▾"}
+                  </span>
+                </button>
+                {fixtureExpanded && (
+                  <div className="border-t border-primary/20 pt-1.5">
+                    <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                      <select
+                        value={selectedFixture}
+                        onChange={(event) => {
+                          setSelectedFixture(event.target.value);
+                          setLoadedFixture("");
+                          setError("");
+                        }}
+                        className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm"
+                        disabled={!fixtureNames.length || loadingFixture}
                       >
-                        Open Fixture Lab
-                      </Link>
-                    </>
-                  )}
-                  {error && (
-                    <p
-                      role="alert"
-                      className="break-words rounded-lg bg-rose-50 p-3 text-xs font-semibold leading-5 text-rose-700"
-                    >
-                      {error}
-                    </p>
-                  )}
-                </div>
-              )}
-            </section>
+                        <option value="">Choose a fixture…</option>
+                        {fixtureNames.map((name) => (
+                          <option key={name} value={name}>
+                            {name}{" "}
+                            {fixtureReviewStatus[name]
+                              ? "· reviewed"
+                              : "· needs review"}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={loadFixture}
+                        disabled={!selectedFixture || loadingFixture}
+                        className="h-10 rounded-md border border-primary/30 bg-background px-3 text-xs font-semibold text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {loadingFixture ? "Loading…" : "Load fixture"}
+                      </button>
+                    </div>
+                    {loadedFixture && (
+                      <p
+                        role="status"
+                        className="text-xs font-semibold text-emerald-700"
+                      >
+                        Loaded reviewed fixture: {loadedFixture}
+                      </p>
+                    )}
+                    {selectedFixture &&
+                      !fixtureReviewStatus[selectedFixture] && (
+                        <>
+                          <p className="text-xs font-semibold text-amber-700">
+                            Review this fixture in Fixture Lab before loading.
+                          </p>
+                          <Link
+                            to="/analyzer/fixtures"
+                            className="inline-block text-xs font-semibold text-primary underline underline-offset-2"
+                          >
+                            Open Fixture Lab
+                          </Link>
+                        </>
+                      )}
+                    {error && (
+                      <p
+                        role="alert"
+                        className="break-words rounded-lg bg-rose-50 p-3 text-xs font-semibold leading-5 text-rose-700"
+                      >
+                        {error}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </section>
+            </div>
             <div className="w-full min-w-0">
               <ScrabbleBoard
                 board={editor.board}
@@ -401,9 +515,212 @@ export default function AnalyzerManual() {
                 dragState={editor.dragState}
               />
             </div>
+            <section className="rounded-2xl border border-primary/20 bg-card p-3 shadow-sm lg:hidden">
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                Current rack
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Enter your rack below the board, then choose tiles from Menu.
+              </p>
+              <RackInputTiles
+                value={editor.rack}
+                onChange={editor.setRack}
+                className="mt-3 h-11 text-base"
+              />
+            </section>
           </div>
         </div>
       </div>
+      <MobileBoardActionBar
+        mobileBreakpoint="lg"
+        primary={{
+          label: "Analyze board",
+          busy: analyzing,
+          busyLabel: "Analyzing…",
+          disabled: analyzing,
+          icon: Sparkles,
+          onClick: () => void analyzeCurrentBoard(),
+        }}
+        groups={mobileActionGroups}
+        status={
+          error ||
+          (editor.selectedLetter
+            ? `Selected ${editor.selectedLetter} · tap a board square`
+            : "Board ready · use Menu for setup and tools")
+        }
+      />
+      <Sheet open={tilePickerOpen} onOpenChange={setTilePickerOpen}>
+        <SheetContent
+          side="bottom"
+          className="max-h-[82dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:hidden"
+        >
+          <SheetHeader className="pr-10 text-left">
+            <SheetTitle>Pick a tile</SheetTitle>
+            <SheetDescription>
+              Choose a letter, then return to the board and tap the square where
+              it belongs.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5">
+            <MobileTilePicker
+              selectedLetter={editor.selectedLetter}
+              canUndo={editor.canUndo}
+              onSelect={(letter) => {
+                editor.setSelectedLetter(letter);
+                editor.setSelectedRackIndex(null);
+              }}
+              onClear={() => editor.setSelectedLetter("")}
+              onUndo={editor.undoLastPlacement}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Sheet open={keyboardOpen} onOpenChange={setKeyboardOpen}>
+        <SheetContent
+          side="bottom"
+          className="rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:hidden"
+        >
+          <SheetHeader className="pr-10 text-left">
+            <SheetTitle>Keyboard controls</SheetTitle>
+            <SheetDescription>
+              Use letter keys to choose tiles while the board is active.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5">
+            <KeyboardTileStatus
+              enabled={editor.keyboardHotkeysEnabled}
+              armed={editor.keyboardBoardArmed}
+              selectedLetter={editor.selectedLetter}
+              onToggle={editor.toggleKeyboardHotkeys}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Sheet open={paletteOpen} onOpenChange={setPaletteOpen}>
+        <SheetContent
+          side="bottom"
+          className="rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:hidden"
+        >
+          <SheetHeader className="pr-10 text-left">
+            <SheetTitle>Letter palette</SheetTitle>
+            <SheetDescription>
+              Pick a letter once, then tap one or more board squares.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5 grid grid-cols-7 gap-2 sm:grid-cols-9">
+            {[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => (
+              <button
+                type="button"
+                key={letter}
+                onClick={() => {
+                  editor.setSelectedLetter(letter);
+                  editor.setSelectedRackIndex(null);
+                  setPaletteOpen(false);
+                }}
+                aria-pressed={
+                  editor.selectedLetter === letter &&
+                  editor.selectedRackIndex === null
+                }
+                className={`grid aspect-square min-w-0 place-items-center rounded-xl border text-base font-bold ${editor.selectedLetter === letter && editor.selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}
+              >
+                {letter}
+              </button>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Sheet open={jsonOpen} onOpenChange={setJsonOpen}>
+        <SheetContent
+          side="bottom"
+          className="max-h-[90dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 lg:hidden"
+        >
+          <SheetHeader className="pr-10 text-left">
+            <SheetTitle>Paste board & rack JSON</SheetTitle>
+            <SheetDescription>
+              Load a saved position while keeping the board page underneath.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5">
+            <JsonBoardLoader
+              onLoad={(board, rack) => {
+                editor.load(board, rack);
+                setSelectedFixture("");
+                setLoadedFixture("");
+                setError("");
+                setJsonOpen(false);
+              }}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Sheet
+        open={fixtureOpen}
+        onOpenChange={(open) => {
+          setFixtureOpen(open);
+          if (open) setFixtureExpanded(true);
+        }}
+      >
+        <SheetContent
+          side="bottom"
+          className="max-h-[88dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 lg:hidden"
+        >
+          <SheetHeader className="pr-10 text-left">
+            <SheetTitle>Load reviewed fixture</SheetTitle>
+            <SheetDescription>
+              Choose a reviewed board position from Fixture Lab.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5 space-y-3">
+            <select
+              value={selectedFixture}
+              onChange={(event) => {
+                setSelectedFixture(event.target.value);
+                setLoadedFixture("");
+                setError("");
+              }}
+              className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
+              disabled={!fixtureNames.length || loadingFixture}
+            >
+              <option value="">Choose a fixture…</option>
+              {fixtureNames.map((name) => (
+                <option key={name} value={name}>
+                  {name}{" "}
+                  {fixtureReviewStatus[name] ? "· reviewed" : "· needs review"}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={loadFixture}
+              disabled={!selectedFixture || loadingFixture}
+              className="h-11 w-full rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loadingFixture ? "Loading…" : "Load fixture"}
+            </button>
+            {loadedFixture && (
+              <p
+                role="status"
+                className="text-xs font-semibold text-emerald-700"
+              >
+                Loaded reviewed fixture: {loadedFixture}
+              </p>
+            )}
+            {selectedFixture && !fixtureReviewStatus[selectedFixture] && (
+              <>
+                <p className="text-xs font-semibold text-amber-700">
+                  Review this fixture in Fixture Lab before loading.
+                </p>
+                <Link
+                  to="/analyzer/fixtures"
+                  className="inline-block text-xs font-semibold text-primary underline underline-offset-2"
+                >
+                  Open Fixture Lab
+                </Link>
+              </>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
       {error && (
         <p
           role="alert"

@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  BookOpen,
   Check,
+  Clock3,
   Eye,
   Hand,
+  Keyboard,
+  ListChecks,
   Menu as MenuIcon,
+  PackageOpen,
   RotateCcw,
+  Settings2,
   Shuffle,
   Sparkles,
   Trash2,
@@ -19,8 +25,10 @@ import {
   useParams,
 } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import BoardReturnToggle from "@/components/BoardReturnToggle";
 import BlankTileDialog from "@/components/BlankTileDialog";
+import MobileBoardActionBar, {
+  type MobileBoardActionGroup,
+} from "@/components/MobileBoardActionBar";
 import DeleteGameDialog from "@/components/DeleteGameDialog";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
 import KeyboardTileStatus from "@/components/KeyboardTileStatus";
@@ -309,6 +317,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   >(null);
   const [bagSelection, setBagSelection] = useState<string[]>([]);
   const [highlightPickFromBag, setHighlightPickFromBag] = useState(false);
+  const [tilePickerOpen, setTilePickerOpen] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [analysisOpen, setAnalysisOpen] = useState(false);
+  const [turnHistoryOpen, setTurnHistoryOpen] = useState(false);
   const [replenishmentAction, setReplenishmentAction] = useState<{
     input: PersistedAction;
     successMessage: string;
@@ -637,6 +649,25 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     if (wildcardKey === key) setWildcardKey(null);
     setSelectedRackId(null);
     clearSelectionPreview();
+  };
+
+  const clearPendingMove = () => {
+    const pendingTiles = Object.values(pending);
+    if (!pendingTiles.length) return;
+    setPending({});
+    setWorkingRack((current) => [
+      ...current,
+      ...pendingTiles.map((tile) => ({
+        id: tile.tileId,
+        letter: tile.wildcard ? "?" : tile.letter,
+        points: tile.points,
+        ...(tile.wildcard ? { wildcard: true } : {}),
+      })),
+    ]);
+    setWildcardKey(null);
+    setSelectedRackId(null);
+    clearSelectionPreview();
+    setFeedback("Pending move cleared. Choose tiles again when ready.");
   };
 
   const movePendingTile = (fromKey: string, row: number, col: number) => {
@@ -1160,10 +1191,198 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     !actionLoading &&
     !replenishmentAction;
 
+  const mobileActionGroups: MobileBoardActionGroup[] = [
+    {
+      id: "move",
+      label: "Build your move",
+      description: "Choose tiles, adjust the draft, or get a move suggestion.",
+      icon: Hand,
+      actions: [
+        {
+          id: "quick-place",
+          label: "Pick a tile",
+          description: selectedLetter
+            ? `Selected ${selectedLetter}. Return to the board to place it.`
+            : "Choose a rack tile or type a letter without leaving the board.",
+          icon: Hand,
+          disabled: !canAct,
+          onSelect: () => setTilePickerOpen(true),
+        },
+        {
+          id: "undo-tile",
+          label: "Undo last tile",
+          description: "Return the most recently placed tile to your rack.",
+          icon: Undo2,
+          disabled: !Object.keys(pending).length,
+          onSelect: undoLastPendingTile,
+        },
+        {
+          id: "clear-move",
+          label: "Clear move",
+          description: "Return every pending tile to the working rack.",
+          icon: RotateCcw,
+          disabled: !Object.keys(pending).length,
+          onSelect: clearPendingMove,
+        },
+        {
+          id: "analyze-turn",
+          label: "Analyze turn",
+          description: "Open ranked move suggestions for the current position.",
+          icon: Sparkles,
+          disabled: !canAct || !analysisRack.length,
+          onSelect: () => setAnalysisOpen(true),
+        },
+      ],
+    },
+    {
+      id: "turn-actions",
+      label: "Turn actions",
+      description: "Record the observed play, pass, exchange, or resignation.",
+      icon: ListChecks,
+      actions: [
+        {
+          id: "pass",
+          label: "Pass",
+          description: "Record a pass without changing the board.",
+          icon: RotateCcw,
+          disabled: !canAct || Object.keys(pending).length > 0,
+          onSelect: () => submitPass(),
+        },
+        {
+          id: "exchange",
+          label: "Exchange tiles",
+          description: "Select one or more tiles to exchange with the bag.",
+          icon: Shuffle,
+          disabled:
+            !canAct || Object.keys(pending).length > 0 || !workingRack.length,
+          onSelect: () => {
+            setExchangeSelection([]);
+            setExchangeOpen(true);
+          },
+        },
+        {
+          id: "resign",
+          label: "Resign game",
+          description: "End the saved game immediately after confirmation.",
+          icon: Trash2,
+          disabled: !canAct,
+          destructive: true,
+          onSelect: () => setResignOpen(true),
+        },
+      ],
+    },
+    {
+      id: "tiles",
+      label: "Tiles & bag",
+      description: "Set the rack or record observed tiles from the bag.",
+      icon: PackageOpen,
+      actions: [
+        {
+          id: "pick-rack",
+          label: "Pick from bag",
+          description: "Complete your rack before recording your move.",
+          icon: PackageOpen,
+          disabled:
+            !canAct ||
+            currentPlayer?.role !== "user" ||
+            (currentPlayer.rack?.length ?? 0) >= 7 ||
+            Object.keys(pending).length > 0,
+          onSelect: () => openBagPicker("user-rack"),
+        },
+        {
+          id: "observed-tiles",
+          label: "Pick observed opponent tiles",
+          description: "Use bag tiles as a temporary rack for the opponent.",
+          icon: Eye,
+          disabled:
+            !canAct ||
+            currentPlayer?.role !== "opponent" ||
+            workingRack.length >= 7,
+          onSelect: () => openBagPicker("opponent-tiles"),
+        },
+        {
+          id: "replacement-tiles",
+          label: "Pick replacement tiles",
+          description:
+            "Finish the pending replenishment before ending the turn.",
+          icon: PackageOpen,
+          disabled: !replenishmentAction || navigation.isHistorical,
+          onSelect: () => openBagPicker("replacement"),
+        },
+      ],
+    },
+    {
+      id: "review",
+      label: "Review & tools",
+      description:
+        "Move through saved turns, inspect history, or adjust input tools.",
+      icon: Settings2,
+      actions: [
+        {
+          id: "keyboard",
+          label: "Keyboard controls",
+          description: keyboardHotkeysEnabled
+            ? "Hotkeys are on."
+            : "Hotkeys are off.",
+          icon: Keyboard,
+          onSelect: () => setKeyboardOpen(true),
+        },
+        {
+          id: "turn-history",
+          label: "Saved turns",
+          description: `${orderedTurns.length} turn${orderedTurns.length === 1 ? "" : "s"} recorded in this game.`,
+          icon: Clock3,
+          disabled: !orderedTurns.length,
+          onSelect: () => setTurnHistoryOpen(true),
+        },
+        {
+          id: "previous-turn",
+          label: "Previous turn",
+          description: "Review the prior board snapshot.",
+          icon: BookOpen,
+          disabled: !navigation.canPrevious,
+          onSelect: navigation.goPrevious,
+        },
+        {
+          id: "next-turn",
+          label: "Next turn",
+          description: "Review the next saved board snapshot.",
+          icon: BookOpen,
+          disabled: !navigation.canNext,
+          onSelect: navigation.goNext,
+        },
+        {
+          id: "return-current",
+          label:
+            replayMode === "ongoing"
+              ? "Return to current turn"
+              : "Go to latest turn",
+          description: "Leave review mode and return to the latest board.",
+          icon: Eye,
+          disabled: !navigation.isHistorical,
+          onSelect:
+            replayMode === "ongoing"
+              ? navigation.goToCurrent
+              : () => setReplayPosition(Math.max(0, orderedTurns.length - 1)),
+        },
+        {
+          id: "delete-game",
+          label: "Delete game",
+          description: "Remove this saved game after confirmation.",
+          icon: Trash2,
+          destructive: true,
+          onSelect: () => {
+            setDeleteError(null);
+            setDeleteOpen(true);
+          },
+        },
+      ],
+    },
+  ];
+
   return (
-    <div className="space-y-4 pb-6 sm:space-y-5">
+    <div className="space-y-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:space-y-5 xl:pb-6">
       <TileSelectionPreview preview={tileSelectionPreview} />
-      <BoardReturnToggle boardRef={boardRef} />
       <header className="flex items-center justify-between gap-3 px-3 pt-2 sm:px-0 sm:pt-0">
         <Link
           to="/games"
@@ -1273,28 +1492,32 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </div>
         {!isCompleted && !navigation.isHistorical && (
           <div className="mt-2 space-y-2">
-            <KeyboardTileStatus
-              enabled={keyboardHotkeysEnabled}
-              armed={keyboardBoardArmed}
-              selectedLetter={selectedLetter}
-              onToggle={() => {
-                setKeyboardHotkeysEnabled((current) => {
-                  const next = !current;
-                  setKeyboardBoardArmed(next);
-                  return next;
-                });
-              }}
-            />
-            <MobileTilePicker
-              selectedLetter={selectedLetter}
-              canUndo={Object.keys(pending).length > 0}
-              onSelect={selectRackLetter}
-              onClear={() => {
-                setSelectedRackId(null);
-                clearSelectionPreview();
-              }}
-              onUndo={undoLastPendingTile}
-            />
+            <div className="hidden xl:block">
+              <KeyboardTileStatus
+                enabled={keyboardHotkeysEnabled}
+                armed={keyboardBoardArmed}
+                selectedLetter={selectedLetter}
+                onToggle={() => {
+                  setKeyboardHotkeysEnabled((current) => {
+                    const next = !current;
+                    setKeyboardBoardArmed(next);
+                    return next;
+                  });
+                }}
+              />
+            </div>
+            <div className="hidden xl:block">
+              <MobileTilePicker
+                selectedLetter={selectedLetter}
+                canUndo={Object.keys(pending).length > 0}
+                onSelect={selectRackLetter}
+                onClear={() => {
+                  setSelectedRackId(null);
+                  clearSelectionPreview();
+                }}
+                onUndo={undoLastPendingTile}
+              />
+            </div>
           </div>
         )}
         <div
@@ -1307,7 +1530,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               ? "This saved game is ready for turn-by-turn review."
               : `${currentPlayer?.name ?? "The next player"} is next. Choose the observed tiles below, then save exactly one action.`}
         </div>
-        {!isCompleted && !navigation.isHistorical && (
+        {!isCompleted && !navigation.isHistorical && !isMobile && (
           <GameAnalysisPanel
             board={game.board}
             rack={analysisRack}
@@ -1540,7 +1763,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </section>
         </>
       )}
-      <section className="sticky bottom-2 z-20 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur sm:static sm:p-4">
+      <section className="hidden rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur xl:block sm:p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -1590,6 +1813,137 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </Button>
         </div>
       </section>
+      <MobileBoardActionBar
+        mobileBreakpoint="xl"
+        primary={{
+          label:
+            isCompleted || navigation.isHistorical
+              ? "Read-only board"
+              : "Submit play",
+          busy: actionLoading,
+          busyLabel: "Saving…",
+          disabled: !canAct || validation.status !== "valid",
+          icon: Check,
+          onClick: submitPlay,
+        }}
+        groups={mobileActionGroups}
+        status={
+          navigation.isHistorical
+            ? "Review mode · use Menu to return to the current turn"
+            : feedback || validation.reason
+        }
+      />
+      <Sheet open={tilePickerOpen} onOpenChange={setTilePickerOpen}>
+        <SheetContent
+          side="bottom"
+          className="max-h-[82dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] xl:hidden"
+        >
+          <SheetHeader className="pr-10 text-left">
+            <SheetTitle>Pick a tile</SheetTitle>
+            <SheetDescription>
+              Choose a letter, then return to the board and tap the square where
+              it belongs.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5">
+            <MobileTilePicker
+              selectedLetter={selectedLetter}
+              canUndo={Object.keys(pending).length > 0}
+              forceVisible
+              onSelect={selectRackLetter}
+              onClear={() => {
+                setSelectedRackId(null);
+                clearSelectionPreview();
+              }}
+              onUndo={undoLastPendingTile}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Sheet open={keyboardOpen} onOpenChange={setKeyboardOpen}>
+        <SheetContent
+          side="bottom"
+          className="rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] xl:hidden"
+        >
+          <SheetHeader className="pr-10 text-left">
+            <SheetTitle>Keyboard controls</SheetTitle>
+            <SheetDescription>
+              Use letter keys to choose tiles while the board is active.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5">
+            <KeyboardTileStatus
+              enabled={keyboardHotkeysEnabled}
+              armed={keyboardBoardArmed}
+              selectedLetter={selectedLetter}
+              onToggle={() => {
+                setKeyboardHotkeysEnabled((current) => {
+                  const next = !current;
+                  setKeyboardBoardArmed(next);
+                  return next;
+                });
+              }}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Sheet open={analysisOpen} onOpenChange={setAnalysisOpen}>
+        <SheetContent
+          side="bottom"
+          className="max-h-[92dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 xl:hidden"
+        >
+          <SheetHeader className="pr-10 text-left">
+            <SheetTitle>Analyze this turn</SheetTitle>
+            <SheetDescription>
+              Review ranked move suggestions without leaving the board.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5">
+            {!isCompleted && !navigation.isHistorical && (
+              <GameAnalysisPanel
+                board={game.board}
+                rack={analysisRack}
+                turnKey={analysisTurnKey}
+                onMoveSelected={loadAnalysisMove}
+              />
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Dialog open={turnHistoryOpen} onOpenChange={setTurnHistoryOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl p-4 xl:hidden">
+          <DialogHeader>
+            <DialogTitle>Saved turns</DialogTitle>
+            <DialogDescription>
+              Review the actions already recorded for this game.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[55dvh] space-y-2 overflow-y-auto pr-1">
+            {orderedTurns.map((turn) => (
+              <button
+                type="button"
+                key={turn.id}
+                onClick={() => {
+                  setReplayPosition(Math.max(0, orderedTurns.indexOf(turn)));
+                  setTurnHistoryOpen(false);
+                }}
+                className="flex w-full items-center gap-2 rounded-xl bg-muted/60 px-3 py-3 text-left text-sm hover:bg-muted"
+              >
+                <span className="w-8 text-xs text-muted-foreground">
+                  #{turn.turnNumber}
+                </span>
+                <strong className="min-w-0 flex-1 truncate">
+                  {turn.playerName}
+                </strong>
+                <span className="max-w-[8rem] truncate text-xs text-muted-foreground">
+                  {turn.actionType}
+                </span>
+                <span className="font-bold text-primary">{turn.score}</span>
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={exchangeOpen} onOpenChange={setExchangeOpen}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl">
           <DialogHeader>
@@ -1639,17 +1993,17 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         }}
       >
         <DialogContent className="w-[calc(100%-1rem)] max-w-5xl rounded-2xl p-4 sm:w-[calc(100%-2rem)] sm:p-6">
-          <DialogHeader className="text-center sm:text-center">
+          <DialogHeader className="pr-14 text-left">
             <DialogTitle className="text-2xl font-semibold tracking-tight sm:text-3xl">
               {game.bagCount} tiles remaining in the bag
             </DialogTitle>
-            <DialogDescription>
-              {bagPickerMode === "user-rack"
-                ? `Select ${Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))} tile${7 - (currentPlayer?.rack?.length ?? 0) === 1 ? "" : "s"} to place on your rack.`
-                : bagPickerMode === "replacement"
+            {bagPickerMode !== "user-rack" && (
+              <DialogDescription>
+                {bagPickerMode === "replacement"
                   ? `Select exactly ${replenishmentAction?.replacementCount ?? 0} replacement tile${replenishmentAction?.replacementCount === 1 ? "" : "s"} before ending your turn.`
                   : "Select the tiles the opponent used. Only tiles placed on the board are removed from the bag."}
-            </DialogDescription>
+              </DialogDescription>
+            )}
           </DialogHeader>
           <div className="h-px bg-border" />
           <BagTilePicker
@@ -1691,9 +2045,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           side="bottom"
           className="max-h-[92dvh] overflow-y-auto rounded-t-2xl p-4 sm:p-6"
         >
-          <SheetHeader>
+          <SheetHeader className="pr-14 text-left">
             <SheetTitle>Confirm replenishment</SheetTitle>
-            <SheetDescription>
+            <SheetDescription className="hidden md:block">
               Check your current rack and preview before saving these tiles.
             </SheetDescription>
           </SheetHeader>
@@ -1707,9 +2061,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         }}
       >
         <DialogContent className="w-[calc(100%-2rem)] max-w-4xl rounded-2xl p-4 sm:p-6">
-          <DialogHeader>
+          <DialogHeader className="pr-14 text-left">
             <DialogTitle>Confirm replenishment</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="hidden md:block">
               Check your current rack and preview before saving these tiles.
             </DialogDescription>
           </DialogHeader>

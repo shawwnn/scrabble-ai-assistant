@@ -1,0 +1,245 @@
+import { ArrowLeft, ChevronRight, Menu, type LucideIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+
+export type MobileBoardAction = {
+  id: string;
+  label: string;
+  description?: string;
+  icon: LucideIcon;
+  disabled?: boolean;
+  destructive?: boolean;
+  onSelect: () => void;
+};
+
+export type MobileBoardActionGroup = {
+  id: string;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  actions: MobileBoardAction[];
+};
+
+type Props = {
+  mobileBreakpoint?: "md" | "lg" | "xl";
+  primary: {
+    label: string;
+    busyLabel?: string;
+    busy?: boolean;
+    disabled?: boolean;
+    icon: LucideIcon;
+    onClick: () => void;
+  };
+  groups: MobileBoardActionGroup[];
+  status?: ReactNode;
+};
+
+type MenuLevel = {
+  title: string;
+  description: string;
+  actions: MobileBoardAction[];
+};
+
+export default function MobileBoardActionBar({
+  mobileBreakpoint = "md",
+  primary,
+  groups,
+  status,
+}: Props) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuLevel, setMenuLevel] = useState<MenuLevel | null>(null);
+  const PrimaryIcon = primary.icon;
+  const mobileOnlyClass =
+    mobileBreakpoint === "xl"
+      ? "xl:hidden"
+      : mobileBreakpoint === "lg"
+        ? "lg:hidden"
+        : "md:hidden";
+
+  useEffect(() => {
+    if (!menuOpen) setMenuLevel(null);
+  }, [menuOpen]);
+
+  function selectAction(action: MobileBoardAction): void {
+    if (action.disabled) return;
+    setMenuOpen(false);
+    action.onSelect();
+  }
+
+  return (
+    <>
+      <div
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgb(15_23_42_/_0.12)] backdrop-blur",
+          mobileOnlyClass,
+        )}
+      >
+        <div className="mx-auto flex max-w-xl items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className="inline-flex h-12 min-w-[5.25rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-background px-3 text-[11px] font-bold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            aria-label="Open board actions"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+            <span>Menu</span>
+          </button>
+          <button
+            type="button"
+            onClick={primary.onClick}
+            disabled={primary.disabled || primary.busy}
+            aria-busy={primary.busy}
+            className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+          >
+            {primary.busy ? (
+              <span
+                aria-hidden="true"
+                className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
+              />
+            ) : (
+              <PrimaryIcon className="h-5 w-5" aria-hidden="true" />
+            )}
+            <span>
+              {primary.busy ? (primary.busyLabel ?? "Working…") : primary.label}
+            </span>
+          </button>
+        </div>
+        {status && (
+          <p className="mx-auto mt-1.5 max-w-xl truncate text-center text-[11px] font-semibold text-muted-foreground">
+            {status}
+          </p>
+        )}
+      </div>
+
+      <Sheet
+        open={menuOpen}
+        onOpenChange={(open) => {
+          setMenuOpen(open);
+          if (!open) setMenuLevel(null);
+        }}
+      >
+        <SheetContent
+          side="bottom"
+          className={cn(
+            "max-h-[86dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6",
+            mobileOnlyClass,
+          )}
+        >
+          <SheetHeader className="pr-10 text-left">
+            <SheetTitle className="flex items-center gap-2 text-xl">
+              {menuLevel && (
+                <button
+                  type="button"
+                  onClick={() => setMenuLevel(null)}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                  aria-label="Back to all board actions"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+              {menuLevel?.title ?? "Board actions"}
+            </SheetTitle>
+            <SheetDescription>
+              {menuLevel?.description ??
+                "Keep the board in view. Choose an action, then return here when you are done."}
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="mt-5">
+            {menuLevel ? (
+              <div className="space-y-2">
+                {menuLevel.actions.map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <button
+                      type="button"
+                      key={action.id}
+                      onClick={() => selectAction(action)}
+                      disabled={action.disabled}
+                      className={cn(
+                        "flex min-h-14 w-full items-center gap-3 rounded-2xl border border-border bg-background px-4 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45",
+                        action.destructive &&
+                          "border-destructive/20 text-destructive hover:bg-destructive/5",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground",
+                          action.destructive &&
+                            "bg-destructive/10 text-destructive",
+                        )}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold">
+                          {action.label}
+                        </span>
+                        {action.description && (
+                          <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                            {action.description}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {groups.map((group) => {
+                  const Icon = group.icon;
+                  return (
+                    <button
+                      type="button"
+                      key={group.id}
+                      onClick={() =>
+                        setMenuLevel({
+                          title: group.label,
+                          description: group.description,
+                          actions: group.actions,
+                        })
+                      }
+                      className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-border bg-background px-4 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    >
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold">
+                          {group.label}
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                          {group.description}
+                        </span>
+                      </span>
+                      <ChevronRight
+                        className="h-5 w-5 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMenuOpen(false)}
+            className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-xl border border-border bg-muted/60 text-sm font-bold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            Return to board
+          </button>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}

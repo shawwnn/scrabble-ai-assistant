@@ -115,16 +115,16 @@
     right: 1rem;
     z-index: 10;
     display: inline-flex;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.5rem;
+    height: 2.5rem;
     align-items: center;
     justify-content: center;
-    border: 2px solid #334155;
+    border: 1px solid hsl(var(--primary));
     border-radius: 9999px;
-    background: #0f172a;
-    color: #ffffff;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
     opacity: 1;
-    box-shadow: 0 4px 12px rgb(15 23 42 / 0.24);
+    box-shadow: 0 4px 12px hsl(var(--primary) / 0.28);
     transition:
       background-color 160ms ease,
       border-color 160ms ease,
@@ -133,9 +133,9 @@
   }
 
   .modal-close-button:hover {
-    border-color: #0f172a;
-    background: #334155;
-    box-shadow: 0 6px 16px rgb(15 23 42 / 0.3);
+    border-color: hsl(var(--primary));
+    background: hsl(var(--primary) / 0.86);
+    box-shadow: 0 6px 16px hsl(var(--primary) / 0.34);
     transform: translateY(-1px);
   }
 
