@@ -1,0 +1,288 @@
+# Mobile Board Action Map
+
+Status: active UI source of truth  
+Last updated: 2026-12-06  
+Scope: mobile and tablet board interactions for Manual Board and Ongoing Game, plus the related board pages.
+
+## Why this document exists
+
+The application has many board actions, and several actions open secondary sheets, dialogs, or confirmation flows. This document records:
+
+- which actions exist;
+- which action is primary on each board page;
+- how actions are grouped and nested;
+- which icon represents each action;
+- which actions open a sheet, dialog, picker, or confirmation;
+- where the user returns after completing or cancelling an action;
+- what must be updated when an action is added, edited, or removed.
+
+This is a design and implementation map, not a replacement for automated tests. The map should be updated in the same change as the UI code so the action hierarchy and the interface do not drift apart.
+
+## Responsive rules
+
+| Page | Mobile action bar | Desktop behavior | Rack position |
+| --- | --- | --- | --- |
+| Manual Board | Shown below `lg` (`< 1024px`) | Existing sidebar controls remain | Below board on mobile/tablet; sidebar on desktop |
+| Ongoing Game | Shown below `xl` (`< 1280px`) | Existing desktop turn-actions panel remains | Below board in the board flow |
+| Reference Games | Existing responsive controls | No shared action bar yet | Below board |
+| Analysis Results | Existing responsive controls | No shared action bar yet | Below board |
+| Fixture Lab | Existing responsive controls | No shared action bar yet | Below board when a fixture is loaded |
+
+The mobile action bar has two persistent controls:
+
+1. `Menu`: opens the grouped action sheet.
+2. The page's primary action: `Analyze board` or `Submit play`.
+
+The action sheet always provides `Return to board`. Nested sheets and dialogs must close back to the board context.
+
+## Icon language
+
+Icons are rendered as SVGs through `lucide-react`. The icon should communicate the action without replacing the text label.
+
+| Icon | Meaning |
+| --- | --- |
+| `Menu` | Open grouped board actions |
+| `Sparkles` | Analyze or request a recommendation |
+| `Check` | Submit or confirm a completed move |
+| `Hand` | Pick or place a tile |
+| `RotateCcw` | Undo, clear, or pass |
+| `Shuffle` | Exchange tiles |
+| `PackageOpen` | Open the tile bag or pick tiles |
+| `FolderOpen` | Load a fixture or saved position |
+| `Clipboard` | Paste or load JSON |
+| `Keyboard` | Keyboard and hotkey controls |
+| `Palette` | Letter palette |
+| `Clock3` | Saved turns or history |
+| `BookOpen` | Review a previous or next turn |
+| `Eye` | Return to the current/latest board |
+| `Trash2` | Resign or delete |
+| `ArrowLeft` | Return from a nested action group |
+| `ChevronRight` | Enter a nested action group |
+
+## Manual Board
+
+Primary action: `Analyze board` (`Sparkles`).
+
+```text
+Analyze board ✨
+└── Menu
+    ├── Build this position
+    │   ├── Pick a tile ✋
+    │   │   └── Tile picker sheet
+    │   │       ├── Type a letter
+    │   │       ├── Choose A–Z or ?
+    │   │       ├── Undo placement
+    │   │       └── Clear selected tile
+    │   ├── Clear board ↩
+    │   └── Analyze board ✨
+    │
+    ├── Load position 📁
+    │   ├── Paste board & rack JSON 📋
+    │   │   ├── Preview
+    │   │   ├── Load JSON
+    │   │   └── Use example format
+    │   └── Load reviewed fixture 📁
+    │       ├── Choose fixture
+    │       ├── Load fixture
+    │       └── Open Fixture Lab
+    │
+    └── Board tools ⌨
+        ├── Keyboard controls
+        │   ├── Turn hotkeys on/off
+        │   └── View keyboard instructions
+        └── Letter palette 🎨
+            └── Choose A–Z or ?
+```
+
+### Manual Board layout
+
+```text
+Board
+↓
+Current rack input
+↓
+Fixed Menu / Analyze bar
+```
+
+### Manual Board dialogs and return paths
+
+| Flow | Nested actions | Return path |
+| --- | --- | --- |
+| Tile picker sheet | Type, choose A–Z/?, undo, clear | Close sheet → board |
+| JSON sheet | Preview, load JSON, choose example format | Load or close → board |
+| Fixture sheet | Choose fixture, load fixture, open Fixture Lab | Load or close → board |
+| Keyboard sheet | Turn hotkeys on/off, read instructions | Close sheet → board |
+| Letter palette sheet | Choose A–Z or ? | Selection closes sheet → board |
+| Blank tile dialog | Choose the blank tile's letter | Selection closes dialog → board |
+| Dictionary warning | Analyze anyway or cancel | Continue → analysis; cancel → board |
+
+## Ongoing Game
+
+Primary action: `Submit play` (`Check`).
+
+```text
+Submit play ✓
+└── Menu
+    ├── Build your move
+    │   ├── Pick a tile ✋
+    │   │   └── Tile picker sheet
+    │   ├── Undo last tile ↩
+    │   ├── Clear move ↩
+    │   └── Analyze turn ✨
+    │       └── Analysis sheet
+    │           ├── Analyze
+    │           ├── Select suggested move
+    │           ├── Load move onto board
+    │           ├── Filter suggestions
+    │           ├── Clear analysis
+    │           └── Analyze anyway after warning
+    │
+    ├── Turn actions
+    │   ├── Pass ↩
+    │   │   └── Pass warning
+    │   │       ├── Keep editing
+    │   │       └── Continue and end game
+    │   ├── Exchange tiles 🔀
+    │   │   ├── Select rack tiles
+    │   │   └── Exchange
+    │   └── Resign game 🗑
+    │       ├── Keep playing
+    │       └── Resign game
+    │
+    ├── Tiles & bag 📦
+    │   ├── Pick from bag
+    │   │   ├── Select tiles
+    │   │   └── Place on my rack
+    │   ├── Pick observed opponent tiles
+    │   │   ├── Select tiles
+    │   │   └── Use observed tiles
+    │   └── Pick replacement tiles
+    │       ├── Retry picking
+    │       └── Confirm & save
+    │
+    └── Review & tools ⚙
+        ├── Keyboard controls
+        ├── Saved turns
+        │   └── Tap a turn to review it
+        ├── Previous turn
+        ├── Next turn
+        ├── Return to current turn
+        ├── Go to latest turn
+        └── Delete game
+            ├── Cancel
+            └── Confirm delete
+```
+
+### Ongoing Game actions in the board flow
+
+These actions are part of the board/rack interaction rather than the grouped menu:
+
+- Tap or drag a rack tile onto the board.
+- Move pending tiles.
+- Return a pending tile to the rack.
+- Mark the observed opponent rack as empty.
+- Choose a blank tile's letter.
+- View or replenish the rack.
+- Review saved turns with the turn pager.
+
+### Ongoing Game dialogs and return paths
+
+| Flow | Nested actions | Return path |
+| --- | --- | --- |
+| Tile picker sheet | Type, choose A–Z/?, undo, clear | Close sheet → board |
+| Analysis sheet | Analyze, select move, load placements, filters, clear analysis | Close sheet → board |
+| Exchange dialog | Select rack tiles, exchange | Confirm or close → board |
+| Bag picker | Select inventory tiles, place/use selected tiles | Confirm or close → board |
+| Replenishment sheet | Retry picking, confirm & save | Confirm or close → board |
+| Dictionary warning | Continue to replenishment or cancel | Continue → replacement flow; cancel → board |
+| Pass warning | Keep editing or continue/end game | Choice → board/game state |
+| Resign confirmation | Keep playing or resign | Choice → board/game state |
+| Saved turns dialog | Tap a saved turn | Selected turn → board review |
+| Delete confirmation | Cancel or confirm delete | Cancel → game; confirm → games/history list |
+| Blank tile dialog | Choose the blank tile's letter | Selection closes dialog → board |
+
+## Other Board Pages
+
+These pages have related actions but do not yet use the shared `MobileBoardActionBar`.
+
+### Reference Games
+
+- Select game.
+- Select turn.
+- Pick tile.
+- Keyboard controls.
+- Load previous turn board.
+- Save turn correction.
+- Review previous/next turn.
+- Choose blank tile letter.
+
+### Analysis Results
+
+- Edit position.
+- Select or reorder rack tiles.
+- Enter a new rack.
+- Reanalyze.
+- Clear board.
+- Select a suggested move.
+- Load move placements.
+- Filter suggestions.
+- Clear analysis.
+- Analyze anyway after dictionary warning.
+- View board or return to the result row.
+
+### Fixture Lab
+
+- Select fixture.
+- Filter reviewed/unreviewed fixtures.
+- Pick tiles.
+- Keyboard controls.
+- Paste JSON.
+- Edit board.
+- Edit or reorder rack.
+- Letter palette.
+- Save and mark reviewed.
+- Choose blank tile letter.
+
+## Implementation references
+
+- Shared mobile action bar: `client/components/MobileBoardActionBar.tsx`
+- Manual Board action groups: `client/pages/AnalyzerManual.tsx`
+- Ongoing Game action groups: `client/pages/Game.tsx`
+- Shared tile picker: `client/components/MobileTilePicker.tsx`
+- Manual Board route: `/analyzer/manual`
+- Ongoing Game route: `/games/:gameId`
+
+## Change-management protocol
+
+Whenever an action ability is added, edited, moved, renamed, or deleted:
+
+1. Update the relevant action tree in this file.
+2. Update the icon table if the icon changes or a new icon is introduced.
+3. Record the action's nesting level and its parent group.
+4. Record the surface: fixed bar, menu, nested sheet, dialog, board, rack, or desktop-only control.
+5. Record the disabled/loading/read-only states.
+6. Record the return path after success, cancel, or confirmation.
+7. Update the relevant implementation reference if the source file changes.
+8. Add a dated entry to the changelog below.
+9. Run typecheck and the relevant tests/build before merging.
+
+### Action design rules
+
+- Keep one primary action visible outside the menu.
+- Put secondary and future actions into an existing group before creating a new top-level group.
+- Use a stable action ID; do not silently reuse an ID for a different behavior.
+- Keep icon plus text; icons are supporting symbols, not the only label.
+- Any destructive action must have an explicit confirmation flow.
+- Any action that opens a sheet or dialog must define how the user returns to the board.
+- Keep the board first and the rack directly below it on mobile/tablet board pages.
+- Preserve desktop layouts unless the change explicitly includes desktop behavior.
+
+## Changelog
+
+### 2026-12-06 — Initial action map
+
+- Documented the mobile Manual Board and Ongoing Game action hierarchies.
+- Documented nested tile, analysis, bag, exchange, warning, confirmation, and review flows.
+- Documented the Lucide SVG icon vocabulary.
+- Documented responsive breakpoints and board/rack placement.
+- Added the maintenance protocol for future action changes.

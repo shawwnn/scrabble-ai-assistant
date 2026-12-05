@@ -71,6 +71,10 @@ className={cn(
 
 Treat the logo, `SCRABBLE`, and `ANALYZER` as one responsive lockup. Preserve their grouped layout, two-line hierarchy, and no-overflow behavior across mobile, tablet, desktop, and extra-wide screens.
 
+### Mobile board action-map guardrail
+
+Treat `docs/mobile-board-action-map.md` as the source of truth for board actions and their nesting. Whenever a board action ability is added, edited, renamed, moved, deleted, or nested differently, update the action map in the same change. Record the action's icon, surface, disabled/loading/read-only states, nested flow, and return path. Keep the board first and the rack directly below it on mobile/tablet board pages. Use stable action IDs and preserve explicit confirmation flows for destructive actions.
+
 ### Shared page spacing guardrail
 
 All routes rendered inside `AppShell` must use the shared `.app-shell-main` inset. Keep the top-level page margin consistent across routes: `8px` on the left and right with `20px` top and bottom on compact screens, and `36px` on all sides from the `md` breakpoint upward. Do not add route-specific outer padding to compensate for the shell or create a separate `/games`, analyzer, or other page spacing variant. New pages inherit this spacing automatically through `AppShell`; only inner sections may define their own layout spacing.
