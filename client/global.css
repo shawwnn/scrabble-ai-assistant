@@ -109,6 +109,45 @@
 }
 
 @layer components {
+  .modal-close-button {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    z-index: 10;
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #334155;
+    border-radius: 9999px;
+    background: #0f172a;
+    color: #ffffff;
+    opacity: 1;
+    box-shadow: 0 4px 12px rgb(15 23 42 / 0.24);
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      box-shadow 160ms ease,
+      transform 160ms ease;
+  }
+
+  .modal-close-button:hover {
+    border-color: #0f172a;
+    background: #334155;
+    box-shadow: 0 6px 16px rgb(15 23 42 / 0.3);
+    transform: translateY(-1px);
+  }
+
+  .modal-close-button:focus-visible {
+    outline: 3px solid hsl(var(--ring) / 0.5);
+    outline-offset: 3px;
+  }
+
+  .modal-close-button:active {
+    transform: translateY(0);
+  }
+
   .scrabble-board-width {
     width: min(100%, var(--scrabble-board-width));
     max-width: var(--scrabble-board-max-width);
@@ -324,10 +363,7 @@
 
   .bag-tile-grid {
     display: grid;
-    grid-template-columns: repeat(
-      auto-fill,
-      minmax(var(--bag-picker-tile-size), 1fr)
-    );
+    grid-template-columns: repeat(9, minmax(0, 1fr));
     gap: 0.45rem;
   }
 
@@ -378,10 +414,7 @@
     }
 
     .bag-tile-grid {
-      grid-template-columns: repeat(
-        auto-fill,
-        minmax(var(--bag-picker-tile-size-mobile), 1fr)
-      );
+      grid-template-columns: repeat(9, minmax(0, 1fr));
       gap: 0.25rem;
     }
 

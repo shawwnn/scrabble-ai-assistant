@@ -57,6 +57,7 @@ import GameAnalysisPanel from "@/components/game/GameAnalysisPanel";
 import ReplayStateBanner from "@/components/game/ReplayStateBanner";
 import TurnPager from "@/components/game/TurnPager";
 import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useTileHotkeys, type TileHotkey } from "@/hooks/useTileHotkeys";
 import { useTileSelectionPreview } from "@/hooks/useTileSelectionPreview";
 import { useTurnNavigation } from "@/hooks/useTurnNavigation";
@@ -280,6 +281,7 @@ function PersistedGameShell({ gameId }: { gameId: string }) {
 function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const isMobile = useIsMobile();
   const [game, setGame] = useState<PersistedGame | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -460,8 +462,26 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     showSelectionPreview(tile);
   };
 
-  const bagSelectionLimit =
-    bagPickerMode === "user-rack"
+  const replenishmentBaseRack = useMemo(() => {
+    if (!replenishmentAction) return [];
+    if (replenishmentAction.input.type !== "exchange") return workingRack;
+    const exchangedIds = new Set(replenishmentAction.input.tileIds ?? []);
+    return workingRack.filter((tile) => !exchangedIds.has(tile.id));
+  }, [replenishmentAction, workingRack]);
+
+  const selectedReplacementTiles = useMemo(
+    () => game?.bag.filter((tile) => bagSelection.includes(tile.id)) ?? [],
+    [bagSelection, game?.bag],
+  );
+
+  const replenishmentPreviewRack = useMemo(
+    () => [...replenishmentBaseRack, ...selectedReplacementTiles],
+    [replenishmentBaseRack, selectedReplacementTiles],
+  );
+
+  const bagSelectionLimit = replenishmentAction
+    ? replenishmentAction.replacementCount
+    : bagPickerMode === "user-rack"
       ? Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))
       : bagPickerMode === "replacement"
         ? (replenishmentAction?.replacementCount ?? 0)
@@ -768,12 +788,38 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setWildcardKey(null);
   };
 
-  const openBagPicker = (mode: "user-rack" | "opponent-tiles") => {
+  const openBagPicker = (
+    mode: "user-rack" | "opponent-tiles" | "replacement",
+  ) => {
     if (!game || !currentPlayer) return;
     setBagSelection([]);
     clearSelectionPreview();
     if (mode === "user-rack") setHighlightPickFromBag(false);
     setBagPickerMode(mode);
+  };
+
+  const retryReplenishmentSelection = () => {
+    setBagSelection([]);
+    clearSelectionPreview();
+    setFeedback("Pick the replacement tiles again.");
+  };
+
+  const confirmReplenishmentSelection = () => {
+    if (!replenishmentAction || !bagSelection.length) return;
+    const action = replenishmentAction;
+    const replacementTileIds = [...bagSelection];
+    setBagPickerMode(null);
+    setBagSelection([]);
+    clearSelectionPreview();
+    setReplenishmentAction(null);
+    void runAction(
+      {
+        ...action.input,
+        replacementTileIds,
+      },
+      action.successMessage,
+      { rackCelebrationTileIds: replacementTileIds },
+    );
   };
 
   const confirmBagSelection = async () => {
@@ -782,21 +828,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     const selected = game.bag.filter((tile) => bagSelection.includes(tile.id));
     if (!selected.length) return;
     if (bagPickerMode === "replacement") {
-      if (!replenishmentAction) return;
-      const action = replenishmentAction;
-      const replacementTileIds = [...bagSelection];
-      setBagPickerMode(null);
-      setBagSelection([]);
-      clearSelectionPreview();
-      setReplenishmentAction(null);
-      void runAction(
-        {
-          ...action.input,
-          replacementTileIds,
-        },
-        action.successMessage,
-        { rackCelebrationTileIds: replacementTileIds },
-      );
+      confirmReplenishmentSelection();
       return;
     }
     setActionLoading(true);
@@ -883,7 +915,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           replacementCount: actionError.replacementCount ?? 0,
         });
         setBagSelection([]);
-        setBagPickerMode("replacement");
+        setBagPickerMode(null);
         setExchangeOpen(false);
         setFeedback(
           actionError.message ||
@@ -1031,6 +1063,91 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </div>
       </div>
     );
+
+  const replenishmentPickerContent = (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <section className="rounded-xl border border-border bg-muted/30 p-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Current rack
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            After the tiles played this turn
+          </p>
+          <RackTileRow
+            tiles={replenishmentBaseRack}
+            readOnly
+            ariaLabel="Current rack before replenishment"
+            className="mt-3"
+          />
+        </section>
+        <section className="rounded-xl border border-primary/30 bg-primary/5 p-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            Rack preview
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Highlighted tiles will be added when saved
+          </p>
+          <RackTileRow
+            tiles={replenishmentPreviewRack}
+            readOnly
+            ariaLabel="Rack after replenishment preview"
+            className="mt-3"
+            getTileClassName={(tile) =>
+              bagSelection.includes(tile.id ?? "")
+                ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/30"
+                : undefined
+            }
+          />
+        </section>
+      </div>
+      <div>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold">Pick replacement tiles</p>
+            <p className="text-xs text-muted-foreground">
+              Choose {replenishmentAction?.replacementCount ?? 0} tile
+              {(replenishmentAction?.replacementCount ?? 0) === 1 ? "" : "s"}.
+            </p>
+          </div>
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-bold text-muted-foreground">
+            {bagSelection.length}/{replenishmentAction?.replacementCount ?? 0}
+          </span>
+        </div>
+        <BagTilePicker
+          bag={game.bag}
+          board={game.board}
+          selectedIds={bagSelection}
+          selectionLimit={bagSelectionLimit}
+          disabled={actionLoading}
+          onToggle={toggleBagSelection}
+        />
+      </div>
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:justify-end">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={retryReplenishmentSelection}
+          disabled={actionLoading}
+          className="min-h-11"
+        >
+          Retry picking
+        </Button>
+        <Button
+          type="button"
+          onClick={confirmReplenishmentSelection}
+          disabled={
+            actionLoading ||
+            !replenishmentAction ||
+            bagSelection.length !== replenishmentAction.replacementCount
+          }
+          className="min-h-11"
+        >
+          Confirm & save
+        </Button>
+      </div>
+    </div>
+  );
 
   const user = game.players.find((player) => player.role === "user");
   const opponent = game.players.find((player) => player.role === "opponent");
@@ -1392,25 +1509,36 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </section>
       )}
       {replenishmentAction && !navigation.isHistorical && (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-3 shadow-sm sm:p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
-            Replenish before ending your turn
-          </p>
-          <p className="mt-1 text-sm leading-5 text-amber-900">
-            Choose {replenishmentAction.replacementCount} replacement tile
-            {replenishmentAction.replacementCount === 1 ? "" : "s"} from the
-            bag. The opponent will be enabled only after this is saved.
-          </p>
-          <Button
-            className="mt-3"
-            onClick={() => {
-              setBagSelection([]);
-              setBagPickerMode("replacement");
-            }}
-          >
-            Pick replacement tiles
-          </Button>
-        </section>
+        <>
+          <section className="rounded-2xl border border-amber-200 bg-amber-50 p-3 shadow-sm sm:p-4 lg:hidden">
+            <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
+              Confirm your replenishment
+            </p>
+            <p className="mt-1 text-sm leading-5 text-amber-900">
+              Preview your rack before the opponent is enabled. Nothing is saved
+              until you confirm.
+            </p>
+            <Button
+              className="mt-3 min-h-11 w-full sm:w-auto"
+              onClick={() => openBagPicker("replacement")}
+              disabled={actionLoading}
+            >
+              Pick replacement tiles
+            </Button>
+          </section>
+          <section className="hidden rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm lg:block">
+            <div className="mb-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
+                Confirm your replenishment
+              </p>
+              <p className="mt-1 text-sm leading-5 text-amber-900">
+                Review the rack preview and confirm the selected tiles before
+                ending your turn.
+              </p>
+            </div>
+            {replenishmentPickerContent}
+          </section>
+        </>
       )}
       <section className="sticky bottom-2 z-20 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur sm:static sm:p-4">
         <div className="flex items-center justify-between gap-3">
@@ -1501,7 +1629,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </DialogContent>
       </Dialog>
       <Dialog
-        open={Boolean(bagPickerMode)}
+        open={Boolean(bagPickerMode && bagPickerMode !== "replacement")}
         onOpenChange={(open) => {
           if (!open) {
             setBagPickerMode(null);
@@ -1551,6 +1679,41 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                 ? `Use ${bagSelection.length || ""} replacement tile${bagSelection.length === 1 ? "" : "s"}`
                 : `Use ${bagSelection.length || ""} observed tile${bagSelection.length === 1 ? "" : "s"}`}
           </Button>
+        </DialogContent>
+      </Dialog>
+      <Sheet
+        open={isMobile && bagPickerMode === "replacement"}
+        onOpenChange={(open) => {
+          if (!open) setBagPickerMode(null);
+        }}
+      >
+        <SheetContent
+          side="bottom"
+          className="max-h-[92dvh] overflow-y-auto rounded-t-2xl p-4 sm:p-6"
+        >
+          <SheetHeader>
+            <SheetTitle>Confirm replenishment</SheetTitle>
+            <SheetDescription>
+              Check your current rack and preview before saving these tiles.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5">{replenishmentPickerContent}</div>
+        </SheetContent>
+      </Sheet>
+      <Dialog
+        open={!isMobile && bagPickerMode === "replacement"}
+        onOpenChange={(open) => {
+          if (!open) setBagPickerMode(null);
+        }}
+      >
+        <DialogContent className="w-[calc(100%-2rem)] max-w-4xl rounded-2xl p-4 sm:p-6">
+          <DialogHeader>
+            <DialogTitle>Confirm replenishment</DialogTitle>
+            <DialogDescription>
+              Check your current rack and preview before saving these tiles.
+            </DialogDescription>
+          </DialogHeader>
+          {replenishmentPickerContent}
         </DialogContent>
       </Dialog>
       <AlertDialog open={passWarningOpen} onOpenChange={setPassWarningOpen}>
