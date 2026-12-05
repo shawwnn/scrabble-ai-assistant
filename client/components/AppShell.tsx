@@ -1,4 +1,4 @@
-import { Menu, RefreshCw, Sparkles, X } from "lucide-react";
+import { Menu, RefreshCw, X } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import AuthButton from "@/components/auth/AuthButton";
@@ -64,9 +64,11 @@ export default function AppShell() {
             className="flex items-center gap-3"
             onClick={() => setMobileOpen(false)}
           >
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-              <Sparkles className="h-4 w-4" />
-            </span>
+            <img
+              src="/scrabble-analyzer-logo.png"
+              alt=""
+              className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-lg shadow-black/20"
+            />
             <span className="text-lg font-extrabold tracking-[.22em]">
               SCRABBLE
             </span>

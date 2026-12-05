@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" role="img" aria-labelledby="title desc">
+  <title id="title">Scrabble Analyzer tile mark</title>
+  <desc id="desc">A large cream Scrabble tile with a dark S resting in a blue-gray tile rack.</desc>
+
+  <defs>
+    <linearGradient id="rack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3f5fa" />
+      <stop offset="1" stop-color="#e9edf6" />
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8df" />
+      <stop offset="1" stop-color="#ffedbb" />
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#362c16" flood-opacity=".2" />
+    </filter>
+  </defs>
+
+  <!-- The same rounded blue-gray rack language used by the app's rack row. -->
+  <rect x="8" y="75" width="164" height="54" rx="18" fill="url(#rack)" stroke="#d6ddea" stroke-width="2" />
+  <path d="M21 89h138" stroke="#fff" stroke-linecap="round" stroke-opacity=".82" stroke-width="3" />
+  <path d="M22 117h136" stroke="#cfd6e5" stroke-linecap="round" stroke-opacity=".65" stroke-width="2" />
+
+  <!-- Two quiet rack tiles keep the mark grounded without competing with the hero S. -->
+  <g transform="rotate(-10 51 80)" opacity=".92">
+    <rect x="18" y="45" width="66" height="66" rx="13" fill="#d1ad6e" />
+    <rect x="18" y="40" width="66" height="66" rx="13" fill="url(#tile)" stroke="#d6b477" stroke-width="2.5" />
+  </g>
+  <g transform="rotate(9 131 80)" opacity=".92">
+    <rect x="98" y="45" width="66" height="66" rx="13" fill="#d1ad6e" />
+    <rect x="98" y="40" width="66" height="66" rx="13" fill="url(#tile)" stroke="#d6b477" stroke-width="2.5" />
+  </g>
+
+  <!-- Hero tile: cream face, gold edge, raised bottom edge, and no score number. -->
+  <g filter="url(#shadow)">
+    <rect x="44" y="16" width="92" height="92" rx="19" fill="#d1ad6e" />
+    <rect x="44" y="10" width="92" height="92" rx="19" fill="url(#tile)" stroke="#d6b477" stroke-width="3" />
+    <path
+      fill="#2e2d38"
+      transform="translate(44.1 6.3) scale(1.5)"
+      d="M41.7 13.2C38.6 11 34.6 9.8 29.4 9.8c-8.8 0-15.2 4.2-15.2 11.1 0 6.6 4.6 10 12.8 12.8l6.1 2.1c4.2 1.4 6.1 3.3 6.1 6 0 3.3-3.2 5.3-8.2 5.3-5.3 0-10-1.8-14-4.8L12.6 49c4.9 4 11.4 6.5 19.1 6.5 10 0 16.7-4.9 16.7-13.5 0-7.2-5-11-13.4-14l-6.4-2.2c-4-1.4-6-3.1-6-5.2 0-2.6 2.6-4.3 7-4.3 4.4 0 7.8 1.2 10.4 2.8l1.7-5.9Z"
+    />
+  </g>
+</svg>

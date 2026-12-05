@@ -1,10 +1,10 @@
-const CACHE_NAME = "scrabble-analyzer-v1";
+const CACHE_NAME = "scrabble-analyzer-v8";
 const PRECACHE_URLS = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
-  "/favicon.svg",
-  "/favicon.ico",
+  "/favicon.png",
+  "/scrabble-analyzer-logo.png",
   "/pwa-192.png",
   "/pwa-512.png",
 ];
