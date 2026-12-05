@@ -51,6 +51,7 @@
     --scrabble-board-shell-padding-large: 12px;
     --scrabble-board-shell-radius: 22px;
     --scrabble-board-grid-radius: 18px;
+    --scrabble-board-cell-radius: clamp(4px, 0.75vw, 10px);
     --scrabble-board-grid-padding: clamp(1px, 0.3vw, 3px);
 
     --sidebar-background: 222 36% 10%;
@@ -192,6 +193,14 @@
   @media (min-width: 640px) {
     .scrabble-board-shell {
       padding: var(--scrabble-board-shell-padding-large);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .scrabble-board-shell,
+    .scrabble-board-grid {
+      /* Match the mobile board frame corners to the premium squares. */
+      border-radius: var(--scrabble-board-cell-radius);
     }
   }
 
