@@ -35,6 +35,7 @@ export async function requestAnalysis(request: AnalyzeRequest): Promise<AnalyzeR
 
 export async function requestWordPlacements(
   request: PlacementAnalysisRequest,
+  options: { signal?: AbortSignal } = {},
 ): Promise<PlacementAnalysisResponse> {
   const measurement = startAnalyzerMeasurement("placement-request");
   try {
@@ -42,6 +43,7 @@ export async function requestWordPlacements(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request),
+      signal: options.signal,
     });
     const body = (await response.json()) as PlacementAnalysisResponse | AnalyzeErrorResponse;
     if (!response.ok) {

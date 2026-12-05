@@ -1,16 +1,16 @@
 import type { AnalyzeResponse, DictionaryAnalysis, DictionaryName, Move } from "@shared/api";
-import { requestWordPlacements } from "@/lib/analyze-api";
+import { loadCachedWordPlacements } from "@/lib/placement-query-cache";
 
 export function loadWordPlacements(
   data: AnalyzeResponse,
   analysis: DictionaryAnalysis,
   word: string,
 ): Promise<Move[]> {
-  return requestWordPlacements({
+  return loadCachedWordPlacements({
     board: data.board,
     rack: data.rack,
     dictionary: analysis.dictionary as DictionaryName,
     word,
     allowInvalidBoardWords: (analysis.warnings?.length ?? 0) > 0,
-  }).then((result) => result.placements);
+  });
 }

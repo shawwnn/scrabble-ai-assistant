@@ -16,6 +16,10 @@ import {
 } from "@/lib/suggestion-sorting";
 import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
 import { markAnalyzer } from "@/lib/analyzer-performance";
+import {
+  cancelPendingPlacementQueries,
+  isPlacementQueryAbort,
+} from "@/lib/placement-query-cache";
 import ScoreThresholdFilters, {
   type ScoreThreshold,
 } from "@/components/analyzer/ScoreThresholdFilters";
@@ -83,6 +87,7 @@ export default function SuggestionList({
     setPlacements({});
     setDetailError("");
     markAnalyzer("result-model-ready");
+    return cancelPendingPlacementQueries;
   }, [analyses]);
 
   const wordDictionaries = useMemo(() => {
@@ -208,6 +213,7 @@ export default function SuggestionList({
       const nextPlacements = await onLoadPlacements(analysis.dictionary, group.word);
       setPlacements((current) => ({ ...current, [key]: nextPlacements }));
     } catch (reason) {
+      if (isPlacementQueryAbort(reason)) return;
       setDetailError(reason instanceof Error ? reason.message : "Unable to load placements.");
     } finally {
       setLoadingKey(null);
