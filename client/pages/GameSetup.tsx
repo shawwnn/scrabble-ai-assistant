@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ArrowLeft, Check, Play, Users } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Check, Play, Users } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
@@ -36,18 +36,6 @@ export default function GameSetup() {
 
   return (
     <div className="space-y-3 pb-4 sm:space-y-5">
-      <header className="flex items-center justify-between gap-3 px-3 pt-2 sm:px-0 sm:pt-0">
-        <Link
-          to="/games"
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> Games
-        </Link>
-        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-          New annotated game
-        </span>
-      </header>
-
       <section className="space-y-3 px-3 sm:px-0">
         <div className="grid grid-cols-2 gap-2 sm:gap-3">
           <PlayerPreview
@@ -66,10 +54,20 @@ export default function GameSetup() {
             <Users className="h-4 w-4 text-primary" />
             <p className="text-sm font-bold">Set up on the board</p>
           </div>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Your name stays on the left. Add the opponent before the first turn;
-            you can annotate both sides as the game unfolds.
-          </p>
+          <div className="mt-3 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2">
+              <span>Dictionaries in use:</span>
+              <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold tracking-wide text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300">
+                NWL2023
+              </span>
+              <span className="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold tracking-wide text-teal-700 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300">
+                CSW2024
+              </span>
+            </div>
+            <p className="mt-1 hidden md:block">
+              Some words may not be in either list, but you can still continue.
+            </p>
+          </div>
           <label className="mt-4 block text-sm font-semibold">
             Opponent name
             <Input
@@ -97,10 +95,6 @@ export default function GameSetup() {
                 </ChoiceButton>
               </div>
             </fieldset>
-            <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground">
-              Words are checked against both NWL and CSW. If a word is missing
-              from both lists, you can review the warning and continue anyway.
-            </p>
           </div>
         </div>
       </section>
