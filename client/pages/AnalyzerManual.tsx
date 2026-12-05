@@ -211,23 +211,31 @@ export default function AnalyzerManual() {
               Enter your letters first, then analyze this board position.
             </p>
           </div>
-          <label className="block text-sm font-semibold">
-            Rack letters
-            <RackInputTiles
-              value={editor.rack}
-              onChange={editor.setRack}
-              className="mt-2 h-11 text-base"
-            />
-          </label>
-          <AnalyzerActionButtons
-            primaryLabel="Analyze"
-            primaryBusy={analyzing}
-            onPrimary={() => {
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
               void analyzeCurrentBoard();
             }}
-            onClear={clearBoard}
-            clearDisabled={analyzing || Object.keys(editor.board).length === 0}
-          />
+            className="space-y-3"
+          >
+            <label className="block text-sm font-semibold">
+              Rack letters
+              <RackInputTiles
+                value={editor.rack}
+                onChange={editor.setRack}
+                className="mt-2 h-11 text-base"
+              />
+            </label>
+            <AnalyzerActionButtons
+              primaryLabel="Analyze"
+              primaryType="submit"
+              primaryBusy={analyzing}
+              onClear={clearBoard}
+              clearDisabled={
+                analyzing || Object.keys(editor.board).length === 0
+              }
+            />
+          </form>
           <RackTileRow
             value={editor.rack}
             selectedIndex={editor.selectedRackIndex}
