@@ -31,7 +31,7 @@ type Props = {
 const SORT_BUTTONS: Array<[SuggestionSortMode, string]> = [
   ["letters", "Word length"],
   ["points", "Points"],
-  ["alphabetical", "Alphabetical"],
+  ["alphabetical", "A–Z"],
 ];
 
 const COMPACT_SORT_LABELS: Record<SuggestionSortMode, string> = {
@@ -231,30 +231,30 @@ export default function SuggestionList({
 
   return (
     <div className="min-w-0 space-y-5">
-      <div className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap pb-1">
-        <p className="shrink-0 text-sm font-semibold">{activeLevel === "placements" ? "Placements" : "Move options"}</p>
-        <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5" aria-label={`Sort ${activeLevel}`}>
-          {SORT_BUTTONS.map(([mode, label]) => (
-            <button
-              key={mode}
-              type="button"
-              aria-pressed={sortState.mode === mode}
-              onClick={() => updateSort(mode)}
-              className={`rounded-md px-1.5 py-1 text-[11px] font-semibold sm:px-2 sm:text-xs ${sortState.mode === mode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}
-            >
-              <span className="sm:hidden">{COMPACT_SORT_LABELS[mode]}</span>
-              <span className="hidden sm:inline">{label}</span>
-              {sortState.mode === mode ? (sortState.direction === "ascending" ? " ↑" : " ↓") : ""}
-            </button>
-          ))}
-        </div>
-        <ScoreThresholdFilters
-          activeThresholds={activeLevel === "placements" ? childScoreFilters : parentScoreFilters}
-          onToggle={(threshold) => toggleScoreThreshold(activeLevel === "placements" ? "child" : "parent", threshold)}
-        />
-      </div>
       <form className="rounded-xl border border-border bg-muted/30 p-3" onSubmit={(event) => void applyTargetFilter(event)}>
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-end gap-2">
+        <div className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-border/60 pb-2">
+          <p className="shrink-0 text-sm font-semibold">{activeLevel === "placements" ? "Placements" : "Move options"}</p>
+          <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5" aria-label={`Sort ${activeLevel}`}>
+            {SORT_BUTTONS.map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={sortState.mode === mode}
+                onClick={() => updateSort(mode)}
+                className={`rounded-md px-1.5 py-1 text-[11px] font-semibold sm:px-2 sm:text-xs ${sortState.mode === mode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}
+              >
+                <span className="sm:hidden">{COMPACT_SORT_LABELS[mode]}</span>
+                <span className="hidden sm:inline">{label}</span>
+                {sortState.mode === mode ? (sortState.direction === "ascending" ? " ↑" : " ↓") : ""}
+              </button>
+            ))}
+          </div>
+          <ScoreThresholdFilters
+            activeThresholds={activeLevel === "placements" ? childScoreFilters : parentScoreFilters}
+            onToggle={(threshold) => toggleScoreThreshold(activeLevel === "placements" ? "child" : "parent", threshold)}
+          />
+        </div>
+        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-end gap-2">
           <label className="min-w-0 text-[11px] font-semibold text-muted-foreground">
             Contains letters
             <input
