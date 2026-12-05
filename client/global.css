@@ -249,6 +249,10 @@
       0 8px 18px rgb(15 23 42 / 0.08);
   }
 
+  .fixture-rack-row {
+    width: min(100%, 40rem);
+  }
+
   .rack-tile-row-compact {
     display: flex;
     flex-wrap: wrap;
@@ -280,7 +284,9 @@
     box-shadow:
       0 4px 0 #d1ad6e,
       0 8px 12px rgb(54 44 22 / 0.15);
-    font-size: clamp(1.35rem, 6vw, 2.8rem);
+    /* Scale from the rack width so narrow desktop sidebars do not get
+       viewport-sized letters inside their smaller tiles. */
+    font-size: clamp(1.1rem, 5cqw, 1.75rem);
     font-weight: 800;
     line-height: 1;
     transition:
@@ -542,13 +548,8 @@
     line-height: 1;
   }
 
-  /* Keep the established mobile scale, but reserve more breathing room on
-     tablet and desktop where the rack tiles have a fixed maximum width. */
+  /* Keep points proportional to the rack container as well. */
   @media (min-width: 640px) {
-    .rack-tile {
-      font-size: clamp(1.25rem, 6cqw, 2rem);
-    }
-
     .rack-tile-points {
       font-size: clamp(0.65rem, 2.4cqw, 0.85rem);
     }
