@@ -66,7 +66,7 @@ export default function ScrabbleBoard({
         <div className="scrabble-board-gap pointer-events-none absolute inset-y-[clamp(2px,0.4vw,4px)] -left-1 z-10 grid grid-rows-[repeat(15,minmax(0,1fr))] text-center text-[clamp(5px,1vw,8px)] font-bold leading-none text-slate-400 sm:-left-2" aria-label="Board rows 1 through 15">
           {rows.map((row) => <span key={row} className="grid place-items-center leading-none">{row}</span>)}
         </div>
-        <div className="scrabble-board-grid scrabble-board-gap [container-type:inline-size] grid aspect-square w-full min-w-0 grid-cols-15 grid-rows-[repeat(15,minmax(0,1fr))] overflow-visible border border-board-edge bg-board-deep">
+        <div className="scrabble-board-grid scrabble-board-gap [container-type:inline-size] grid aspect-square w-full min-w-0 grid-cols-15 grid-rows-[repeat(15,minmax(0,1fr))] border border-board-edge bg-board-deep">
           {Array.from({ length: 225 }, (_, index) => {
             const row = Math.floor(index / 15);
             const col = index % 15;

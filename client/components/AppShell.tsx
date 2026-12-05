@@ -1,4 +1,4 @@
-import { Menu, RefreshCw, X } from "lucide-react";
+import { Menu, RefreshCw } from "lucide-react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import AuthButton from "@/components/auth/AuthButton";
@@ -38,7 +38,6 @@ export default function AppShell() {
   const [refreshing, setRefreshing] = useState(false);
   const location = useLocation();
   const { user } = useAuth();
-  const isAnalyzer = location.pathname.startsWith("/analyzer");
   const isGame = location.pathname.startsWith("/games/");
   const isManualAnalyzer = location.pathname === "/analyzer/manual";
   const mobileBreakpoint = isGame ? "xl:hidden" : "lg:hidden";
@@ -61,14 +60,6 @@ export default function AppShell() {
       >
         <div className="flex h-20 items-center justify-between border-b border-sidebar-border px-7">
           <BrandLockup onClick={() => setMobileOpen(false)} />
-          <button
-            type="button"
-            aria-label="Close navigation"
-            className={mobileBreakpoint}
-            onClick={() => setMobileOpen(false)}
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
         <nav className="flex-1 px-4 py-7" aria-label="Primary navigation">
           <div className="space-y-2">
@@ -117,7 +108,7 @@ export default function AppShell() {
       )}
       <div className={`${isGame ? "xl:pl-64" : "lg:pl-64"} min-w-0`}>
         <main
-          className={`mx-auto w-full min-w-0 max-w-[1500px] ${isGame ? "p-0 sm:p-2 xl:p-9" : isAnalyzer ? "px-[8px] py-5 md:px-9 md:py-9" : "p-5 md:p-9"}`}
+          className="app-shell-main mx-auto w-full min-w-0 max-w-[1500px]"
         >
           <header className="mb-6 flex items-center gap-3">
             <button

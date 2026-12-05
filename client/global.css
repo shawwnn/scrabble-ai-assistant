@@ -109,6 +109,20 @@
 }
 
 @layer components {
+  /*
+   * Every route rendered inside AppShell shares this compact page inset.
+   * Keep the shell header and page content aligned across all routes.
+   */
+  .app-shell-main {
+    padding: 1.25rem 8px;
+  }
+
+  @media (min-width: 768px) {
+    .app-shell-main {
+      padding: 2.25rem;
+    }
+  }
+
   .modal-close-button {
     position: absolute;
     top: 1rem;
@@ -161,6 +175,8 @@
   }
 
   .scrabble-board-grid {
+    /* Keep corner squares inside the rounded board frame on narrow screens. */
+    overflow: hidden;
     border-radius: var(--scrabble-board-grid-radius);
     padding: var(--scrabble-board-grid-padding);
   }
