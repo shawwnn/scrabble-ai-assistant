@@ -14,6 +14,7 @@ export type GameStatusTurn = {
   words: readonly string[];
   score: number;
   actionType: "play" | "exchange" | "pass";
+  hook?: string | null;
 };
 
 export type GameStatusSnapshot =
@@ -70,7 +71,8 @@ export function formatMoveMessage(
 
   const words = turn.words.filter((word) => word.trim()).join(", ") || "a move";
   const points = Number.isFinite(turn.score) ? turn.score : 0;
-  return `${actorLabel} played ${words} for ${points} point${points === 1 ? "" : "s"}`;
+  const hookLabel = formatHookLabel(turn.hook);
+  return `${actorLabel} played ${words} for ${points} point${points === 1 ? "" : "s"}${hookLabel}`;
 }
 
 export function getGameStatusMessage(
@@ -109,4 +111,13 @@ function getExchangeCount(move: unknown): number | null {
     if (Array.isArray(data[key])) return data[key].length;
   }
   return null;
+}
+
+function formatHookLabel(hook: string | null | undefined): string {
+  const hookWords = (hook ?? "")
+    .split(",")
+    .map((word) => word.trim())
+    .filter(Boolean);
+  if (!hookWords.length) return "";
+  return ` · Hook${hookWords.length === 1 ? "" : "s"}: ${hookWords.join(", ")}`;
 }

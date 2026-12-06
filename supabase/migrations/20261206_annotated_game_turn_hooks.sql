@@ -1,0 +1,134 @@
+alter table public.turns
+  add column if not exists hook text;
+
+drop function if exists public.record_annotated_game_action(
+  uuid, uuid, uuid, text, jsonb, jsonb, uuid, integer, text, uuid,
+  timestamptz, text, jsonb, jsonb, integer, jsonb, jsonb, boolean, jsonb,
+  integer, integer
+);
+
+create or replace function public.record_annotated_game_action(
+  p_game_id uuid,
+  p_owner_id uuid,
+  p_player_id uuid,
+  p_status text,
+  p_board jsonb,
+  p_bag jsonb,
+  p_current_player_id uuid,
+  p_pass_streak integer,
+  p_ended_reason text,
+  p_ended_by uuid,
+  p_ended_at timestamptz,
+  p_action_type text,
+  p_move jsonb,
+  p_words jsonb,
+  p_hook text,
+  p_score integer,
+  p_rack_before jsonb,
+  p_rack_after jsonb,
+  p_update_rack boolean,
+  p_board_after jsonb,
+  p_pass_streak_after integer,
+  p_turn_number integer
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  locked_game public.games%rowtype;
+  expected_turn_number integer;
+begin
+  select * into locked_game
+  from public.games
+  where id = p_game_id
+    and owner_id = p_owner_id
+  for update;
+
+  if not found then
+    raise exception 'game_state_conflict: game not found for owner';
+  end if;
+
+  if locked_game.status <> 'ongoing'
+     or locked_game.current_player_id is distinct from p_player_id then
+    raise exception 'game_state_conflict: game is no longer at the expected actor';
+  end if;
+
+  if not exists (
+    select 1 from public.game_players
+    where game_id = p_game_id and player_id = p_player_id
+  ) then
+    raise exception 'game_state_conflict: player is not in this game';
+  end if;
+
+  select coalesce(max(turn_number), 0) + 1 into expected_turn_number
+  from public.turns
+  where game_id = p_game_id;
+
+  if p_action_type is not null and p_turn_number <> expected_turn_number then
+    raise exception 'turn_conflict: expected turn number % but received %', expected_turn_number, p_turn_number;
+  end if;
+
+  update public.games
+  set status = p_status,
+      board = p_board,
+      bag = p_bag,
+      current_player_id = p_current_player_id,
+      pass_streak = p_pass_streak,
+      ended_reason = p_ended_reason,
+      ended_by = p_ended_by,
+      ended_at = p_ended_at,
+      updated_at = now()
+  where id = p_game_id;
+
+  update public.game_players
+  set score = score + coalesce(p_score, 0),
+      rack = case when p_update_rack then p_rack_after else rack end
+  where game_id = p_game_id and player_id = p_player_id;
+
+  if p_action_type is not null then
+    insert into public.turns (
+      game_id,
+      player_id,
+      turn_number,
+      action_type,
+      move,
+      words,
+      hook,
+      score,
+      rack_before,
+      rack_after,
+      board_after,
+      pass_streak_after
+    ) values (
+      p_game_id,
+      p_player_id,
+      p_turn_number,
+      p_action_type,
+      p_move,
+      p_words,
+      p_hook,
+      p_score,
+      p_rack_before,
+      p_rack_after,
+      p_board_after,
+      p_pass_streak_after
+    );
+  end if;
+end;
+$$;
+
+revoke all on function public.record_annotated_game_action(
+  uuid, uuid, uuid, text, jsonb, jsonb, uuid, integer, text, uuid,
+  timestamptz, text, jsonb, jsonb, text, integer, jsonb, jsonb, boolean,
+  jsonb, integer, integer
+) from public;
+
+grant execute on function public.record_annotated_game_action(
+  uuid, uuid, uuid, text, jsonb, jsonb, uuid, integer, text, uuid,
+  timestamptz, text, jsonb, jsonb, text, integer, jsonb, jsonb, boolean,
+  jsonb, integer, integer
+) to service_role;
+
+notify pgrst, 'reload schema';

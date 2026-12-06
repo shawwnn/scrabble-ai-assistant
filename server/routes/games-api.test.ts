@@ -244,6 +244,7 @@ function fakeSupabase() {
         action_type: args.p_action_type,
         move: args.p_move,
         words: args.p_words,
+        hook: args.p_hook,
         score: args.p_score,
         board_after: args.p_board_after,
         pass_streak_after: args.p_pass_streak_after,
@@ -514,6 +515,7 @@ describe("private annotated game routes", () => {
       player_id: opponentPlayerId,
       action_type: "play",
       words: ["AT"],
+      hook: null,
       score: 4,
     });
   });
@@ -634,6 +636,51 @@ describe("private annotated game routes", () => {
       action_type: "play",
       words: ["AT"],
       score: 4,
+    });
+  });
+
+  it("persists the hook string for a confirmed play", async () => {
+    state.games[0].board = {
+      "7,8": { letter: "N", points: 1 },
+    };
+    state.gamePlayers[0].rack = [{ id: "rack-i", letter: "I", points: 1 }];
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: userPlayerId,
+      placements: [{ row: 7, col: 7, tileId: "rack-i", letter: "I" }],
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.turns[0]).toMatchObject({
+      words: ["IN"],
+      hook: "IN",
+    });
+
+    const reopened = await request(`/api/games/${gameId}`);
+    const body = await reopened.json();
+    expect(reopened.status).toBe(200);
+    expect(body.turns[0]).toMatchObject({ hook: "IN" });
+  });
+
+  it("persists hooks for confirmed opponent plays too", async () => {
+    state.games[0].current_player_id = opponentPlayerId;
+    state.games[0].board = {
+      "7,8": { letter: "N", points: 1 },
+    };
+    state.games[0].bag = [{ id: "bag-i", letter: "I", points: 1 }];
+    state.gamePlayers[1].rack = null;
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: opponentPlayerId,
+      placements: [{ row: 7, col: 7, tileId: "bag-i", letter: "I" }],
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.turns[0]).toMatchObject({
+      player_id: opponentPlayerId,
+      hook: "IN",
     });
   });
 

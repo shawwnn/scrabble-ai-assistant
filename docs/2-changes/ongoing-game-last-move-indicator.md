@@ -3,6 +3,9 @@
 ## Status
 
 Implemented on the ongoing private game detail view for desktop and mobile.
+Hook persistence is implemented on branch
+`feature/ongoing-game-hook-detection` and requires the accompanying Supabase
+migration before deployment.
 
 ## Purpose
 
@@ -16,6 +19,7 @@ Examples:
 - `Opponent’s Turn`
 - `You played OX for 18 points`
 - `Jen213ess played POI for 42 points`
+- `Judor played IN for 40 points · Hook: IN`
 - `You passed`
 - `Opponent exchanged 2 tiles`
 
@@ -29,40 +33,53 @@ PersistedGame.turns + currentPlayerId
         LastMoveIndicator
 ```
 
-The message uses the saved turn score and player identity. It does not
-recalculate scores, query Supabase, or maintain independent game state.
+The message uses the saved turn score, player identity, and nullable hook
+string. The component does not recalculate scores, query Supabase, or maintain
+independent game state. When a confirmed play formed a word by using existing
+board tiles, the server appends the created hook word(s) inline. It does not
+show every possible hook on the board.
 
 ## Implementation
 
+- `server/game/hooks.ts` detects words formed by a confirmed play that use at
+  least one pre-existing board tile and serializes them as a deterministic
+  nullable string.
 - `client/lib/game-status.ts` selects the latest completed turn and formats
-  play, pass, and exchange messages.
+  play, pass, exchange, and persisted hook messages.
 - `client/components/game/LastMoveIndicator.tsx` is the reusable presentational
   component.
 - `client/pages/Game.tsx` renders the indicator immediately above the existing
   scorecards for ongoing games.
 - `server/routes/games.ts` already returns ordered persisted turns, player
-  names, scores, action types, and board snapshots.
+  names, scores, action types, hook strings, and board snapshots. It invokes
+  hook detection after dictionary validation for every confirmed play action.
+
+The `20261206_annotated_game_turn_hooks.sql` migration adds the nullable
+`turns.hook` text column and updates the atomic action RPC. Passes, exchanges,
+and resignations persist a null hook. Existing turns remain valid with null.
 
 No redundant `last_move` database field or migration was introduced.
 
 ## Scoring and persistence safeguards
 
 Existing server scoring remains authoritative for both players and continues to
-handle premiums, crosswords, blanks, and bingo bonuses. Board snapshots are
-normalized before persistence so draft-only tile flags cannot affect later
-turns. Existing atomic action recording and duplicate turn protection remain
-in use.
+handle premiums, crosswords, blanks, and bingo bonuses. Hook detection consumes
+the same validated words, normalized board snapshots, and submitted placements;
+it never calculates or changes the score. Board snapshots are normalized before
+persistence so draft-only tile flags cannot affect later turns. Existing atomic
+action recording and duplicate turn protection remain in use.
 
 ## Validation
 
 - Initial turn fallback for either player.
 - Latest move remains visible after the current player changes.
 - Player and opponent move messages use persisted scores.
+- Confirmed player and opponent plays persist hook strings when applicable.
 - Pass and tile exchange messages.
 - Move restoration after reopening a game.
 - Duplicate action protection.
 - Desktop and mobile responsive rendering, with local horizontal scrolling for
   long one-line messages.
 - `pnpm typecheck` passed.
-- `pnpm test` passed: 28 files, 178 tests.
+- `pnpm test` passed: 29 files, 186 tests.
 - `pnpm build` passed for client and server bundles.

@@ -44,6 +44,12 @@ describe("game status messages", () => {
     expect(formatMoveMessage(turn(), user)).toBe("You played OX for 18 points");
   });
 
+  it("formats the latest move with its hook word inline", () => {
+    expect(formatMoveMessage(turn({ words: ["IN"], hook: "IN" }), user)).toBe(
+      "You played IN for 18 points · Hook: IN",
+    );
+  });
+
   it("formats an opponent's move with the actual name", () => {
     expect(
       formatMoveMessage(

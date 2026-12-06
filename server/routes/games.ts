@@ -14,6 +14,7 @@ import {
   type Board,
   type BoardTile,
 } from "../game/rules.js";
+import { serializeHookWords } from "../game/hooks.js";
 import type { RequestAuth } from "../auth/request-auth.js";
 import {
   nextPassStreak,
@@ -145,7 +146,7 @@ async function loadGame(gameId: string, currentOwnerId: string) {
   const { data: turns, error: turnsError } = await getSupabase()
     .from("turns")
     .select(
-      "id,player_id,turn_number,action_type,move,words,score,board_after,pass_streak_after,created_at",
+      "id,player_id,turn_number,action_type,move,words,hook,score,board_after,pass_streak_after,created_at",
     )
     .eq("game_id", gameId)
     .order("turn_number", { ascending: false });
@@ -182,6 +183,7 @@ async function loadGame(gameId: string, currentOwnerId: string) {
       turnNumber: turn.turn_number,
       move: turn.move,
       words: Array.isArray(turn.words) ? turn.words : [],
+      hook: typeof turn.hook === "string" ? turn.hook : null,
       score: turn.score,
       actionType: turn.action_type,
       boardAfter: normalizeBoard((turn.board_after ?? {}) as Board),
@@ -438,6 +440,7 @@ router.post("/:gameId/rack", async (req, res) => {
       actionType: null,
       move: [],
       words: [],
+      hook: null,
       score: 0,
       boardAfter: game.board,
       bagAfter: game.bag.filter((tile) => !selectedIds.has(tile.id)),
@@ -582,6 +585,7 @@ router.post("/:gameId/actions", async (req, res) => {
         actionType: null,
         move: [],
         words: [],
+        hook: null,
         score: 0,
         boardAfter: game.board,
         bagAfter: bag,
@@ -614,6 +618,7 @@ router.post("/:gameId/actions", async (req, res) => {
         actionType: "pass",
         move: [],
         words: [],
+        hook: null,
         score: 0,
         boardAfter: game.board,
         bagAfter: bag,
@@ -730,6 +735,7 @@ router.post("/:gameId/actions", async (req, res) => {
         actionType: "exchange",
         move,
         words: [],
+        hook: null,
         score: 0,
         boardAfter: game.board,
         bagAfter,
@@ -837,6 +843,12 @@ router.post("/:gameId/actions", async (req, res) => {
       });
 
     const boardAfter = normalizeBoard({ ...game.board, ...pending });
+    const hook = serializeHookWords(
+      game.board,
+      boardAfter,
+      normalizedPlacements,
+      validation.words,
+    );
     const manualRack = input.manualRack === true;
     const replacementTileIds = Array.isArray(input.replacementTileIds)
       ? input.replacementTileIds.map(String)
@@ -893,6 +905,7 @@ router.post("/:gameId/actions", async (req, res) => {
       actionType: "play",
       move: normalizedPlacements,
       words: validation.words,
+      hook,
       score: validation.score,
       boardAfter,
       bagAfter,
@@ -932,6 +945,7 @@ async function persistTurnAction({
   actionType,
   move,
   words,
+  hook,
   score,
   boardAfter,
   bagAfter,
@@ -950,6 +964,7 @@ async function persistTurnAction({
   actionType: "play" | "exchange" | "pass" | null;
   move: unknown;
   words: string[];
+  hook: string | null;
   score: number;
   boardAfter: Board;
   bagAfter: RackTile[];
@@ -968,6 +983,7 @@ async function persistTurnAction({
     actionType,
     move,
     words,
+    hook,
     score,
     boardAfter,
     bagAfter,
@@ -989,6 +1005,7 @@ async function recordActionWithRpc({
   actionType,
   move,
   words,
+  hook,
   score,
   boardAfter,
   bagAfter,
@@ -1006,6 +1023,7 @@ async function recordActionWithRpc({
   actionType: "play" | "exchange" | "pass" | null;
   move: unknown;
   words: string[];
+  hook: string | null;
   score: number;
   boardAfter: Board;
   bagAfter: RackTile[];
@@ -1033,6 +1051,7 @@ async function recordActionWithRpc({
     p_action_type: actionType,
     p_move: move,
     p_words: words,
+    p_hook: hook,
     p_score: score,
     p_rack_before: player.rack,
     p_rack_after: rackAfter,
@@ -1142,6 +1161,12 @@ router.post("/:gameId/moves", async (req, res) => {
       ...drawn,
     ];
     const boardAfter = normalizeBoard({ ...game.board, ...pending });
+    const hook = serializeHookWords(
+      game.board,
+      boardAfter,
+      placements,
+      validation.words,
+    );
     const nextPlayer =
       game.players.find(
         (candidate) => candidate.turnOrder !== player.turnOrder,
@@ -1171,6 +1196,7 @@ router.post("/:gameId/moves", async (req, res) => {
       turn_number: turnNumber,
       move: placements,
       words: validation.words,
+      hook,
       score: validation.score,
       rack_before: player.rack,
       rack_after: rackAfter,

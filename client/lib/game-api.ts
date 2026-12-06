@@ -47,6 +47,7 @@ export type PersistedGame = {
     move: unknown;
     words: string[];
     score: number;
+    hook: string | null;
     actionType: "play" | "exchange" | "pass";
     boardAfter: Record<string, BoardTile>;
     passStreakAfter: number;

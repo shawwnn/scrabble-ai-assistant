@@ -155,6 +155,7 @@ erDiagram
         integer turn_number
         jsonb move
         jsonb words
+        text hook
         integer score
         jsonb rack_before
         jsonb rack_after
@@ -426,6 +427,7 @@ The existing frontend `moveHistory` should eventually be generated from this tab
 | turn_number | integer         | Sequential turn number |
 | move        | jsonb           | Move details           |
 | words       | jsonb           | Words formed           |
+| hook        | text            | Hook word(s) created by this confirmed play, or null |
 | score       | integer         | Score gained           |
 | rack_before | jsonb           | Rack before move       |
 | rack_after  | jsonb           | Rack after move        |
@@ -491,6 +493,31 @@ invalidWords
 ```
 
 and allows the turn history to preserve the result of the completed move.
+
+---
+
+# 12.1. `turns.hook`
+
+Stores the hook word or deterministic comma-separated hook words created by a
+confirmed play. A hook is a validated word that uses at least one tile already
+on the board and at least one tile from the current move. Passes, exchanges,
+resignations, first plays, and plays without a hook store `null`.
+
+The server computes this value from the board before the move, the normalized
+board after the move, submitted placements, and the already validated `words`
+list. The client only displays the persisted text.
+
+Example:
+
+```text
+IN
+```
+
+Multiple hooks are stored in stable order:
+
+```text
+IN, IT
+```
 
 ---
 
