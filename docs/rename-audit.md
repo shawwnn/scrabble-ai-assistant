@@ -1,7 +1,6 @@
 # Scrabble Analyzer Rename Audit
 
-Status: local and GitHub/Vercel project rename applied; checkout-folder and
-production-domain follow-up remain to be verified.
+Status: rename applied and externally verified.
 
 Audit date: 2026-12-06 (Asia/Manila)
 
@@ -126,11 +125,10 @@ removed or retained.
 - The repository contains both Vercel and Netlify deployment targets.
 - The Vercel project has been renamed from `scrabble-ai-assistant` to
   `scrabble-analyzer`.
-- The existing production alias is still `scrabble-ai-assistant.vercel.app`.
-- `scrabble-analyzer.vercel.app` currently returns Vercel
-  `DEPLOYMENT_NOT_FOUND` and was not available as a custom-domain match in the
-  project dashboard. A fresh production deployment or Vercel domain step is
-  still required to make the new host live.
+- Production commit `212e225` deployed successfully.
+- `scrabble-analyzer.vercel.app` is attached to Production and loads the app.
+- The legacy `scrabble-ai-assistant.vercel.app` alias now returns a 307
+  redirect to `scrabble-analyzer.vercel.app`, preserving existing links.
 - Vercel warns that the project-name change affects OpenID Connect token
   claims. This repository does not show a Vercel OIDC federation config, but
   that warning is recorded for follow-up.
@@ -222,9 +220,11 @@ GitHub Actions/CI relationship. The remote audit found no GitHub Actions
 workflows, but did find one Builder.io webhook subscribed to pull-request,
 review, issue-comment, and check-run events; it has never been triggered.
 
-Remaining follow-up: rename the local checkout folder, make the new Vercel
-production hostname live, and verify the Builder.io webhook after the GitHub
-repository rename.
+Final state: the local checkout folder, GitHub repository, Git remote, Vercel
+project, production hostname, package metadata, active documentation, and
+agent instructions all use the new identity. The Builder.io webhook remains
+installed and was never triggered during this rename; it should be retained
+unless the owner later decides to remove that integration.
 
 Until these answers are settled, the safest scope is local documentation and
 active-code cleanup only; no GitHub, hosting, database, or destructive archive
