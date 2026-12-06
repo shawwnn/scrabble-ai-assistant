@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, Menu, type LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Sheet,
   SheetContent,
@@ -88,33 +88,6 @@ export default function MobileBoardActionBar({
 
   const secondLevelActions = secondaryActions.slice(0, 4);
   const thirdLevelActions = secondaryActions.slice(4);
-  const actionBarRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const actionBar = actionBarRef.current;
-    const page = actionBar?.closest<HTMLElement>(".app-shell-main");
-    if (!actionBar || !page) return;
-
-    const updatePageInset = () => {
-      page.style.setProperty(
-        "--mobile-board-action-bar-height",
-        `${actionBar.getBoundingClientRect().height}px`,
-      );
-    };
-
-    updatePageInset();
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(updatePageInset);
-    observer?.observe(actionBar);
-    window.addEventListener("resize", updatePageInset);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", updatePageInset);
-      page.style.removeProperty("--mobile-board-action-bar-height");
-    };
-  }, [secondLevelActions.length, thirdLevelActions.length]);
 
   function renderSecondaryAction(action: (typeof secondaryActions)[number]) {
     const Icon = action.icon;
@@ -147,9 +120,8 @@ export default function MobileBoardActionBar({
   return (
     <>
       <div
-        ref={actionBarRef}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgb(15_23_42_/_0.12)] backdrop-blur",
+          "relative z-40 border-t border-border bg-card/95 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgb(15_23_42_/_0.12)] backdrop-blur",
           mobileOnlyClass,
         )}
       >

@@ -1413,7 +1413,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   ];
 
   return (
-    <div className="space-y-4 pb-[var(--mobile-board-action-bar-height,7rem)] sm:space-y-5 xl:pb-6">
+    <div className="space-y-4 sm:space-y-5 xl:pb-6">
       <TileSelectionPreview preview={tileSelectionPreview} />
       <header className="hidden items-center justify-between gap-3 px-3 pt-2 sm:flex sm:px-0 sm:pt-0">
         <Link
