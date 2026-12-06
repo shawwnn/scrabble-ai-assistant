@@ -28,10 +28,12 @@ This is a design and implementation map, not a replacement for automated tests. 
 | Analysis Results | Existing responsive controls | No shared action bar yet | Below board |
 | Fixture Lab | Existing responsive controls | No shared action bar yet | Below board when a fixture is loaded |
 
-The mobile action bar has two persistent controls by default:
+The mobile action bar has two persistent rows by default:
 
-1. `Menu`: opens the grouped action sheet.
-2. The page's primary action: `Analyze board` or `Submit play`.
+1. A secondary row for important contextual actions such as `Analyze` and
+   `Tile swap`.
+2. A primary row with `Menu` and the page's primary action (`Analyze board` or
+   `Submit play`).
 
 The Ongoing Game action bar conditionally adds a third control between Menu and
 Submit play while the opponent is active:
@@ -83,10 +85,6 @@ Analyze board ✨
     │   └── Analyze board ✨
     │
     ├── Load position 📁
-    │   ├── Paste board & rack JSON 📋
-    │   │   ├── Preview
-    │   │   ├── Load JSON
-    │   │   └── Use example format
     │   └── Load reviewed fixture 📁
     │       ├── Choose fixture
     │       ├── Load fixture
@@ -100,6 +98,10 @@ Analyze board ✨
             └── Choose A–Z or ?
 ```
 
+The fixed mobile action bar places `Load JSON` (`Clipboard`) directly between
+`Menu` and `Analyze board`. It opens the JSON sheet without entering the
+hamburger menu.
+
 ### Manual Board layout
 
 ```text
@@ -107,7 +109,7 @@ Board
 ↓
 Current rack input
 ↓
-Fixed Menu / Analyze bar
+Fixed Menu / Load JSON / Analyze bar
 ```
 
 ### Manual Board dialogs and return paths
@@ -133,24 +135,13 @@ Submit play ✓
     │   ├── Pick a tile ✋
     │   │   └── Tile picker sheet
     │   ├── Undo last tile ↩
-    │   ├── Clear move ↩
-    │   └── Analyze turn ✨
-    │       └── Analysis sheet
-    │           ├── Analyze
-    │           ├── Select suggested move
-    │           ├── Load move onto board
-    │           ├── Filter suggestions
-    │           ├── Clear analysis
-    │           └── Analyze anyway after warning
+    │   └── Clear move ↩
     │
     ├── Turn actions
     │   ├── Pass ↩
     │   │   └── Pass warning
     │   │       ├── Keep editing
     │   │       └── Continue and end game
-    │   ├── Exchange tiles 🔀
-    │   │   ├── Select rack tiles
-    │   │   └── Exchange
     │   └── Resign game 🗑
     │       ├── Keep playing
     │       └── Resign game
@@ -176,6 +167,18 @@ Submit play ✓
             └── Confirm delete
 ```
 
+Secondary row above the primary row:
+
+```text
+Analyze ✨      Tile swap 🔀
+```
+
+- `Analyze` (`analyze-turn`) opens the analysis sheet; disabled when the game
+  is read-only, inactive, or no analysis rack is available.
+- `Tile swap` (`tile-swap`) opens the exchange dialog during the user's turn;
+  disabled while a move is pending or the rack is empty.
+- Both actions return to the board when their sheet or dialog closes.
+
 ### Ongoing Game actions in the board flow
 
 These actions are part of the board/rack interaction rather than the grouped menu:
@@ -198,7 +201,7 @@ These actions are part of the board/rack interaction rather than the grouped men
 | Tile picker sheet | Type, choose A–Z/?, undo, clear | Close sheet → board |
 | Analysis sheet | Analyze, select move, load placements, filters, clear analysis | Close sheet → board |
 | Exchange dialog | Select rack tiles, exchange | Confirm or close → board |
-| Bag picker | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty | Confirm or close → board |
+| Bag picker | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow | Confirm or close → board |
 | Replenishment sheet | Retry picking, confirm & save | Confirm or close → board |
 | Dictionary warning | Continue to replenishment or cancel | Continue → replacement flow; cancel → board |
 | Pass warning | Keep editing or continue/end game | Choice → board/game state |
@@ -292,3 +295,16 @@ Whenever an action ability is added, edited, moved, renamed, or deleted:
 - Documented the Lucide SVG icon vocabulary.
 - Documented responsive breakpoints and board/rack placement.
 - Added the maintenance protocol for future action changes.
+
+### 2026-12-06 — Compact game action and bag-picker mobile flow
+
+- Moved `Analyze` and `Tile swap` into the fixed secondary row for Ongoing Game.
+- Kept the opponent observed-tiles square action in the primary row only during
+  the opponent's turn.
+- Documented the mobile bag picker as an 80%-height bottom sheet with the
+  existing close control and a direct return to the board.
+
+### 2026-12-06 — Direct Manual Board JSON action
+
+- Added the `load-json` mobile quick action beside `Analyze board`.
+- Removed JSON loading from the Manual Board hamburger menu.

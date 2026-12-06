@@ -29,6 +29,13 @@ export type MobileBoardActionGroup = {
 
 type Props = {
   mobileBreakpoint?: "md" | "lg" | "xl";
+  secondaryActions?: Array<{
+    id: string;
+    label: string;
+    icon: LucideIcon;
+    onClick: () => void;
+    disabled?: boolean;
+  }>;
   secondary?: {
     label: string;
     icon: LucideIcon;
@@ -56,6 +63,7 @@ type MenuLevel = {
 
 export default function MobileBoardActionBar({
   mobileBreakpoint = "md",
+  secondaryActions = [],
   secondary,
   primary,
   groups,
@@ -90,52 +98,73 @@ export default function MobileBoardActionBar({
           mobileOnlyClass,
         )}
       >
-        <div className="mx-auto flex max-w-xl items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            className="inline-flex h-12 min-w-[5.25rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-background px-3 text-[11px] font-bold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            aria-label="Open board actions"
-          >
-            <Menu className="h-5 w-5" aria-hidden="true" />
-            <span>Menu</span>
-          </button>
-          {secondary && SecondaryIcon && (
+        <div className="mx-auto flex max-w-xl flex-col gap-2">
+          {secondaryActions.length > 0 && (
+            <div className="flex items-center gap-2">
+              {secondaryActions.map((action) => {
+                const Icon = action.icon;
+                return (
+                  <button
+                    type="button"
+                    key={action.id}
+                    onClick={action.onClick}
+                    disabled={action.disabled}
+                    className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-xs font-bold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <span>{action.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={secondary.onClick}
-              disabled={secondary.disabled}
-              aria-label={secondary.label}
-              title={secondary.label}
-              className={cn(
-                "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-                secondary.tone === "opponent"
-                  ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
-                  : "border-border bg-background text-foreground hover:bg-muted",
-              )}
+              onClick={() => setMenuOpen(true)}
+              className="inline-flex h-12 min-w-[5.25rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-background px-3 text-[11px] font-bold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              aria-label="Open board actions"
             >
-              <SecondaryIcon className="h-5 w-5" aria-hidden="true" />
+              <Menu className="h-5 w-5" aria-hidden="true" />
+              <span>Menu</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={primary.onClick}
-            disabled={primary.disabled || primary.busy}
-            aria-busy={primary.busy}
-            className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
-          >
-            {primary.busy ? (
-              <span
-                aria-hidden="true"
-                className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
-              />
-            ) : (
-              <PrimaryIcon className="h-5 w-5" aria-hidden="true" />
+            {secondary && SecondaryIcon && (
+              <button
+                type="button"
+                onClick={secondary.onClick}
+                disabled={secondary.disabled}
+                aria-label={secondary.label}
+                title={secondary.label}
+                className={cn(
+                  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                  secondary.tone === "opponent"
+                    ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
+                    : "border-border bg-background text-foreground hover:bg-muted",
+                )}
+              >
+                <SecondaryIcon className="h-5 w-5" aria-hidden="true" />
+              </button>
             )}
-            <span>
-              {primary.busy ? (primary.busyLabel ?? "Working…") : primary.label}
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={primary.onClick}
+              disabled={primary.disabled || primary.busy}
+              aria-busy={primary.busy}
+              className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+            >
+              {primary.busy ? (
+                <span
+                  aria-hidden="true"
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
+                />
+              ) : (
+                <PrimaryIcon className="h-5 w-5" aria-hidden="true" />
+              )}
+              <span>
+                {primary.busy ? (primary.busyLabel ?? "Working…") : primary.label}
+              </span>
+            </button>
+          </div>
         </div>
         {status && (
           <p className="mx-auto mt-1.5 max-w-xl truncate text-center text-[11px] font-semibold text-muted-foreground">

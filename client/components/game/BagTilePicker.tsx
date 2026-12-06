@@ -128,7 +128,7 @@ export default function BagTilePicker({
 
   return (
     <div
-      className="bag-tile-picker space-y-7 overflow-y-auto pr-1"
+      className="bag-tile-picker min-h-0 flex-1 space-y-3 overflow-visible pr-0 md:space-y-7 md:overflow-y-auto md:pr-1"
       data-tile-hotkeys="true"
     >
       <div

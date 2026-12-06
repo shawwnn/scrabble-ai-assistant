@@ -1246,14 +1246,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           disabled: !Object.keys(pending).length,
           onSelect: clearPendingMove,
         },
-        {
-          id: "analyze-turn",
-          label: "Analyze turn",
-          description: "Open ranked move suggestions for the current position.",
-          icon: Sparkles,
-          disabled: !canAct || !analysisRack.length,
-          onSelect: () => setAnalysisOpen(true),
-        },
       ],
     },
     {
@@ -1269,18 +1261,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           icon: RotateCcw,
           disabled: !canAct || Object.keys(pending).length > 0,
           onSelect: () => submitPass(),
-        },
-        {
-          id: "exchange",
-          label: "Exchange tiles",
-          description: "Select one or more tiles to exchange with the bag.",
-          icon: Shuffle,
-          disabled:
-            !canAct || Object.keys(pending).length > 0 || !workingRack.length,
-          onSelect: () => {
-            setExchangeSelection([]);
-            setExchangeOpen(true);
-          },
         },
         {
           id: "resign",
@@ -1830,6 +1810,36 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       </section>
       <MobileBoardActionBar
         mobileBreakpoint="xl"
+        secondaryActions={
+          !isCompleted && !navigation.isHistorical
+            ? [
+                {
+                  id: "analyze-turn",
+                  label: "Analyze",
+                  icon: Sparkles,
+                  disabled: !canAct || !analysisRack.length,
+                  onClick: () => setAnalysisOpen(true),
+                },
+                ...(currentPlayer?.role === "user"
+                  ? [
+                      {
+                        id: "tile-swap",
+                        label: "Tile swap",
+                        icon: Shuffle,
+                        disabled:
+                          !canAct ||
+                          Object.keys(pending).length > 0 ||
+                          !workingRack.length,
+                        onClick: () => {
+                          setExchangeSelection([]);
+                          setExchangeOpen(true);
+                        },
+                      },
+                    ]
+                  : []),
+              ]
+            : []
+        }
         secondary={
           !isCompleted &&
           !navigation.isHistorical &&
@@ -2015,20 +2025,20 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           }
         }}
       >
-        <DialogContent className="w-[calc(100%-1rem)] max-w-5xl rounded-2xl p-4 sm:w-[calc(100%-2rem)] sm:p-6">
+        <DialogContent className="mobile-bag-picker-dialog w-full max-w-none rounded-t-3xl p-3 md:w-[calc(100%-2rem)] md:max-w-5xl md:rounded-2xl md:p-6">
           <DialogHeader className="pr-14 text-left">
-            <DialogTitle className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              {game.bagCount} tiles remaining in the bag
+            <DialogTitle className="text-xl font-semibold tracking-tight md:text-3xl">
+              {bagPickerMode === "opponent-tiles"
+                ? "Pick opponent tiles"
+                : "Pick tiles for my rack"}
             </DialogTitle>
-            {bagPickerMode !== "user-rack" && (
-              <DialogDescription>
-                {bagPickerMode === "replacement"
-                  ? `Select exactly ${replenishmentAction?.replacementCount ?? 0} replacement tile${replenishmentAction?.replacementCount === 1 ? "" : "s"} before ending your turn.`
-                  : "Select the tiles the opponent used. Only tiles placed on the board are removed from the bag."}
-              </DialogDescription>
-            )}
+            <DialogDescription className="hidden md:block">
+              {bagPickerMode === "opponent-tiles"
+                ? "Select the tiles the opponent used. Only tiles placed on the board are removed from the bag."
+                : `${game.bagCount} tiles remain in the bag.`}
+            </DialogDescription>
           </DialogHeader>
-          <div className="h-px bg-border" />
+          <div className="hidden h-px bg-border md:block" />
           <BagTilePicker
             bag={game.bag}
             board={game.board}
@@ -2038,7 +2048,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             onToggle={toggleBagSelection}
           />
           {bagPickerMode === "opponent-tiles" && (
-            <label className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+            <label className="hidden items-center gap-2 text-sm font-semibold text-muted-foreground md:flex">
               <input
                 type="checkbox"
                 checked={observedRackEmpty}
