@@ -110,7 +110,7 @@ export default function AppShell() {
         <main
           className="app-shell-main mx-auto w-full min-w-0 max-w-[1500px]"
         >
-          <header className="mb-6 flex items-center gap-3">
+          <header className="mb-2 flex items-center gap-3 md:mb-6">
             <button
               type="button"
               aria-label="Open navigation"
