@@ -3059,7 +3059,7 @@ function ScoreCard({
         </div>
         <div className="shrink-0 text-right">
           {active && (
-            <span className="block text-[9px] font-extrabold uppercase tracking-[0.16em] text-primary-foreground/75">
+            <span className="hidden text-[9px] font-extrabold uppercase tracking-[0.16em] text-primary-foreground/75 sm:block">
               Active
             </span>
           )}
