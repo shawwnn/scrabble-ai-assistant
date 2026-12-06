@@ -1,6 +1,6 @@
 import { Menu, RefreshCw } from "lucide-react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import AuthButton from "@/components/auth/AuthButton";
 import { useAuth } from "@/auth/AuthProvider";
 import BrandLockup from "@/components/BrandLockup";
@@ -16,6 +16,10 @@ const privateNav = [
   { to: "/games/new", label: "New Game", end: true },
   { to: "/history", label: "Game History", end: true },
 ];
+
+export type AppShellOutletContext = {
+  setPageTitle: (title: string | null) => void;
+};
 
 function getPageTitle(pathname: string): string {
   if (pathname === "/analyzer") return "Dashboard / Practice Hub / Analysis History";
@@ -36,12 +40,29 @@ function getPageTitle(pathname: string): string {
 export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [pageTitleOverride, setPageTitleOverride] = useState<{
+    pathname: string;
+    title: string;
+  } | null>(null);
   const location = useLocation();
   const { user } = useAuth();
   const isGame = location.pathname.startsWith("/games/");
   const isManualAnalyzer = location.pathname === "/analyzer/manual";
   const mobileBreakpoint = isGame ? "xl:hidden" : "lg:hidden";
-  const pageTitle = getPageTitle(location.pathname);
+  const defaultPageTitle = getPageTitle(location.pathname);
+  const pageTitle =
+    pageTitleOverride?.pathname === location.pathname
+      ? pageTitleOverride.title
+      : defaultPageTitle;
+
+  const setPageTitle = useCallback(
+    (title: string | null) => {
+      setPageTitleOverride(
+        title ? { pathname: location.pathname, title } : null,
+      );
+    },
+    [location.pathname],
+  );
 
   function refreshApp(): void {
     setRefreshing(true);
@@ -144,7 +165,7 @@ export default function AppShell() {
               </button>
             )}
           </header>
-          <Outlet />
+          <Outlet context={{ setPageTitle }} />
         </main>
       </div>
     </div>

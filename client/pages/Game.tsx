@@ -22,8 +22,10 @@ import {
   Navigate,
   useLocation,
   useNavigate,
+  useOutletContext,
   useParams,
 } from "react-router-dom";
+import type { AppShellOutletContext } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import MobileBoardActionBar, {
@@ -178,7 +180,7 @@ function PersistedGameShell({ gameId }: { gameId: string }) {
 
   return (
     <div className="space-y-4 pb-6 sm:space-y-5">
-      <header className="flex items-center justify-between gap-3 px-3 pt-2 sm:px-0 sm:pt-0">
+      <header className="hidden items-center justify-between gap-3 px-3 pt-2 sm:flex sm:px-0 sm:pt-0">
         <Link
           to="/games"
           className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground hover:text-foreground"
@@ -195,27 +197,31 @@ function PersistedGameShell({ gameId }: { gameId: string }) {
           score={String(user?.score ?? 0)}
           label={currentPlayer?.role === "user" ? "Your turn" : "You"}
           active={currentPlayer?.role === "user"}
+          side="start"
         />
         <ScoreCard
           name={opponent?.name ?? game.opponentName}
           score={String(opponent?.score ?? 0)}
           label={
-            currentPlayer?.role === "opponent" ? "Opponent’s turn" : "Opponent"
+            currentPlayer?.role === "opponent"
+              ? `${opponent?.name ?? game.opponentName}'s turn`
+              : "Opponent"
           }
           active={currentPlayer?.role === "opponent"}
+          side="end"
         />
       </div>
       <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-1 sm:mb-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {isCompleted ? "Final board" : "Current board"}
             </p>
-            <h1 className="text-lg font-bold">
+            <h1 className="hidden text-lg font-bold sm:block">
               {isCompleted ? "Review this game" : "Annotate the game"}
             </h1>
           </div>
-          <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+          <span className="hidden rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground sm:inline-flex">
             {game.turns.length} turns saved
           </span>
         </div>
@@ -289,6 +295,7 @@ function PersistedGameShell({ gameId }: { gameId: string }) {
 function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { setPageTitle } = useOutletContext<AppShellOutletContext>();
   const isMobile = useIsMobile();
   const [game, setGame] = useState<PersistedGame | null>(null);
   const [loading, setLoading] = useState(true);
@@ -389,6 +396,21 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const currentPlayer = game?.players.find(
     (player) => player.id === game.currentPlayerId,
   );
+  const turnTitle =
+    game?.status === "completed"
+      ? "Game history"
+      : currentPlayer?.role === "user"
+        ? "Your Turn"
+        : currentPlayer
+          ? `${currentPlayer.name}'s Turn`
+          : "Game in Progress";
+
+  useEffect(() => {
+    if (!game) return;
+    setPageTitle(turnTitle);
+    return () => setPageTitle(null);
+  }, [game, setPageTitle, turnTitle]);
+
   const displayedBoard =
     game && navigation.isCurrent
       ? game.board
@@ -1383,7 +1405,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   return (
     <div className="space-y-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:space-y-5 xl:pb-6">
       <TileSelectionPreview preview={tileSelectionPreview} />
-      <header className="flex items-center justify-between gap-3 px-3 pt-2 sm:px-0 sm:pt-0">
+      <header className="hidden items-center justify-between gap-3 px-3 pt-2 sm:flex sm:px-0 sm:pt-0">
         <Link
           to="/games"
           className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground hover:text-foreground"
@@ -1391,7 +1413,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           ← Games
         </Link>
         <span className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-          {isCompleted ? "Game history" : "Ongoing game"}
+          {turnTitle}
         </span>
         <Button
           type="button"
@@ -1417,14 +1439,18 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           score={String(user?.score ?? 0)}
           label={currentPlayer?.role === "user" ? "Your turn" : "You"}
           active={currentPlayer?.role === "user"}
+          side="start"
         />
         <ScoreCard
           name={opponent?.name ?? game.opponentName}
           score={String(opponent?.score ?? 0)}
           label={
-            currentPlayer?.role === "opponent" ? "Opponent’s turn" : "Opponent"
+            currentPlayer?.role === "opponent"
+              ? `${opponent?.name ?? game.opponentName}'s turn`
+              : "Opponent"
           }
           active={currentPlayer?.role === "opponent"}
+          side="end"
         />
       </div>
       {!isCompleted && !navigation.isHistorical && currentPlayer && (
@@ -1434,16 +1460,16 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         />
       )}
       <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-1 sm:mb-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {isCompleted ? "Final board" : "Current board"}
             </p>
-            <h1 className="text-lg font-bold">
+            <h1 className="hidden text-lg font-bold sm:block">
               {isCompleted ? "Review this game" : "Annotate the game"}
             </h1>
           </div>
-          <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+          <span className="hidden rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground sm:inline-flex">
             {game.turns.length} turns saved
           </span>
         </div>
@@ -2414,12 +2440,14 @@ function PrototypeGame() {
               score={String(score)}
               label={firstPlayerLabel}
               active={moveMode === "first"}
+              side="start"
             />
             <ScoreCard
               name="John Doe"
               score="312"
               label={secondPlayerLabel}
               active={moveMode === "second"}
+              side="end"
             />
           </div>
           <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
@@ -3004,31 +3032,37 @@ function ScoreCard({
   score,
   label,
   active = false,
+  side = "start",
 }: {
   name: string;
   score: string;
   label: string;
   active?: boolean;
+  side?: "start" | "end";
 }) {
+  const isEnd = side === "end";
+
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border p-3 transition sm:p-4 ${active ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20 ring-2 ring-primary/20" : "border-border bg-card text-foreground"}`}
+      className={`relative min-w-0 overflow-hidden rounded-2xl border p-2.5 transition sm:p-3 ${active ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20 ring-2 ring-primary/20" : "border-border bg-card text-foreground"}`}
     >
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div
+        className={`flex min-w-0 items-center gap-2 sm:gap-3 ${isEnd ? "flex-row-reverse" : ""}`}
+      >
         <div
           className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold sm:h-10 sm:w-10 ${active ? "bg-primary-foreground/15 text-primary-foreground" : "bg-primary/10 text-primary"}`}
         >
-          {name[0]}
+          {name[0]?.toUpperCase() ?? "?"}
         </div>
-        <div className="flex-1">
+        <div className={`min-w-0 flex-1 ${isEnd ? "text-right" : ""}`}>
           <p
             className={`text-[10px] ${active ? "text-primary-foreground/75" : "text-muted-foreground"}`}
           >
             {label}
           </p>
-          <p className="text-sm font-semibold">{name}</p>
+          <FittedPlayerName name={name} />
         </div>
-        <div className="text-right">
+        <div className="shrink-0 text-right">
           {active && (
             <span className="block text-[9px] font-extrabold uppercase tracking-[0.16em] text-primary-foreground/75">
               Active
@@ -3038,6 +3072,60 @@ function ScoreCard({
         </div>
       </div>
     </div>
+  );
+}
+
+function FittedPlayerName({ name }: { name: string }) {
+  const nameRef = useRef<HTMLParagraphElement>(null);
+  const [displayName, setDisplayName] = useState(name);
+
+  useEffect(() => {
+    const element = nameRef.current;
+    if (!element) return;
+
+    const words = name.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) {
+      setDisplayName("");
+      return;
+    }
+
+    const fitName = () => {
+      const availableWidth = element.clientWidth;
+      if (!availableWidth) return;
+
+      const context = document.createElement("canvas").getContext("2d");
+      if (!context) return;
+
+      const styles = window.getComputedStyle(element);
+      context.font = `${styles.fontStyle} ${styles.fontWeight} ${styles.fontSize} ${styles.fontFamily}`;
+
+      let fittedName = words[0];
+      for (const word of words.slice(1)) {
+        const candidate = `${fittedName} ${word}`;
+        if (context.measureText(candidate).width > availableWidth) break;
+        fittedName = candidate;
+      }
+
+      setDisplayName(fittedName);
+    };
+
+    fitName();
+    if (typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(fitName);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [name]);
+
+  return (
+    <p
+      ref={nameRef}
+      title={displayName === name ? undefined : name}
+      aria-label={name}
+      className="min-w-0 truncate whitespace-nowrap text-sm font-semibold leading-tight"
+    >
+      {displayName}
+    </p>
   );
 }
 
@@ -3054,7 +3142,7 @@ function TurnStatusBanner({
   return (
     <section
       aria-label="Current turn"
-      className={`flex items-center gap-3 rounded-2xl border px-3 py-3 shadow-sm sm:px-4 ${isOpponent ? "border-amber-300 bg-amber-100 text-amber-950" : "border-primary/40 bg-primary text-primary-foreground"}`}
+      className={`hidden items-center gap-3 rounded-2xl border px-3 py-3 shadow-sm sm:flex sm:px-4 ${isOpponent ? "border-amber-300 bg-amber-100 text-amber-950" : "border-primary/40 bg-primary text-primary-foreground"}`}
     >
       <div
         className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${isOpponent ? "bg-amber-200 text-amber-900" : "bg-primary-foreground/15 text-primary-foreground"}`}
