@@ -29,6 +29,13 @@ export type MobileBoardActionGroup = {
 
 type Props = {
   mobileBreakpoint?: "md" | "lg" | "xl";
+  secondary?: {
+    label: string;
+    icon: LucideIcon;
+    onClick: () => void;
+    disabled?: boolean;
+    tone?: "default" | "opponent";
+  };
   primary: {
     label: string;
     busyLabel?: string;
@@ -49,6 +56,7 @@ type MenuLevel = {
 
 export default function MobileBoardActionBar({
   mobileBreakpoint = "md",
+  secondary,
   primary,
   groups,
   status,
@@ -56,6 +64,7 @@ export default function MobileBoardActionBar({
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuLevel, setMenuLevel] = useState<MenuLevel | null>(null);
   const PrimaryIcon = primary.icon;
+  const SecondaryIcon = secondary?.icon;
   const mobileOnlyClass =
     mobileBreakpoint === "xl"
       ? "xl:hidden"
@@ -91,6 +100,23 @@ export default function MobileBoardActionBar({
             <Menu className="h-5 w-5" aria-hidden="true" />
             <span>Menu</span>
           </button>
+          {secondary && SecondaryIcon && (
+            <button
+              type="button"
+              onClick={secondary.onClick}
+              disabled={secondary.disabled}
+              aria-label={secondary.label}
+              title={secondary.label}
+              className={cn(
+                "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                secondary.tone === "opponent"
+                  ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
+                  : "border-border bg-background text-foreground hover:bg-muted",
+              )}
+            >
+              <SecondaryIcon className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={primary.onClick}

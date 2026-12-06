@@ -1312,17 +1312,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           onSelect: () => openBagPicker("user-rack"),
         },
         {
-          id: "observed-tiles",
-          label: "Pick observed opponent tiles",
-          description: "Use bag tiles as a temporary rack for the opponent.",
-          icon: Eye,
-          disabled:
-            !canAct ||
-            currentPlayer?.role !== "opponent" ||
-            workingRack.length >= 7,
-          onSelect: () => openBagPicker("opponent-tiles"),
-        },
-        {
           id: "replacement-tiles",
           label: "Pick replacement tiles",
           description:
@@ -1636,7 +1625,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       {!isCompleted &&
         !navigation.isHistorical &&
         currentPlayer?.role === "opponent" && (
-          <section className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+          <section className="hidden rounded-2xl border border-border bg-card p-3 shadow-sm xl:block sm:p-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Observed opponent rack
             </p>
@@ -1841,6 +1830,19 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       </section>
       <MobileBoardActionBar
         mobileBreakpoint="xl"
+        secondary={
+          !isCompleted &&
+          !navigation.isHistorical &&
+          currentPlayer?.role === "opponent"
+            ? {
+                label: "Pick observed opponent tiles",
+                icon: PackageOpen,
+                tone: "opponent",
+                disabled: !canAct || workingRack.length >= 7,
+                onClick: () => openBagPicker("opponent-tiles"),
+              }
+            : undefined
+        }
         primary={{
           label:
             isCompleted || navigation.isHistorical
@@ -2035,6 +2037,16 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             disabled={actionLoading}
             onToggle={toggleBagSelection}
           />
+          {bagPickerMode === "opponent-tiles" && (
+            <label className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={observedRackEmpty}
+                onChange={(event) => setObservedRackEmpty(event.target.checked)}
+              />
+              Observed rack is empty after this play
+            </label>
+          )}
           <Button
             disabled={
               !bagSelection.length ||

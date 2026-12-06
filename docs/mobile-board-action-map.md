@@ -28,10 +28,16 @@ This is a design and implementation map, not a replacement for automated tests. 
 | Analysis Results | Existing responsive controls | No shared action bar yet | Below board |
 | Fixture Lab | Existing responsive controls | No shared action bar yet | Below board when a fixture is loaded |
 
-The mobile action bar has two persistent controls:
+The mobile action bar has two persistent controls by default:
 
 1. `Menu`: opens the grouped action sheet.
 2. The page's primary action: `Analyze board` or `Submit play`.
+
+The Ongoing Game action bar conditionally adds a third control between Menu and
+Submit play while the opponent is active:
+
+3. `Pick observed opponent tiles` (`PackageOpen`): amber square quick action;
+   hidden during the user's turn; opens the opponent observed-tiles bag picker.
 
 The action sheet always provides `Return to board`. Nested sheets and dialogs must close back to the board context.
 
@@ -153,9 +159,6 @@ Submit play ✓
     │   ├── Pick from bag
     │   │   ├── Select tiles
     │   │   └── Place on my rack
-    │   ├── Pick observed opponent tiles
-    │   │   ├── Select tiles
-    │   │   └── Use observed tiles
     │   └── Pick replacement tiles
     │       ├── Retry picking
     │       └── Confirm & save
@@ -184,6 +187,9 @@ These actions are part of the board/rack interaction rather than the grouped men
 - Choose a blank tile's letter.
 - View or replenish the rack.
 - Review saved turns with the turn pager.
+- During the opponent's turn, the sticky amber `Pick observed opponent tiles`
+  quick action opens the bag picker directly; the full observed-rack card remains
+  desktop-only.
 
 ### Ongoing Game dialogs and return paths
 
@@ -192,7 +198,7 @@ These actions are part of the board/rack interaction rather than the grouped men
 | Tile picker sheet | Type, choose A–Z/?, undo, clear | Close sheet → board |
 | Analysis sheet | Analyze, select move, load placements, filters, clear analysis | Close sheet → board |
 | Exchange dialog | Select rack tiles, exchange | Confirm or close → board |
-| Bag picker | Select inventory tiles, place/use selected tiles | Confirm or close → board |
+| Bag picker | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty | Confirm or close → board |
 | Replenishment sheet | Retry picking, confirm & save | Confirm or close → board |
 | Dictionary warning | Continue to replenishment or cancel | Continue → replacement flow; cancel → board |
 | Pass warning | Keep editing or continue/end game | Choice → board/game state |
