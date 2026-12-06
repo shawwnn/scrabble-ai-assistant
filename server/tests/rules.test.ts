@@ -199,4 +199,23 @@ describe("validateMove", () => {
     expect(result.score).toBe(25);
     expect(result.words).toEqual(expect.arrayContaining(["BIFID", "BO", "IN", "FE"]));
   });
+
+  test("does not reuse a previous turn's pending flag or premium", () => {
+    const board: Board = {
+      "7,7": {
+        letter: "A",
+        points: 1,
+        pending: true,
+      },
+    };
+    const pending: Board = {
+      "7,8": tile("T", 1),
+    };
+
+    const result = validateMove(board, pending);
+
+    expect(result.status).toBe("valid");
+    expect(result.words).toEqual(["AT"]);
+    expect(result.score).toBe(2);
+  });
 });

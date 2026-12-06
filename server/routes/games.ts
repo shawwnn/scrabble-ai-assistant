@@ -8,7 +8,12 @@ import type {
   GameEndReason,
 } from "@shared/game";
 import { tilePoints } from "../../shared/tiles.js";
-import { validateMove, type Board, type BoardTile } from "../game/rules.js";
+import {
+  normalizeBoard,
+  validateMove,
+  type Board,
+  type BoardTile,
+} from "../game/rules.js";
 import type { RequestAuth } from "../auth/request-auth.js";
 import {
   nextPassStreak,
@@ -157,7 +162,7 @@ async function loadGame(gameId: string, currentOwnerId: string) {
     endedBy: game.ended_by,
     endedAt: game.ended_at,
     opponentName: game.opponent_name,
-    board: game.board ?? {},
+    board: normalizeBoard(game.board ?? {}),
     bag,
     bagCount: bag.length,
     players: memberships.map((membership) => ({
@@ -179,7 +184,7 @@ async function loadGame(gameId: string, currentOwnerId: string) {
       words: Array.isArray(turn.words) ? turn.words : [],
       score: turn.score,
       actionType: turn.action_type,
-      boardAfter: turn.board_after,
+      boardAfter: normalizeBoard((turn.board_after ?? {}) as Board),
       passStreakAfter: turn.pass_streak_after,
       createdAt: turn.created_at,
     })),
@@ -831,7 +836,7 @@ router.post("/:gameId/actions", async (req, res) => {
         error: `These words were not found in NWL or CSW: ${dictionary.invalidWords.join(", ")}.`,
       });
 
-    const boardAfter = { ...game.board, ...pending };
+    const boardAfter = normalizeBoard({ ...game.board, ...pending });
     const manualRack = input.manualRack === true;
     const replacementTileIds = Array.isArray(input.replacementTileIds)
       ? input.replacementTileIds.map(String)
@@ -1136,7 +1141,7 @@ router.post("/:gameId/moves", async (req, res) => {
       ...player.rack.filter((tile) => !usedTileIds.has(tile.id)),
       ...drawn,
     ];
-    const boardAfter = { ...game.board, ...pending };
+    const boardAfter = normalizeBoard({ ...game.board, ...pending });
     const nextPlayer =
       game.players.find(
         (candidate) => candidate.turnOrder !== player.turnOrder,

@@ -16,7 +16,6 @@ import {
   Shuffle,
   Sparkles,
   Trash2,
-  UserRound,
   Undo2,
 } from "lucide-react";
 import {
@@ -66,6 +65,7 @@ import {
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import RackTileRow from "@/components/RackTileRow";
 import GameAnalysisPanel from "@/components/game/GameAnalysisPanel";
+import LastMoveIndicator from "@/components/game/LastMoveIndicator";
 import ReplayStateBanner from "@/components/game/ReplayStateBanner";
 import TurnPager from "@/components/game/TurnPager";
 import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
@@ -80,6 +80,7 @@ import {
   submitGameAction,
   type PersistedGame,
 } from "@/lib/game-api";
+import { getGameStatusMessage } from "@/lib/game-status";
 import {
   getUnseenCounts,
   moveHistory,
@@ -406,6 +407,14 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const currentPlayer = game?.players.find(
     (player) => player.id === game.currentPlayerId,
   );
+  const gameStatusMessage = game
+    ? getGameStatusMessage({
+        state: "ready",
+        currentPlayerId: game.currentPlayerId,
+        players: game.players,
+        turns: game.turns,
+      })
+    : getGameStatusMessage({ state: "loading" });
   const turnTitle =
     game?.status === "completed"
       ? "Game history"
@@ -1443,6 +1452,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           {deleteError}
         </p>
       )}
+      {!isCompleted && <LastMoveIndicator status={gameStatusMessage} />}
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <ScoreCard
           name={user?.name ?? "You"}
@@ -1463,12 +1473,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           side="end"
         />
       </div>
-      {!isCompleted && !navigation.isHistorical && currentPlayer && (
-        <TurnStatusBanner
-          playerName={currentPlayer.name}
-          role={currentPlayer.role}
-        />
-      )}
       <section className="rounded-2xl border-0 bg-transparent p-0 shadow-none sm:rounded-2xl sm:border sm:border-border sm:bg-card sm:p-4 sm:shadow-sm">
         <div className="hidden items-center justify-between gap-2 px-1 sm:flex sm:mb-3">
           <div>
@@ -3208,47 +3212,6 @@ function FittedPlayerName({ name }: { name: string }) {
     >
       {displayName}
     </p>
-  );
-}
-
-function TurnStatusBanner({
-  playerName,
-  role,
-}: {
-  playerName: string;
-  role: "user" | "opponent";
-}) {
-  const isOpponent = role === "opponent";
-  const Icon = isOpponent ? Eye : UserRound;
-
-  return (
-    <section
-      aria-label="Current turn"
-      className={`hidden items-center gap-3 rounded-2xl border px-3 py-3 shadow-sm sm:flex sm:px-4 ${isOpponent ? "border-amber-300 bg-amber-100 text-amber-950" : "border-primary/40 bg-primary text-primary-foreground"}`}
-    >
-      <div
-        className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${isOpponent ? "bg-amber-200 text-amber-900" : "bg-primary-foreground/15 text-primary-foreground"}`}
-      >
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-extrabold uppercase tracking-[0.14em]">
-          {isOpponent ? "Opponent’s turn" : "Your turn"}
-        </p>
-        <p
-          className={`mt-0.5 text-sm font-medium ${isOpponent ? "text-amber-900/80" : "text-primary-foreground/80"}`}
-        >
-          {isOpponent
-            ? `Record ${playerName}'s move: pick observed tiles, then place them on the board.`
-            : "Select a tile from your rack, then place it on the board."}
-        </p>
-      </div>
-      <span
-        className={`hidden shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider sm:inline-flex ${isOpponent ? "bg-amber-200 text-amber-900" : "bg-primary-foreground/15 text-primary-foreground"}`}
-      >
-        Active
-      </span>
-    </section>
   );
 }
 

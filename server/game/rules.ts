@@ -18,6 +18,26 @@ export type MoveValidation = {
 
 export type Board = Record<string, BoardTile>;
 
+/**
+ * Remove draft-only flags before a board becomes authoritative game state.
+ *
+ * `pending` identifies tiles in the move currently being validated. It must
+ * never survive into a persisted board, otherwise a later turn can reactivate
+ * old premium squares or count old tiles toward a bingo.
+ */
+export function normalizeBoard(board: Board): Board {
+  const normalized: Board = {};
+
+  for (const [key, tile] of Object.entries(board)) {
+    const normalizedTile = { ...tile };
+    delete normalizedTile.pending;
+    delete normalizedTile.preview;
+    normalized[key] = normalizedTile;
+  }
+
+  return normalized;
+}
+
 const tilePoints: Record<string, number> = {
   A: 1,
   B: 3,
@@ -433,6 +453,8 @@ function validateContinuity(
 }
 
 export function validateMove(board: Board, pending: Board): MoveValidation {
+  const stableBoard = normalizeBoard(board);
+
   if (!Object.keys(pending).length) {
     return {
       status: "unchanged",
@@ -448,25 +470,25 @@ export function validateMove(board: Board, pending: Board): MoveValidation {
     return placementError;
   }
 
-  const firstMoveError = validateFirstMove(board, pending);
+  const firstMoveError = validateFirstMove(stableBoard, pending);
 
   if (firstMoveError) {
     return firstMoveError;
   }
 
-  const connectionError = validateConnection(board, pending);
+  const connectionError = validateConnection(stableBoard, pending);
 
   if (connectionError) {
     return connectionError;
   }
 
-  const continuityError = validateContinuity(board, pending);
+  const continuityError = validateContinuity(stableBoard, pending);
 
   if (continuityError) {
     return continuityError;
   }
 
-  const cells = { ...board, ...pending };
+  const cells = { ...stableBoard, ...pending };
   const moveTiles = Object.entries(cells).map(([key, tile]) => ({ key, letter: tile.letter, tile }));
   const formedWords = collectWordsFromMove(moveTiles);
   const words = formedWords.map(({ word }) => word);

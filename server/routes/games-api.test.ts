@@ -505,6 +505,17 @@ describe("private annotated game routes", () => {
     expect(response.status).toBe(200);
     expect(state.games[0].bag).toHaveLength(0);
     expect(state.games[0].current_player_id).toBe(userPlayerId);
+    expect(state.games[0].board).toEqual({
+      "7,7": { letter: "A", points: 1 },
+      "7,8": { letter: "T", points: 1 },
+    });
+    expect(state.gamePlayers[1].score).toBe(4);
+    expect(state.turns[0]).toMatchObject({
+      player_id: opponentPlayerId,
+      action_type: "play",
+      words: ["AT"],
+      score: 4,
+    });
   });
 
   it("replenishes a manually exchanged rack before ending the turn", async () => {
@@ -616,10 +627,13 @@ describe("private annotated game routes", () => {
       pass_streak: 0,
     });
     expect(state.gamePlayers[0].rack).toHaveLength(2);
+    expect(state.gamePlayers[0].score).toBe(4);
     expect(state.turns[0]).toMatchObject({
       turn_number: 1,
+      player_id: userPlayerId,
       action_type: "play",
       words: ["AT"],
+      score: 4,
     });
   });
 
@@ -646,6 +660,45 @@ describe("private annotated game routes", () => {
       turn_number: 1,
       action_type: "exchange",
       score: 0,
+    });
+  });
+
+  it("restores the saved move when the game is reopened", async () => {
+    state.games[0].bag = [
+      { id: "bag-a", letter: "A", points: 1 },
+      { id: "bag-b", letter: "B", points: 3 },
+    ];
+    state.gamePlayers[0].rack = [
+      { id: "rack-a", letter: "A", points: 1 },
+      { id: "rack-t", letter: "T", points: 1 },
+    ];
+
+    const saved = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: userPlayerId,
+      placements: [
+        { row: 7, col: 7, tileId: "rack-a", letter: "A" },
+        { row: 7, col: 8, tileId: "rack-t", letter: "T" },
+      ],
+    });
+    expect(saved.status).toBe(200);
+
+    const reopened = await request(`/api/games/${gameId}`);
+    const body = await reopened.json();
+
+    expect(reopened.status).toBe(200);
+    expect(body.currentPlayerId).toBe(opponentPlayerId);
+    expect(body.board).toEqual({
+      "7,7": { letter: "A", points: 1 },
+      "7,8": { letter: "T", points: 1 },
+    });
+    expect(body.turns[0]).toMatchObject({
+      playerId: userPlayerId,
+      playerName: "You",
+      turnNumber: 1,
+      actionType: "play",
+      words: ["AT"],
+      score: 4,
     });
   });
 
