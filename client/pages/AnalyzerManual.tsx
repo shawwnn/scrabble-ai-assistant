@@ -254,13 +254,6 @@ export default function AnalyzerManual() {
       icon: FolderOpen,
       actions: [
         {
-          id: "json",
-          label: "Paste board & rack JSON",
-          description: "Load a coordinate map and rack from clipboard or text.",
-          icon: Clipboard,
-          onSelect: () => setJsonOpen(true),
-        },
-        {
           id: "fixture",
           label: "Load reviewed fixture",
           description: "Choose a saved position from Fixture Lab.",
@@ -540,6 +533,11 @@ export default function AnalyzerManual() {
           disabled: analyzing,
           icon: Sparkles,
           onClick: () => void analyzeCurrentBoard(),
+        }}
+        secondary={{
+          label: "Load JSON",
+          icon: Clipboard,
+          onClick: () => setJsonOpen(true),
         }}
         groups={mobileActionGroups}
         status={
