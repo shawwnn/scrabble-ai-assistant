@@ -48,7 +48,32 @@ SUPABASE_URL
 SUPABASE_SERVICE_ROLE_KEY
 ```
 
-Do not prefix these with `VITE_`. The service-role key must never be placed in browser code or committed to GitHub.
+The browser also needs the public Supabase variables in **Production** and
+**Preview**. These are safe to expose through the Vite bundle:
+
+```text
+VITE_SUPABASE_URL
+VITE_SUPABASE_ANON_KEY
+VITE_AUTH_REDIRECT_URL=https://scrabble-analyzer.vercel.app
+```
+
+For the owner-only game features, also configure these server-only variables:
+
+```text
+OWNER_GOOGLE_EMAIL
+OWNER_GOOGLE_USER_ID   # optional after the first approved login
+```
+
+After the Vercel rename, update Supabase Auth → URL Configuration so the Site
+URL is `https://scrabble-analyzer.vercel.app` and the redirect allow list
+contains that URL, `https://scrabble-ai-assistant.vercel.app` (the legacy
+redirect alias), and `http://localhost:8080` for local development. The Google
+OAuth client callback remains the Supabase callback URL
+(`https://<project-ref>.supabase.co/auth/v1/callback`); the Vercel URL belongs
+in Supabase's redirect allow list, not in Google's callback list.
+
+Do not prefix the server-only variables with `VITE_`. The service-role key
+must never be placed in browser code or committed to GitHub.
 
 Create the reference table by running [the migration](../supabase/migrations/20261129_reference_documents.sql) in the Supabase SQL Editor. Then seed the data from a trusted local shell:
 

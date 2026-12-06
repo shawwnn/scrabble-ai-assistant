@@ -1,6 +1,18 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { hasBrowserSupabaseConfig, supabase } from "@/lib/supabase";
+import {
+  getAuthRedirectUrl,
+  hasBrowserSupabaseConfig,
+  supabase,
+} from "@/lib/supabase";
+import { readOAuthCallbackError } from "@/lib/auth-config";
 
 type AuthContextValue = {
   configured: boolean;
@@ -13,17 +25,58 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-async function validateOwnerSession(session: Session): Promise<boolean> {
+type SessionValidation = {
+  approved: boolean;
+  status: number;
+  message: string | null;
+};
+
+async function validateOwnerSession(
+  session: Session,
+): Promise<SessionValidation> {
   const response = await fetch("/api/auth/session", {
     headers: { Authorization: `Bearer ${session.access_token}` },
   });
-  return response.ok;
+  let message: string | null = null;
+  try {
+    const body = (await response.json()) as { error?: unknown };
+    if (typeof body.error === "string") message = body.error;
+  } catch {
+    // The status code below still gives the user an actionable fallback.
+  }
+  return { approved: response.ok, status: response.status, message };
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === "object" && error && "message" in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === "string" && message) return message;
+  }
+  return fallback;
+}
+
+function sessionErrorMessage(validation: SessionValidation): string {
+  if (validation.status === 403) {
+    return (
+      validation.message ??
+      "This application is restricted to the approved Google account."
+    );
+  }
+  if (validation.status === 503) {
+    return "Google login is not fully configured on this deployment. Check the Vercel auth environment variables and redeploy.";
+  }
+  return validation.message ?? "Unable to verify the Google account right now.";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(hasBrowserSupabaseConfig);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    typeof window === "undefined"
+      ? null
+      : readOAuthCallbackError(window.location),
+  );
 
   useEffect(() => {
     if (!supabase) return;
@@ -39,12 +92,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setLoading(true);
       try {
-        const approved = await validateOwnerSession(nextSession);
+        const validation = await validateOwnerSession(nextSession);
         if (!active) return;
-        if (!approved) {
+        if (!validation.approved) {
           await supabase.auth.signOut();
           setSession(null);
-          setError("This application is restricted to the approved Google account.");
+          setError(sessionErrorMessage(validation));
         } else {
           setSession(nextSession);
           setError(null);
@@ -60,7 +113,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    void supabase.auth.getSession().then(({ data }) => acceptSession(data.session));
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => acceptSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       void acceptSession(nextSession);
     });
@@ -70,32 +125,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value = useMemo<AuthContextValue>(() => ({
-    configured: hasBrowserSupabaseConfig,
-    loading,
-    user: session?.user ?? null,
-    error,
-    signInWithGoogle: async () => {
-      if (!supabase) {
-        setError("Google login is not configured for this deployment.");
-        return;
-      }
-      setError(null);
-      const { error: signInError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: window.location.origin,
-          queryParams: { prompt: "select_account" },
-        },
-      });
-      if (signInError) setError(signInError.message);
-    },
-    signOut: async () => {
-      if (!supabase) return;
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) setError(signOutError.message);
-    },
-  }), [error, loading, session]);
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      configured: hasBrowserSupabaseConfig,
+      loading,
+      user: session?.user ?? null,
+      error,
+      signInWithGoogle: async () => {
+        if (!supabase) {
+          setError("Google login is not configured for this deployment.");
+          return;
+        }
+        setError(null);
+        try {
+          const { error: signInError } = await supabase.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+              redirectTo: getAuthRedirectUrl(),
+              queryParams: { prompt: "select_account" },
+            },
+          });
+          if (signInError) setError(signInError.message);
+        } catch (signInError) {
+          setError(
+            errorMessage(
+              signInError,
+              "Unable to start Google sign-in. Please try again.",
+            ),
+          );
+        }
+      },
+      signOut: async () => {
+        if (!supabase) return;
+        const { error: signOutError } = await supabase.auth.signOut();
+        if (signOutError) setError(signOutError.message);
+      },
+    }),
+    [error, loading, session],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
