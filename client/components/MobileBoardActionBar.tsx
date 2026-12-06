@@ -39,11 +39,13 @@ type Props = {
     title?: string;
   }>;
   secondary?: {
+    id?: string;
     label: string;
     icon: LucideIcon;
     onClick: () => void;
     disabled?: boolean;
     tone?: "default" | "opponent";
+    title?: string;
   };
   primary: {
     label: string;
@@ -154,8 +156,9 @@ export default function MobileBoardActionBar({
                 type="button"
                 onClick={secondary.onClick}
                 disabled={secondary.disabled}
+                data-action-id={secondary.id}
                 aria-label={secondary.label}
-                title={secondary.label}
+                title={secondary.title ?? secondary.label}
                 className={cn(
                   "inline-flex h-12 shrink-0 items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-bold whitespace-nowrap shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
                   secondary.tone === "opponent"

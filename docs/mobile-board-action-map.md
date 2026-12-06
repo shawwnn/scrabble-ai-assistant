@@ -175,7 +175,7 @@ Contextual mobile actions:
 
 ```text
 Analyze ✨ / Back to results ←      Shuffle 🔀      Tile Bag 📦      Pick Tiles 📦
-Menu       Tile swap ↔       Submit play ✓   (user's turn)
+Menu       Pick tiles 📦 / Tile swap ↔       Submit play ✓   (user's turn)
 ```
 
 - `Analyze` (`analyze-turn`) opens the analysis sheet; disabled when the game
@@ -190,6 +190,11 @@ Menu       Tile swap ↔       Submit play ✓   (user's turn)
   picker clears an unsubmitted analysis preview, and the action is disabled
   only while the game is inactive or an action is loading. It is an amber
   labeled secondary-row action.
+- When it is the user's turn and the saved rack has fewer than seven tiles,
+  the primary-row contextual action becomes `Pick tiles` (`pick-user-rack`)
+  with `PackageOpen`. It opens the user's bag picker directly and replaces the
+  standalone mobile rack button; after the rack is full, the same slot returns
+  to `Tile swap` (`tile-swap`). The desktop rack button remains available.
 - `Shuffle` (`shuffle-rack`) randomizes the working rack order without changing
   the tiles or the analysis query. It is available on the desktop Turn actions
   panel and the mobile/tablet secondary row when at least two rack tiles are

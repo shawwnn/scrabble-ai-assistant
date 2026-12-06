@@ -1264,6 +1264,22 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     !navigation.isHistorical &&
     !actionLoading &&
     !replenishmentAction;
+  const userNeedsRackTiles =
+    currentPlayer?.role === "user" && (currentPlayer.rack?.length ?? 0) < 7;
+  const turnPlan =
+    currentPlayer?.role === "opponent"
+      ? game.turns.length === 0
+        ? "Opponent opens · Pick Tiles → record the observed move → submit."
+        : "Opponent's turn · Pick Tiles if you know the rack → record the move."
+      : currentPlayer?.role === "user"
+        ? game.turns.length === 0
+          ? userNeedsRackTiles
+            ? "Opening turn · Pick 7 tiles → Analyze → play through the center."
+            : "Opening turn · Analyze your rack → play through the center."
+          : userNeedsRackTiles
+            ? "Reply turn · Pick 7 tiles → Analyze the current board → submit."
+            : "Your turn · Analyze the current board → submit your move."
+        : "Choose a turn action to continue.";
 
   const mobileActionGroups: MobileBoardActionGroup[] = [
     {
@@ -1700,11 +1716,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                   <Button
                     variant="default"
                     size="sm"
-                    className={
-                      highlightPickFromBag
-                        ? "ring-2 ring-primary/40 shadow-md"
-                        : "shadow-sm"
-                    }
+                    className={`hidden shadow-sm xl:inline-flex ${highlightPickFromBag ? "ring-2 ring-primary/40" : ""}`}
                     onClick={() => openBagPicker("user-rack")}
                     disabled={actionLoading}
                   >
@@ -1923,16 +1935,23 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           !navigation.isHistorical &&
           currentPlayer?.role === "user"
             ? {
-                label: "Tile swap",
-                icon: ArrowLeftRight,
-                disabled:
-                  !canAct ||
-                  Object.keys(pending).length > 0 ||
-                  !workingRack.length,
-                onClick: () => {
-                  setExchangeSelection([]);
-                  setExchangeOpen(true);
-                },
+                id: userNeedsRackTiles ? "pick-user-rack" : "tile-swap",
+                label: userNeedsRackTiles ? "Pick tiles" : "Tile swap",
+                icon: userNeedsRackTiles ? PackageOpen : ArrowLeftRight,
+                title: userNeedsRackTiles
+                  ? "Pick 7 tiles from the bag"
+                  : "Swap tiles",
+                disabled: userNeedsRackTiles
+                  ? !canAct || Object.keys(pending).length > 0
+                  : !canAct ||
+                    Object.keys(pending).length > 0 ||
+                    !workingRack.length,
+                onClick: userNeedsRackTiles
+                  ? () => openBagPicker("user-rack")
+                  : () => {
+                      setExchangeSelection([]);
+                      setExchangeOpen(true);
+                    },
               }
             : undefined
         }
@@ -1948,6 +1967,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           onClick: submitPlay,
         }}
         groups={mobileActionGroups}
+        status={!isCompleted && !navigation.isHistorical ? turnPlan : undefined}
       />
       <Sheet open={tileBagOpen} onOpenChange={setTileBagOpen}>
         <SheetContent
