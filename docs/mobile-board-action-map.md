@@ -43,6 +43,9 @@ duplicated in the action sheet.
 
 The action sheet always provides `Return to board`. Nested sheets and dialogs must close back to the board context.
 
+Every fixed-bar action renders a visible text label alongside its icon so the
+action is understandable without relying on the SVG alone.
+
 ## Icon language
 
 Icons are rendered as SVGs through `lucide-react`. The icon should communicate the action without replacing the text label.
@@ -170,12 +173,15 @@ Submit play ✓
 Contextual mobile actions:
 
 ```text
-Analyze ✨      Pick opponent tiles 📦   (opponent's turn)
+Analyze ✨ / Back to results ←      Pick opponent tiles 📦   (opponent's turn)
 Menu       Tile swap 🔀       Submit play ✓   (user's turn)
 ```
 
 - `Analyze` (`analyze-turn`) opens the analysis sheet; disabled when the game
   is read-only, inactive, or no analysis rack is available.
+- After results exist, the same second-row action is labeled `Back to results`
+  (`ArrowLeft`) and reopens the preserved results table. The analyzer's own
+  `Analyze` button starts a fresh run.
 - `Pick opponent tiles` (`observed-opponent-tiles`) opens the bag picker during
   the opponent's turn; disabled when the observed rack already has seven tiles
   or the game is inactive. It is an amber labeled secondary-row action.
@@ -322,3 +328,9 @@ Whenever an action ability is added, edited, moved, renamed, or deleted:
 - Kept `Tile swap` as the primary-row quick action during the user's turn and
   removed it from the hamburger menu.
 - Added an explicit `Back to results` control for analyzer placement details.
+
+### 2026-12-06 — Mobile analysis return action
+
+- Changed the fixed mobile second-row analyzer action to `Back to results`
+  after results are available, preserving the existing result set until a new
+  analysis is run.

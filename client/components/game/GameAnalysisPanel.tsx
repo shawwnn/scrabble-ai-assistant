@@ -21,6 +21,7 @@ type Props = {
   rack: string;
   turnKey: string;
   onMoveSelected?: (move: Move | null) => void;
+  onResultsChange?: (hasResults: boolean) => void;
 };
 
 function boardToAnalysisInput(
@@ -51,6 +52,7 @@ export default function GameAnalysisPanel({
   rack,
   turnKey,
   onMoveSelected,
+  onResultsChange,
 }: Props) {
   const [data, setData] = useState<AnalyzeResponse | null>(null);
   const [selected, setSelected] = useState<Move | null>(null);
@@ -78,8 +80,13 @@ export default function GameAnalysisPanel({
     setFilteredRecommendation(undefined);
     setError("");
     setDictionaryIssues([]);
+    onResultsChange?.(false);
     onMoveSelectedRef.current?.(null);
-  }, [rack, turnKey]);
+  }, [onResultsChange, rack, turnKey]);
+
+  useEffect(() => {
+    onResultsChange?.(Boolean(data));
+  }, [data, onResultsChange]);
 
   async function runAnalysis(allowInvalidBoardWords = false): Promise<void> {
     const normalizedRack = currentRackLetters;

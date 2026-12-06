@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
   BookOpen,
   Check,
   Clock3,
@@ -327,6 +328,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [tilePickerOpen, setTilePickerOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [analysisOpen, setAnalysisOpen] = useState(false);
+  const [analysisHasResults, setAnalysisHasResults] = useState(false);
   const [turnHistoryOpen, setTurnHistoryOpen] = useState(false);
   const [replenishmentAction, setReplenishmentAction] = useState<{
     input: PersistedAction;
@@ -1531,6 +1533,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             rack={analysisRack}
             turnKey={analysisTurnKey}
             onMoveSelected={loadAnalysisMove}
+            onResultsChange={setAnalysisHasResults}
           />
         )}
       </section>
@@ -1815,8 +1818,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             ? [
                 {
                   id: "analyze-turn",
-                  label: "Analyze",
-                  icon: Sparkles,
+                  label: analysisHasResults ? "Back to results" : "Analyze",
+                  icon: analysisHasResults ? ArrowLeft : Sparkles,
                   disabled: !canAct || !analysisRack.length,
                   onClick: () => setAnalysisOpen(true),
                 },
@@ -1942,6 +1945,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                 rack={analysisRack}
                 turnKey={analysisTurnKey}
                 onMoveSelected={loadAnalysisMove}
+                onResultsChange={setAnalysisHasResults}
               />
             )}
           </div>

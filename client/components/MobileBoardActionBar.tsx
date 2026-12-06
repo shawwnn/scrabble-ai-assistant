@@ -130,7 +130,7 @@ export default function MobileBoardActionBar({
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="inline-flex h-12 min-w-[5.25rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-background px-3 text-[11px] font-bold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="inline-flex h-12 min-w-[5.25rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-background px-3 text-[11px] font-bold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 max-[360px]:min-w-16 max-[360px]:px-1"
               aria-label="Open board actions"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
@@ -144,13 +144,14 @@ export default function MobileBoardActionBar({
                 aria-label={secondary.label}
                 title={secondary.label}
                 className={cn(
-                  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                  "inline-flex h-12 shrink-0 items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-bold whitespace-nowrap shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
                   secondary.tone === "opponent"
                     ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
                     : "border-border bg-background text-foreground hover:bg-muted",
                 )}
               >
-                <SecondaryIcon className="h-5 w-5" aria-hidden="true" />
+                <SecondaryIcon className="h-4 w-4" aria-hidden="true" />
+                <span>{secondary.label}</span>
               </button>
             )}
             <button
@@ -158,7 +159,7 @@ export default function MobileBoardActionBar({
               onClick={primary.onClick}
               disabled={primary.disabled || primary.busy}
               aria-busy={primary.busy}
-              className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+              className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 max-[360px]:gap-1 max-[360px]:px-2 max-[360px]:text-xs"
             >
               {primary.busy ? (
                 <span
@@ -166,10 +167,15 @@ export default function MobileBoardActionBar({
                   className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
                 />
               ) : (
-                <PrimaryIcon className="h-5 w-5" aria-hidden="true" />
+                <PrimaryIcon
+                  className="h-5 w-5 max-[360px]:h-4 max-[360px]:w-4"
+                  aria-hidden="true"
+                />
               )}
-              <span>
-                {primary.busy ? (primary.busyLabel ?? "Working…") : primary.label}
+              <span className="whitespace-nowrap">
+                {primary.busy
+                  ? (primary.busyLabel ?? "Working…")
+                  : primary.label}
               </span>
             </button>
           </div>
