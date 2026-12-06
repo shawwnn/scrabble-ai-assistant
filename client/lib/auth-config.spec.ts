@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { readOAuthCallbackError, resolveAuthRedirectUrl } from "./auth-config";
+import {
+  isLocalOrigin,
+  readOAuthCallbackError,
+  resolveAuthRedirectUrl,
+} from "./auth-config";
+
+describe("isLocalOrigin", () => {
+  it("recognizes browser-local origins", () => {
+    expect(isLocalOrigin("http://localhost:8080")).toBe(true);
+    expect(isLocalOrigin("http://127.0.0.1:8080")).toBe(true);
+  });
+
+  it("does not treat hosted origins as local", () => {
+    expect(isLocalOrigin("https://scrabble-analyzer.vercel.app")).toBe(false);
+  });
+});
 
 describe("resolveAuthRedirectUrl", () => {
   it("uses the current origin when no hosted callback is configured", () => {

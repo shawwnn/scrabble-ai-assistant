@@ -72,6 +72,11 @@ OAuth client callback remains the Supabase callback URL
 (`https://<project-ref>.supabase.co/auth/v1/callback`); the Vercel URL belongs
 in Supabase's redirect allow list, not in Google's callback list.
 
+When testing a local Vite server from an iPhone or another device, do not use
+`http://localhost:8080`: on that device, `localhost` points back to the device
+itself. Use the production URL, or open the dev server through the computer's
+LAN address and add that exact address to Supabase's redirect allow list.
+
 Do not prefix the server-only variables with `VITE_`. The service-role key
 must never be placed in browser code or committed to GitHub.
 

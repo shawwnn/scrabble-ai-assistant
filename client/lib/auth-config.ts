@@ -1,5 +1,13 @@
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+export function isLocalOrigin(origin: string): boolean {
+  try {
+    return LOCAL_HOSTS.has(new URL(origin).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Supabase only accepts redirect URLs that are in its configured allow list.
  * Keep the production callback stable across Vercel preview URLs, while still
