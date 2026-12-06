@@ -895,6 +895,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     if (!game || !currentPlayer) return;
     if (mode === "opponent-tiles") clearPendingMove(false);
     setBagSelection([]);
+    setFeedback("");
     clearSelectionPreview();
     if (mode === "user-rack") setHighlightPickFromBag(false);
     setBagPickerMode(mode);
@@ -2160,6 +2161,34 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             disabled={actionLoading}
             onToggle={toggleBagSelection}
           />
+          <div
+            className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 px-3 py-2 text-sm"
+            aria-live="polite"
+          >
+            <span className="font-semibold text-foreground">
+              Selected tiles
+            </span>
+            <span className="font-bold text-primary">
+              {bagSelection.length}/{bagSelectionLimit}
+            </span>
+          </div>
+          {bagPickerMode === "user-rack" &&
+            bagSelection.length !== bagSelectionLimit && (
+              <p
+                className="text-sm font-semibold text-amber-700"
+                aria-live="polite"
+              >
+                Select exactly {bagSelectionLimit} tiles to continue.
+              </p>
+            )}
+          {feedback && (
+            <p
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700"
+            >
+              {feedback}
+            </p>
+          )}
           {bagPickerMode === "opponent-tiles" && (
             <label className="hidden items-center gap-2 text-sm font-semibold text-muted-foreground md:flex">
               <input
