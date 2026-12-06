@@ -212,7 +212,7 @@ function PersistedGameShell({ gameId }: { gameId: string }) {
         />
       </div>
       <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-1 sm:mb-3">
+        <div className="hidden items-center justify-between gap-2 px-1 sm:flex sm:mb-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {isCompleted ? "Final board" : "Current board"}
@@ -227,7 +227,7 @@ function PersistedGameShell({ gameId }: { gameId: string }) {
         </div>
         <ScrabbleBoard board={game.board} />
         <div
-          className="mt-2 rounded-xl bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground"
+          className="mt-2 hidden rounded-xl bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground sm:block"
           aria-live="polite"
         >
           {isCompleted
@@ -1460,7 +1460,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         />
       )}
       <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-1 sm:mb-3">
+        <div className="hidden items-center justify-between gap-2 px-1 sm:flex sm:mb-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {isCompleted ? "Final board" : "Current board"}
@@ -1617,7 +1617,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         }
       />
       {orderedTurns.length > 0 && (
-        <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+        <div className="hidden rounded-2xl border border-border bg-card p-3 shadow-sm sm:block">
           <TurnPager
             position={navigation.position}
             total={navigation.totalPositions}
@@ -1665,7 +1665,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       {!isCompleted && !navigation.isHistorical && (
         <section className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <div>
+            <div className="hidden sm:block">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {currentPlayer?.role === "opponent"
                   ? "Observed tiles"
@@ -1694,7 +1694,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                     {highlightPickFromBag ? "Pick your tiles" : "Pick from bag"}
                   </Button>
                 )}
-              <span className="text-xs font-semibold text-primary">
+              <span className="hidden text-xs font-semibold text-primary sm:inline">
                 {validation.status === "valid"
                   ? `${validation.score} pts`
                   : "Tap a tile, then tap the board"}
@@ -1750,7 +1750,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             }}
           />
           <div
-            className="mt-3 rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
+            className="mt-3 hidden rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground sm:block"
             aria-live="polite"
           >
             {feedback || validation.reason}
@@ -1853,11 +1853,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           onClick: submitPlay,
         }}
         groups={mobileActionGroups}
-        status={
-          navigation.isHistorical
-            ? "Review mode · use Menu to return to the current turn"
-            : feedback || validation.reason
-        }
       />
       <Sheet open={tilePickerOpen} onOpenChange={setTilePickerOpen}>
         <SheetContent
@@ -2165,7 +2160,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         onSelect={chooseWildcardLetter}
       />
       {game.turns.length > 0 && (
-        <section className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+        <section className="hidden rounded-2xl border border-border bg-card p-3 shadow-sm sm:block sm:p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Saved turns
           </p>
