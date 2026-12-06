@@ -14,6 +14,7 @@ import {
   type Board,
   type BoardTile,
 } from "../game/rules.js";
+import { getWordsFromMove } from "../game/words.js";
 import { serializeHookWords } from "../game/hooks.js";
 import type { RequestAuth } from "../auth/request-auth.js";
 import {
@@ -58,6 +59,76 @@ const isRackTile = (value: unknown): value is RackTile => {
   const tile = value as Record<string, unknown>;
   return typeof tile.id === "string" && typeof tile.letter === "string";
 };
+
+/**
+ * Older turns may have stored cross-words before the word on the placement
+ * line. Reconstruct the validated words from the saved board snapshot and
+ * placement coordinates so reopening a game uses the same canonical order as
+ * a newly submitted move.
+ */
+function canonicalizeSavedTurnWords(
+  value: unknown,
+  move: unknown,
+  boardAfter: Board,
+): string[] {
+  const savedWords = Array.isArray(value)
+    ? value.filter((word): word is string => typeof word === "string")
+    : [];
+  if (!savedWords.length || !Array.isArray(move)) return savedWords;
+
+  const placedKeys = getPlacementKeys(move);
+  if (!placedKeys.size) return savedWords;
+
+  const moveTiles = Object.entries(boardAfter).map(([key, tile]) => ({
+    key,
+    letter: tile.letter,
+    tile: placedKeys.has(key) ? { ...tile, pending: true } : tile,
+  }));
+  const collectedWords = getWordsFromMove(moveTiles).map(({ word }) => word);
+  if (!collectedWords.length) return savedWords;
+
+  // The board snapshot and placement coordinates are the authoritative
+  // representation. This also repairs an older row that stored only rack
+  // letters or used the old cross-word-first ordering.
+  return collectedWords;
+}
+
+function canonicalizeSavedTurnHook(
+  value: unknown,
+  move: unknown,
+  boardAfter: Board,
+  savedWords: readonly string[],
+): string | null {
+  const savedHook = typeof value === "string" ? value : null;
+  const placedKeys = getPlacementKeys(move);
+  if (placedKeys.size !== 1) return savedHook;
+
+  const boardBefore = Object.fromEntries(
+    Object.entries(boardAfter).filter(([key]) => !placedKeys.has(key)),
+  ) as Board;
+  return (
+    serializeHookWords(boardBefore, boardAfter, move, savedWords) ?? savedHook
+  );
+}
+
+function getPlacementKeys(move: unknown): Set<string> {
+  if (!Array.isArray(move)) return new Set();
+
+  return new Set(
+    move.flatMap((placement) => {
+      if (!placement || typeof placement !== "object") return [];
+      const data = placement as Record<string, unknown>;
+      return Number.isInteger(data.row) &&
+        Number.isInteger(data.col) &&
+        Number(data.row) >= 0 &&
+        Number(data.row) <= 14 &&
+        Number(data.col) >= 0 &&
+        Number(data.col) <= 14
+        ? [keyFor(Number(data.row), Number(data.col))]
+        : [];
+    }),
+  );
+}
 
 function ownerId(res: Response): string {
   const auth = res.locals.auth as RequestAuth | undefined;
@@ -176,20 +247,33 @@ async function loadGame(gameId: string, currentOwnerId: string) {
         : null,
       turnOrder: membership.turn_order,
     })),
-    turns: (turns ?? []).map((turn) => ({
-      id: turn.id,
-      playerId: turn.player_id,
-      playerName: names.get(turn.player_id) ?? "Unknown player",
-      turnNumber: turn.turn_number,
-      move: turn.move,
-      words: Array.isArray(turn.words) ? turn.words : [],
-      hook: typeof turn.hook === "string" ? turn.hook : null,
-      score: turn.score,
-      actionType: turn.action_type,
-      boardAfter: normalizeBoard((turn.board_after ?? {}) as Board),
-      passStreakAfter: turn.pass_streak_after,
-      createdAt: turn.created_at,
-    })),
+    turns: (turns ?? []).map((turn) => {
+      const boardAfter = normalizeBoard((turn.board_after ?? {}) as Board);
+      const words = canonicalizeSavedTurnWords(
+        turn.words,
+        turn.move,
+        boardAfter,
+      );
+      return {
+        id: turn.id,
+        playerId: turn.player_id,
+        playerName: names.get(turn.player_id) ?? "Unknown player",
+        turnNumber: turn.turn_number,
+        move: turn.move,
+        words,
+        hook: canonicalizeSavedTurnHook(
+          turn.hook,
+          turn.move,
+          boardAfter,
+          words,
+        ),
+        score: turn.score,
+        actionType: turn.action_type,
+        boardAfter,
+        passStreakAfter: turn.pass_streak_after,
+        createdAt: turn.created_at,
+      };
+    }),
   };
 }
 

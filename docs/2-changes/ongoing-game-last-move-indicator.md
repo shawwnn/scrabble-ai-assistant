@@ -19,7 +19,7 @@ Examples:
 - `Opponent’s Turn`
 - `You played OX for 18 points`
 - `Jen213ess played POI for 42 points`
-- `Judor played IN for 40 points · Hook: IN`
+- `Judor played IN for 40 points · Hook: N`
 - `You passed`
 - `Opponent exchanged 2 tiles`
 
@@ -35,15 +35,18 @@ PersistedGame.turns + currentPlayerId
 
 The message uses the saved turn score, player identity, and nullable hook
 string. The component does not recalculate scores, query Supabase, or maintain
-independent game state. When a confirmed play formed a word by using existing
-board tiles, the server appends the created hook word(s) inline. It does not
-show every possible hook on the board.
+independent game state. The first saved word is the word on the placement line
+for a multi-tile play, or the complete formed word for a one-tile play. A
+multi-tile play may also persist a perpendicular hook word; a one-tile play
+persists the existing anchor letter instead because no direction is
+established. The status sentence does not duplicate the hook word.
 
 ## Implementation
 
 - `server/game/hooks.ts` detects words formed by a confirmed play that use at
-  least one pre-existing board tile and serializes them as a deterministic
-  nullable string.
+  least one pre-existing board tile and serializes the hook deterministically.
+  A multi-tile play stores the hook word; a one-tile play stores the existing
+  anchor letter.
 - `client/lib/game-status.ts` selects the latest completed turn and formats
   play, pass, exchange, and persisted hook messages.
 - `client/components/game/LastMoveIndicator.tsx` is the reusable presentational

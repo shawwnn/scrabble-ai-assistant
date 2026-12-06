@@ -69,7 +69,17 @@ export function formatMoveMessage(
     return `${actorLabel} exchanged ${count} tile${count === 1 ? "" : "s"}`;
   }
 
-  const words = turn.words.filter((word) => word.trim()).join(", ") || "a move";
+  const allWords = turn.words.filter((word) => word.trim());
+  const hookWords = parseHookWords(turn.hook);
+  const hookWordSet = new Set(hookWords.map((word) => word.toUpperCase()));
+  // `words` contains every word formed for scoring/history, while `hook` is
+  // persisted separately. Keep the status sentence focused on the played
+  // line so a cross-word is not displayed twice.
+  const playedWords = allWords.filter(
+    (word) => !hookWordSet.has(word.toUpperCase()),
+  );
+  const words =
+    (playedWords.length ? playedWords : allWords).join(", ") || "a move";
   const points = Number.isFinite(turn.score) ? turn.score : 0;
   const hookLabel = formatHookLabel(turn.hook);
   return `${actorLabel} played ${words} for ${points} point${points === 1 ? "" : "s"}${hookLabel}`;
@@ -114,10 +124,14 @@ function getExchangeCount(move: unknown): number | null {
 }
 
 function formatHookLabel(hook: string | null | undefined): string {
-  const hookWords = (hook ?? "")
+  const hookWords = parseHookWords(hook);
+  if (!hookWords.length) return "";
+  return ` · Hook${hookWords.length === 1 ? "" : "s"}: ${hookWords.join(", ")}`;
+}
+
+function parseHookWords(hook: string | null | undefined): string[] {
+  return (hook ?? "")
     .split(",")
     .map((word) => word.trim())
     .filter(Boolean);
-  if (!hookWords.length) return "";
-  return ` · Hook${hookWords.length === 1 ? "" : "s"}: ${hookWords.join(", ")}`;
 }

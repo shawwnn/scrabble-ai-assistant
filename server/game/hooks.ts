@@ -20,12 +20,10 @@ const directions: Array<{
 ];
 
 /**
- * Find words from a confirmed play that use at least one pre-existing tile.
- *
- * A hook is stored as the full word created by joining the new placement to
- * the existing board. The result is deterministic: horizontal words are
- * ordered left-to-right by row, followed by vertical words top-to-bottom by
- * column. Only words already approved by move validation are returned.
+ * Find validated words from a confirmed play that use at least one
+ * pre-existing tile. The serializer below turns these into the persisted hook
+ * representation: a hook word for multi-tile plays, or existing anchor
+ * letters for a one-tile play.
  */
 export function detectHookWords(
   boardBefore: Board,
@@ -72,7 +70,48 @@ export function serializeHookWords(
   savedWords: readonly string[],
 ): string | null {
   const hookWords = detectHookWords(boardBefore, boardAfter, move, savedWords);
-  return hookWords.length ? hookWords.join(", ") : null;
+  if (!hookWords.length) return null;
+
+  // With one placed tile there is no player-selected direction. The complete
+  // formed word (for example SE) is the play, and the existing board letter
+  // (S) is the hook. Multi-tile plays retain the perpendicular hook word so
+  // the move explanation can say “BE · Hook: SE”.
+  if (getPlacedTileKeys(move).size === 1) {
+    const anchorLetters = getHookAnchorLetters(
+      boardBefore,
+      boardAfter,
+      move,
+      savedWords,
+    );
+    return anchorLetters.length ? anchorLetters.join(", ") : null;
+  }
+
+  return hookWords.join(", ");
+}
+
+function getHookAnchorLetters(
+  boardBefore: Board,
+  boardAfter: Board,
+  move: unknown,
+  savedWords: readonly string[],
+): string[] {
+  const placedKeys = getPlacedTileKeys(move);
+  const savedWordsByValue = new Set(
+    savedWords.map((word) => word.trim().toUpperCase()).filter(Boolean),
+  );
+  const anchors = new Set<string>();
+
+  for (const candidate of getWordCandidates(boardAfter, placedKeys)) {
+    if (!savedWordsByValue.has(candidate.word.toUpperCase())) continue;
+    for (const position of candidate.positions) {
+      if (boardBefore[position]) {
+        const letter = boardBefore[position].letter.trim().toUpperCase();
+        if (letter) anchors.add(letter);
+      }
+    }
+  }
+
+  return [...anchors];
 }
 
 function getWordCandidates(

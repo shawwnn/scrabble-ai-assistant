@@ -148,6 +148,24 @@ describe("validateMove", () => {
     expect(result.words).toContain("CAT");
   });
 
+  test("puts the played line before a perpendicular hook word", () => {
+    const board: Board = {
+      "6,5": {
+        letter: "S",
+        points: 1,
+      },
+    };
+    const pending: Board = {
+      "7,4": tile("B", 3),
+      "7,5": tile("E", 1),
+    };
+
+    const result = validateMove(board, pending);
+
+    expect(result.status).toBe("valid");
+    expect(result.words).toEqual(["BE", "SE"]);
+  });
+
   test("detects a horizontal word", () => {
     const pending: Board = {
       "7,6": tile("C", 3),

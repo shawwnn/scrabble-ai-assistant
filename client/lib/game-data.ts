@@ -216,7 +216,11 @@ export type MoveValidation = {
   affectedKeys: string[];
 };
 
-type FormedWord = { word: string; positions: string[] };
+type FormedWord = {
+  word: string;
+  positions: string[];
+  direction: "horizontal" | "vertical";
+};
 
 const directions = [
   [-1, 0],
@@ -340,12 +344,36 @@ export function validateMove(
         word.positions.length > 1 &&
         word.positions.some((position) => pending[position])
       ) {
-        formedWords.set(word.positions.join("|"), word);
+        formedWords.set(word.positions.join("|"), {
+          ...word,
+          direction: dc === 1 ? "horizontal" : "vertical",
+        });
         word.positions.forEach((position) => affectedKeys.add(position));
       }
     }
   });
-  const words = [...formedWords.values()];
+  const preferredDirection =
+    pendingKeys.length > 1
+      ? positions.every(({ row }) => row === positions[0]?.row)
+        ? "horizontal"
+        : positions.every(({ col }) => col === positions[0]?.col)
+          ? "vertical"
+          : null
+      : null;
+  const words = [...formedWords.values()].sort((a, b) => {
+    if (preferredDirection) {
+      const aIsMain = a.direction === preferredDirection;
+      const bIsMain = b.direction === preferredDirection;
+      if (aIsMain !== bIsMain) return aIsMain ? -1 : 1;
+    } else if (a.positions.length !== b.positions.length) {
+      return b.positions.length - a.positions.length;
+    }
+    return a.direction === b.direction
+      ? a.positions.join("|").localeCompare(b.positions.join("|"))
+      : a.direction === "horizontal"
+        ? -1
+        : 1;
+  });
   if (!words.length)
     return {
       status: "invalid",

@@ -654,13 +654,13 @@ describe("private annotated game routes", () => {
     expect(response.status).toBe(200);
     expect(state.turns[0]).toMatchObject({
       words: ["IN"],
-      hook: "IN",
+      hook: "N",
     });
 
     const reopened = await request(`/api/games/${gameId}`);
     const body = await reopened.json();
     expect(reopened.status).toBe(200);
-    expect(body.turns[0]).toMatchObject({ hook: "IN" });
+    expect(body.turns[0]).toMatchObject({ hook: "N" });
   });
 
   it("persists hooks for confirmed opponent plays too", async () => {
@@ -680,8 +680,110 @@ describe("private annotated game routes", () => {
     expect(response.status).toBe(200);
     expect(state.turns[0]).toMatchObject({
       player_id: opponentPlayerId,
-      hook: "IN",
+      hook: "N",
     });
+  });
+
+  it("saves the played line before its perpendicular hook", async () => {
+    state.games[0].board = {
+      "6,5": { letter: "S", points: 1 },
+    };
+    state.games[0].bag = [];
+    state.gamePlayers[0].rack = [
+      { id: "rack-b", letter: "B", points: 3 },
+      { id: "rack-e", letter: "E", points: 1 },
+    ];
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: userPlayerId,
+      placements: [
+        { row: 7, col: 4, tileId: "rack-b", letter: "B" },
+        { row: 7, col: 5, tileId: "rack-e", letter: "E" },
+      ],
+      allowUnknownWords: true,
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.turns[0]).toMatchObject({
+      words: ["BE", "SE"],
+      hook: "SE",
+    });
+
+    const reopened = await request(`/api/games/${gameId}`);
+    const body = await reopened.json();
+    expect(reopened.status).toBe(200);
+    expect(body.turns[0]).toMatchObject({
+      words: ["BE", "SE"],
+      hook: "SE",
+    });
+  });
+
+  it("canonicalizes the word order of an older saved turn on load", async () => {
+    const boardAfter = {
+      "6,5": { letter: "S", points: 1 },
+      "7,4": { letter: "B", points: 3 },
+      "7,5": { letter: "E", points: 1 },
+    };
+    state.games[0].board = boardAfter;
+    state.turns = [
+      {
+        id: "turn-1",
+        game_id: gameId,
+        player_id: userPlayerId,
+        turn_number: 1,
+        action_type: "play",
+        move: [
+          { row: 7, col: 4, tileId: "rack-b", letter: "B" },
+          { row: 7, col: 5, tileId: "rack-e", letter: "E" },
+        ],
+        words: ["SE", "BE"],
+        hook: "SE",
+        score: 12,
+        board_after: boardAfter,
+        pass_streak_after: 0,
+        created_at: "2026-12-02T00:00:00.000Z",
+      },
+    ];
+
+    const response = await request(`/api/games/${gameId}`);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.turns[0]).toMatchObject({
+      words: ["BE", "SE"],
+      hook: "SE",
+    });
+  });
+
+  it("normalizes an older one-tile hook to the existing anchor letter", async () => {
+    const boardAfter = {
+      "6,5": { letter: "S", points: 1 },
+      "7,5": { letter: "E", points: 1 },
+    };
+    state.games[0].board = boardAfter;
+    state.turns = [
+      {
+        id: "turn-1",
+        game_id: gameId,
+        player_id: userPlayerId,
+        turn_number: 1,
+        action_type: "play",
+        move: [{ row: 7, col: 5, tileId: "rack-e", letter: "E" }],
+        words: ["SE"],
+        hook: "SE",
+        score: 2,
+        board_after: boardAfter,
+        pass_streak_after: 0,
+        created_at: "2026-12-02T00:00:00.000Z",
+      },
+    ];
+
+    const response = await request(`/api/games/${gameId}`);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.turns[0]).toMatchObject({ words: ["SE"], hook: "S" });
   });
 
   it("records an exchange and draws replacement tiles", async () => {

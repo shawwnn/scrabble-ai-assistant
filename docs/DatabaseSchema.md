@@ -427,7 +427,7 @@ The existing frontend `moveHistory` should eventually be generated from this tab
 | turn_number | integer         | Sequential turn number |
 | move        | jsonb           | Move details           |
 | words       | jsonb           | Words formed           |
-| hook        | text            | Hook word(s) created by this confirmed play, or null |
+| hook        | text            | Hook word(s), or anchor letter(s) for a one-tile play |
 | score       | integer         | Score gained           |
 | rack_before | jsonb           | Rack before move       |
 | rack_after  | jsonb           | Rack after move        |
@@ -498,19 +498,28 @@ and allows the turn history to preserve the result of the completed move.
 
 # 12.1. `turns.hook`
 
-Stores the hook word or deterministic comma-separated hook words created by a
-confirmed play. A hook is a validated word that uses at least one tile already
-on the board and at least one tile from the current move. Passes, exchanges,
-resignations, first plays, and plays without a hook store `null`.
+Stores the deterministic hook explanation created by a confirmed play. For a
+multi-tile play, this is the validated hook word or comma-separated hook words
+that use at least one tile already on the board and at least one tile from the
+current move. For a one-tile play, no direction is established, so the full
+formed word remains in `turns.words` and this field stores the existing anchor
+letter(s) instead. Passes, exchanges, first plays, and plays without a hook
+store `null`.
 
 The server computes this value from the board before the move, the normalized
 board after the move, submitted placements, and the already validated `words`
 list. The client only displays the persisted text.
 
-Example:
+Example for a multi-tile play:
 
 ```text
 IN
+```
+
+Example for a one-tile play that places `E` beside an existing `S`:
+
+```text
+S
 ```
 
 Multiple hooks are stored in stable order:

@@ -44,10 +44,25 @@ describe("game status messages", () => {
     expect(formatMoveMessage(turn(), user)).toBe("You played OX for 18 points");
   });
 
-  it("formats the latest move with its hook word inline", () => {
-    expect(formatMoveMessage(turn({ words: ["IN"], hook: "IN" }), user)).toBe(
-      "You played IN for 18 points · Hook: IN",
+  it("formats the latest move with its existing anchor hook", () => {
+    expect(formatMoveMessage(turn({ words: ["IN"], hook: "N" }), user)).toBe(
+      "You played IN for 18 points · Hook: N",
     );
+  });
+
+  it("shows the played line before a saved hook without duplicating the hook", () => {
+    expect(
+      formatMoveMessage(
+        turn({ words: ["SE", "BE"], hook: "SE", score: 12 }),
+        user,
+      ),
+    ).toBe("You played BE for 12 points · Hook: SE");
+  });
+
+  it("keeps the full one-tile word and shows only the existing anchor as hook", () => {
+    expect(
+      formatMoveMessage(turn({ words: ["SE"], hook: "S", score: 2 }), user),
+    ).toBe("You played SE for 2 points · Hook: S");
   });
 
   it("formats an opponent's move with the actual name", () => {

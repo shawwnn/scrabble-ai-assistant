@@ -33,7 +33,7 @@ describe("hook detection", () => {
         [{ row: 7, col: 7, letter: "I" }],
         ["IN"],
       ),
-    ).toBe("IN");
+    ).toBe("N");
   });
 
   it("detects a vertical word joined to the existing board", () => {
@@ -87,5 +87,42 @@ describe("hook detection", () => {
         ["IN", "IT"],
       ),
     ).toEqual(["IN", "IT"]);
+  });
+
+  it("keeps the played horizontal word separate from its vertical hook", () => {
+    const before: Board = {
+      "6,5": tile("S"),
+    };
+    const after: Board = {
+      ...before,
+      "7,4": tile("B"),
+      "7,5": tile("E"),
+    };
+    const move = [
+      { row: 7, col: 4, letter: "B" },
+      { row: 7, col: 5, letter: "E" },
+    ];
+
+    expect(detectHookWords(before, after, move, ["BE", "SE"])).toEqual(["SE"]);
+    expect(serializeHookWords(before, after, move, ["BE", "SE"])).toBe("SE");
+  });
+
+  it("stores the existing anchor letter for a one-tile play", () => {
+    const before: Board = {
+      "6,5": tile("S"),
+    };
+    const after: Board = {
+      ...before,
+      "7,5": tile("E"),
+    };
+
+    expect(
+      serializeHookWords(
+        before,
+        after,
+        [{ row: 7, col: 5, letter: "E" }],
+        ["SE"],
+      ),
+    ).toBe("S");
   });
 });
