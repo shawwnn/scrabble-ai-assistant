@@ -65,12 +65,13 @@ OWNER_GOOGLE_USER_ID   # optional after the first approved login
 ```
 
 After the Vercel rename, update Supabase Auth → URL Configuration so the Site
-URL is `https://scrabble-analyzer.vercel.app` and the redirect allow list
-contains that URL, `https://scrabble-ai-assistant.vercel.app` (the legacy
-redirect alias), and `http://localhost:8080` for local development. The Google
-OAuth client callback remains the Supabase callback URL
-(`https://<project-ref>.supabase.co/auth/v1/callback`); the Vercel URL belongs
-in Supabase's redirect allow list, not in Google's callback list.
+URL is `https://scrabble-analyzer.vercel.app` and the Redirect URLs list
+contains that exact URL. Keep `http://localhost:8080` as an additional redirect
+only if local development needs it. Google Cloud's **Authorized redirect URIs**
+should contain the Supabase callback
+(`https://<project-ref>.supabase.co/auth/v1/callback`). A Vercel hostname change
+requires updating Supabase's app return URL. Google's callback stays the same
+as long as the Supabase Auth host stays the same.
 
 When testing a local Vite server from an iPhone or another device, do not use
 `http://localhost:8080`: on that device, `localhost` points back to the device
@@ -120,6 +121,7 @@ After a production deployment, check:
 * `/api/fixtures` returns fixture names.
 * `/api/gameplay-references` returns gameplay records.
 * A fixture or gameplay edit remains present after a refresh.
+* After a hostname or auth change, [verify Google sign-in](#google-sign-in-returns-to-localhost-after-a-domain-change) on production.
 
 ## If something fails
 
@@ -128,6 +130,35 @@ After a production deployment, check:
 * **A change is missing from production:** confirm it was merged into `main`; a feature-branch push creates a Preview deployment only.
 * **A fixture is not visible in Manual mode:** it must have `"reviewed": true`. Draft fixtures remain available in Fixture Lab.
 * **The install option is not visible:** confirm the live site is served over HTTPS, open it in Safari on iPhone or Chrome on Android, and check that `/manifest.webmanifest` and `/sw.js` return successfully. Browsers do not always show an automatic install prompt.
+
+### Google sign-in returns to localhost after a domain change
+
+After the Vercel hostname changed, Google sign-in completed, but Supabase sent
+the browser to `http://localhost:8080/`. A live OAuth cancellation test
+reproduced the same return URL with the new production URL supplied explicitly,
+with and without a trailing slash, and with the return URL omitted. The initial
+redirect to Google's sign-in page succeeded in all three cases. That initial
+redirect alone could not verify the final destination.
+
+Supabase uses the Site URL as its fallback when the requested redirect and
+referrer fail validation. Set **Site URL** to the production URL and add the
+exact `redirectTo` value used by the app under **Redirect URLs** in Supabase
+Auth → URL Configuration. The dashboard change takes effect without a Vercel
+redeploy when the app already requests the correct URL.
+
+After saving, start a fresh sign-in from production on the affected device.
+Check that the browser returns to the production hostname, the owner account
+appears in the sidebar, and the session survives a refresh. The project owner
+reported saving the dashboard change. A successful post-change login was not
+independently verified for this incident.
+
+For future domain changes, add the new exact URL to Supabase before switching
+the production hostname, update the Site URL at cutover, and run the full login
+smoke test. Record only the origin and path of a failed callback.
+The query string or fragment can contain sign-in credentials.
+
+See [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
+and [Google provider setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
 
 ## Definition of done
 
