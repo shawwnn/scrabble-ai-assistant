@@ -31,6 +31,7 @@ type FakeState = {
   players: Array<Record<string, unknown>>;
   turns: Array<Record<string, unknown>>;
   gameInsertError: boolean;
+  missingTurnHookColumn: boolean;
 };
 
 let state: FakeState;
@@ -81,6 +82,7 @@ function freshState(): FakeState {
     ],
     turns: [],
     gameInsertError: false,
+    missingTurnHookColumn: false,
   };
 }
 
@@ -96,7 +98,10 @@ function queryFor(table: keyof FakeState) {
   let operation: "select" | "insert" | "update" | "delete" = "select";
   let payload: unknown;
   const query: Record<string, any> = {
-    select: () => query,
+    select: (columns?: string) => {
+      query._selectsHook = columns?.split(",").includes("hook") ?? false;
+      return query;
+    },
     eq: (column: string, value: unknown) => {
       filters = [...filters, [column, value]];
       return query;
@@ -153,6 +158,16 @@ function queryFor(table: keyof FakeState) {
 
   function executeMutation() {
     const rows = state[table] as Array<Record<string, unknown>>;
+    if (
+      operation === "select" &&
+      table === "turns" &&
+      query._selectsHook &&
+      state.missingTurnHookColumn
+    )
+      return {
+        data: null,
+        error: { code: "42703", message: "column turns.hook does not exist" },
+      };
     if (operation === "select") return { data: executeSelect(), error: null };
     if (operation === "delete") {
       for (let index = rows.length - 1; index >= 0; index -= 1)
@@ -344,6 +359,31 @@ describe("private annotated game routes", () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "Game not found." });
+  });
+
+  it("loads games from deployments without the optional hook column", async () => {
+    state.missingTurnHookColumn = true;
+    state.turns = [
+      {
+        id: "turn-1",
+        game_id: gameId,
+        player_id: userPlayerId,
+        turn_number: 1,
+        action_type: "pass",
+        move: [],
+        words: [],
+        score: 0,
+        board_after: {},
+        pass_streak_after: 1,
+        created_at: "2026-12-02T00:00:00.000Z",
+      },
+    ];
+
+    const response = await request(`/api/games/${gameId}`);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.turns[0]).toMatchObject({ actionType: "pass", hook: null });
   });
 
   it("deletes an owner-scoped game and its players", async () => {

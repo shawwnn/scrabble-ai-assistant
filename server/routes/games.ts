@@ -52,6 +52,19 @@ type GamePlayerRow = {
   rack: RackTile[] | null;
   turn_order: number;
 };
+type SavedTurnRow = {
+  id: string;
+  player_id: string;
+  turn_number: number;
+  action_type: "play" | "exchange" | "pass";
+  move: unknown;
+  words: unknown;
+  hook: string | null;
+  score: number;
+  board_after: unknown;
+  pass_streak_after: number;
+  created_at: string;
+};
 
 const keyFor = (row: number, col: number) => `${row},${col}`;
 const isRackTile = (value: unknown): value is RackTile => {
@@ -147,6 +160,55 @@ function displayName(auth: RequestAuth): string {
   );
 }
 
+function isMissingColumnError(
+  error: unknown,
+  table: string,
+  column: string,
+): boolean {
+  if (!error || typeof error !== "object") return false;
+  const details = error as Record<string, unknown>;
+  const message = [details.code, details.message, details.details]
+    .filter((value): value is string => typeof value === "string")
+    .join(" ")
+    .toLowerCase();
+  return (
+    details.code === "42703" &&
+    message.includes(table.toLowerCase()) &&
+    message.includes(column.toLowerCase())
+  );
+}
+
+async function loadGameTurns(gameId: string): Promise<SavedTurnRow[]> {
+  const supabase = getSupabase();
+  const turnsWithHooks = await supabase
+    .from("turns")
+    .select(
+      "id,player_id,turn_number,action_type,move,words,hook,score,board_after,pass_streak_after,created_at",
+    )
+    .eq("game_id", gameId)
+    .order("turn_number", { ascending: false });
+
+  if (!turnsWithHooks.error)
+    return (turnsWithHooks.data ?? []) as SavedTurnRow[];
+  if (!isMissingColumnError(turnsWithHooks.error, "turns", "hook"))
+    throw turnsWithHooks.error;
+
+  // Keep older deployments readable until the optional hook-column migration
+  // has been applied. Hook annotations are simply unavailable in that mode.
+  const legacyTurns = await supabase
+    .from("turns")
+    .select(
+      "id,player_id,turn_number,action_type,move,words,score,board_after,pass_streak_after,created_at",
+    )
+    .eq("game_id", gameId)
+    .order("turn_number", { ascending: false });
+  if (legacyTurns.error) throw legacyTurns.error;
+
+  return ((legacyTurns.data ?? []) as Omit<SavedTurnRow, "hook">[]).map(
+    (turn) => ({ ...turn, hook: null }),
+  );
+}
+
 function normalizedCreateInput(value: unknown): Required<CreateGameInput> {
   const input = (value ?? {}) as CreateGameInput;
   const opponentName =
@@ -214,14 +276,7 @@ async function loadGame(gameId: string, currentOwnerId: string) {
       names.set(player.id as string, player.name as string);
   }
 
-  const { data: turns, error: turnsError } = await getSupabase()
-    .from("turns")
-    .select(
-      "id,player_id,turn_number,action_type,move,words,hook,score,board_after,pass_streak_after,created_at",
-    )
-    .eq("game_id", gameId)
-    .order("turn_number", { ascending: false });
-  if (turnsError) throw turnsError;
+  const turns = await loadGameTurns(gameId);
   const bag = Array.isArray(game.bag) ? game.bag.filter(isRackTile) : [];
 
   return {
@@ -247,7 +302,7 @@ async function loadGame(gameId: string, currentOwnerId: string) {
         : null,
       turnOrder: membership.turn_order,
     })),
-    turns: (turns ?? []).map((turn) => {
+    turns: turns.map((turn) => {
       const boardAfter = normalizeBoard((turn.board_after ?? {}) as Board);
       const words = canonicalizeSavedTurnWords(
         turn.words,
