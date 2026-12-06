@@ -30,14 +30,14 @@ This is a design and implementation map, not a replacement for automated tests. 
 
 The mobile action bar has two persistent rows by default:
 
-1. A secondary row for important contextual actions such as `Analyze` and
-   `Pick opponent tiles`.
+1. A secondary row for important contextual actions such as `Analyze`,
+   `Shuffle`, and `Pick Tiles`.
 2. A primary row with `Menu`, the contextual `Tile swap` quick action during
    the user's turn, and the page's primary action (`Analyze board` or
    `Submit play`).
 
 During the opponent's turn, the secondary row replaces the swap action with
-`Pick opponent tiles` (`PackageOpen`), styled as an amber action with a visible
+`Pick Tiles` (`PackageOpen`), styled as an amber action with a visible
 label. It opens the opponent observed-tiles bag picker. Tile swap is not
 duplicated in the action sheet.
 
@@ -57,7 +57,8 @@ Icons are rendered as SVGs through `lucide-react`. The icon should communicate t
 | `Check` | Submit or confirm a completed move |
 | `Hand` | Pick or place a tile |
 | `RotateCcw` | Undo, clear, or pass |
-| `Shuffle` | Exchange tiles |
+| `Shuffle` | Reorder the current rack |
+| `ArrowLeftRight` | Exchange tiles |
 | `PackageOpen` | Open the tile bag or pick tiles |
 | `FolderOpen` | Load a fixture or saved position |
 | `Clipboard` | Paste or load JSON |
@@ -173,22 +174,33 @@ Submit play ✓
 Contextual mobile actions:
 
 ```text
-Analyze ✨ / Back to results ←      Pick opponent tiles 📦   (opponent's turn)
-Menu       Tile swap 🔀       Submit play ✓   (user's turn)
+Analyze ✨ / Back to results ←      Shuffle 🔀      Pick Tiles 📦
+Menu       Tile swap ↔       Submit play ✓   (user's turn)
 ```
 
 - `Analyze` (`analyze-turn`) opens the analysis sheet; disabled when the game
   is read-only, inactive, or no analysis rack is available.
 - After results exist, the same second-row action is labeled `Back to results`
-  (`ArrowLeft`) and reopens the preserved results table. The analyzer's own
-  `Analyze` button starts a fresh run.
-- `Pick opponent tiles` (`observed-opponent-tiles`) opens the bag picker during
-  the opponent's turn; disabled when the observed rack already has seven tiles
-  or the game is inactive. It is an amber labeled secondary-row action.
+  (`ArrowLeft`) and reopens the preserved results table. A changed rack
+  invalidates the previous query immediately and changes the action back to
+  `Analyze`.
+- `Pick Tiles` (`observed-opponent-tiles`) opens the bag picker during
+  the opponent's turn. A confirmed selection replaces the previous temporary
+  observed rack, including when that rack already has seven tiles; opening the
+  picker clears an unsubmitted analysis preview, and the action is disabled
+  only while the game is inactive or an action is loading. It is an amber
+  labeled secondary-row action.
+- `Shuffle` (`shuffle-rack`) randomizes the working rack order without changing
+  the tiles or the analysis query. It is available on the desktop Turn actions
+  panel and the mobile/tablet secondary row when at least two rack tiles are
+  available; it returns immediately to the board.
 - `Tile swap` (`tile-swap`) opens the exchange dialog from the primary row
   during the user's turn; disabled while a move is pending or the rack is
   empty. It is intentionally not repeated in the hamburger menu.
 - These actions return to the board when their sheet or dialog closes.
+- The mobile secondary row renders at most four actions. Additional future
+  contextual actions automatically render in a third-level overflow row; the
+  third level is currently empty.
 
 ### Ongoing Game actions in the board flow
 
@@ -201,16 +213,18 @@ These actions are part of the board/rack interaction rather than the grouped men
 - Choose a blank tile's letter.
 - View or replenish the rack.
 - Review saved turns with the turn pager.
-- During the opponent's turn, the labeled amber `Pick opponent tiles` action in
+- During the opponent's turn, the labeled amber `Pick Tiles` action in
   the secondary row opens the bag picker directly; the full observed-rack card
   remains desktop-only.
+- Shuffle is adjacent to Exchange in desktop Turn actions and remains a direct
+  second-level mobile/tablet action.
 
 ### Ongoing Game dialogs and return paths
 
 | Flow | Nested actions | Return path |
 | --- | --- | --- |
 | Tile picker sheet | Type, choose A–Z/?, undo, clear | Close sheet → board |
-| Analysis sheet | Analyze, select move, load placements, filters, `Back to results`, clear analysis | Close sheet → board; `Back to results` returns from placement details without rerunning analysis |
+| Analysis sheet | Analyze, `Reanalyze`, select move, load placements, filters, `Back to results` | Close sheet → board; `Back to results` returns from placement details without rerunning analysis |
 | Exchange dialog | Select rack tiles, exchange | Confirm or close → board |
 | Bag picker | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow | Confirm or close → board |
 | Replenishment sheet | Retry picking, confirm & save | Confirm or close → board |
@@ -324,7 +338,7 @@ Whenever an action ability is added, edited, moved, renamed, or deleted:
 
 ### 2026-12-06 — Rebalanced ongoing-game mobile actions
 
-- Moved `Pick opponent tiles` into the labeled amber secondary row.
+- Moved `Pick Tiles` into the labeled amber secondary row.
 - Kept `Tile swap` as the primary-row quick action during the user's turn and
   removed it from the hamburger menu.
 - Added an explicit `Back to results` control for analyzer placement details.
@@ -334,3 +348,16 @@ Whenever an action ability is added, edited, moved, renamed, or deleted:
 - Changed the fixed mobile second-row analyzer action to `Back to results`
   after results are available, preserving the existing result set until a new
   analysis is run.
+
+### 2026-12-06 — Ongoing-game reanalysis and observed-rack replacement
+
+- Replaced the ongoing-game `Clear analysis` control with `Reanalyze`.
+- Made a new opponent tile selection replace the previous temporary observed
+  rack instead of appending to it.
+
+### 2026-12-06 — Ongoing-game rack shuffle
+
+- Added `Shuffle` beside Exchange on desktop and in the mobile/tablet second
+  action row.
+- Reserved a third-level mobile action row for future actions after the first
+  four secondary actions.

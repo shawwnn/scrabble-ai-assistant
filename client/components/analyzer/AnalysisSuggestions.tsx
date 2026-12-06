@@ -1,13 +1,24 @@
 import { useMemo } from "react";
-import type { AnalyzeResponse, DictionaryAnalysis, DictionaryName, Move } from "@shared/api";
+import type {
+  AnalyzeResponse,
+  DictionaryAnalysis,
+  DictionaryName,
+  Move,
+} from "@shared/api";
 import SuggestionList from "@/components/analyzer/SuggestionList";
 import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
 
 type Props = {
   data: AnalyzeResponse;
+  viewKey?: string;
   onSelect?: (move: Move) => void;
-  onLoadPlacements?: (dictionary: DictionaryName, word: string) => Promise<Move[]>;
-  onFilterGroups?: (filter: TargetedMoveFilter) => Promise<DictionaryAnalysis[]>;
+  onLoadPlacements?: (
+    dictionary: DictionaryName,
+    word: string,
+  ) => Promise<Move[]>;
+  onFilterGroups?: (
+    filter: TargetedMoveFilter,
+  ) => Promise<DictionaryAnalysis[]>;
   onFilterCleared?: () => void;
 };
 
@@ -23,6 +34,7 @@ export function getAnalysisWarnings(analyses: DictionaryAnalysis[]): string[] {
 
 export default function AnalysisSuggestions({
   data,
+  viewKey,
   onSelect,
   onLoadPlacements,
   onFilterGroups,
@@ -35,7 +47,7 @@ export default function AnalysisSuggestions({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2 sm:space-y-4">
       {warnings.length > 0 && (
         <div
           role="status"
@@ -57,6 +69,7 @@ export default function AnalysisSuggestions({
       {hasSuggestions ? (
         <SuggestionList
           analyses={analyses}
+          viewKey={viewKey}
           onSelect={onSelect}
           onLoadPlacements={onLoadPlacements}
           onFilterGroups={onFilterGroups}

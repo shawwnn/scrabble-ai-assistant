@@ -289,7 +289,7 @@ export default function AnalyzerManual() {
   ];
 
   return (
-    <section className="manual-analyzer min-w-0 space-y-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <section className="manual-analyzer min-w-0 space-y-6 pb-[var(--mobile-board-action-bar-height,7rem)] lg:pb-0">
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(360px,420px)_minmax(0,1fr)] lg:items-start">
         <aside className="order-first hidden h-fit space-y-4 rounded-2xl border-2 border-primary/20 bg-card p-4 shadow-sm shadow-primary/5 lg:sticky lg:top-24 lg:block">
           <JsonBoardLoader

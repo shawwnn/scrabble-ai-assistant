@@ -31,6 +31,7 @@ type Props = {
   loadingKey: string | null;
   detailError: string;
   wordDictionaries: Map<string, number>;
+  selectedRowKey: string | null;
   onSelect?: (move: Move) => void;
   onSelectParent?: (move: Move) => void;
   onToggleGroup: (
@@ -110,18 +111,19 @@ export default function SuggestionGroupTables({
   loadingKey,
   detailError,
   wordDictionaries,
+  selectedRowKey,
   onSelect,
   onSelectParent,
   onToggleGroup,
 }: Props) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-2 sm:space-y-4">
       {preparedAnalyses.map(({ analysis, groups, ranks }) => (
         <section
           key={analysis.dictionary}
-          className="overflow-hidden rounded-xl border border-border"
+          className="overflow-hidden rounded-lg border border-border sm:rounded-xl"
         >
-          <div className="border-b border-border bg-muted/40 px-3 py-2 text-sm font-bold">
+          <div className="border-b border-border bg-muted/40 px-2 py-1.5 text-sm font-bold sm:px-3 sm:py-2">
             {analysis.dictionary}
           </div>
           {!groups.length && (
@@ -135,7 +137,7 @@ export default function SuggestionGroupTables({
                 key={`${analysis.dictionary}-${length}`}
                 className="min-w-0 border-b border-border last:border-b-0"
               >
-                <h3 className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <h3 className="px-2 py-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground sm:px-3 sm:py-2">
                   {parentSortState.mode === "points"
                     ? "Words · points"
                     : parentSortState.mode === "alphabetical"
@@ -178,6 +180,7 @@ export default function SuggestionGroupTables({
                         const rank = ranks.get(group.id) ?? 0;
                         const badge = rankBadge(rank);
                         const isExpanded = expandedKey === key;
+                        const isSelected = selectedRowKey === key;
                         const rawPlacements = placements[key] ?? [];
                         const rows = isExpanded
                           ? childRows(
@@ -193,7 +196,10 @@ export default function SuggestionGroupTables({
                               onClick={() =>
                                 (onSelectParent ?? onSelect)?.(group.bestMove)
                               }
-                              className={`cursor-pointer border-t border-border transition-colors hover:bg-primary/5 ${rankRowClass(rank)}`}
+                              data-analysis-selected={
+                                isSelected ? "true" : undefined
+                              }
+                              className={`cursor-pointer border-t border-border transition-colors hover:bg-primary/5 ${rankRowClass(rank)} ${isSelected ? "ring-2 ring-inset ring-primary" : ""}`}
                             >
                               <td className="border-r border-border bg-inherit px-1 py-2 sm:px-3">
                                 <button
@@ -322,8 +328,14 @@ export default function SuggestionGroupTables({
                                           {rows.map((move) => (
                                             <tr
                                               key={moveKey(move)}
+                                              data-analysis-selected={
+                                                selectedRowKey ===
+                                                `${key}:${moveKey(move)}`
+                                                  ? "true"
+                                                  : undefined
+                                              }
                                               onClick={() => onSelect?.(move)}
-                                              className="cursor-pointer border-t border-border hover:bg-primary/5"
+                                              className={`cursor-pointer border-t border-border hover:bg-primary/5 ${selectedRowKey === `${key}:${moveKey(move)}` ? "ring-2 ring-inset ring-primary" : ""}`}
                                             >
                                               <td className="px-2 py-2 font-bold text-primary">
                                                 {move.score}

@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, Menu, type LucideIcon } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Sheet,
   SheetContent,
@@ -86,6 +86,58 @@ export default function MobileBoardActionBar({
     if (!menuOpen) setMenuLevel(null);
   }, [menuOpen]);
 
+  const secondLevelActions = secondaryActions.slice(0, 4);
+  const thirdLevelActions = secondaryActions.slice(4);
+  const actionBarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const actionBar = actionBarRef.current;
+    const page = actionBar?.closest<HTMLElement>(".app-shell-main");
+    if (!actionBar || !page) return;
+
+    const updatePageInset = () => {
+      page.style.setProperty(
+        "--mobile-board-action-bar-height",
+        `${actionBar.getBoundingClientRect().height}px`,
+      );
+    };
+
+    updatePageInset();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(updatePageInset);
+    observer?.observe(actionBar);
+    window.addEventListener("resize", updatePageInset);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", updatePageInset);
+      page.style.removeProperty("--mobile-board-action-bar-height");
+    };
+  }, [secondLevelActions.length, thirdLevelActions.length]);
+
+  function renderSecondaryAction(action: (typeof secondaryActions)[number]) {
+    const Icon = action.icon;
+    return (
+      <button
+        type="button"
+        key={action.id}
+        onClick={action.onClick}
+        disabled={action.disabled}
+        title={action.title ?? action.label}
+        className={cn(
+          "inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+          action.tone === "opponent"
+            ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
+            : "border-border bg-background text-foreground hover:bg-muted",
+        )}
+      >
+        <Icon className="h-4 w-4" aria-hidden="true" />
+        <span>{action.label}</span>
+      </button>
+    );
+  }
+
   function selectAction(action: MobileBoardAction): void {
     if (action.disabled) return;
     setMenuOpen(false);
@@ -95,35 +147,24 @@ export default function MobileBoardActionBar({
   return (
     <>
       <div
+        ref={actionBarRef}
         className={cn(
           "fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgb(15_23_42_/_0.12)] backdrop-blur",
           mobileOnlyClass,
         )}
       >
         <div className="mx-auto flex max-w-xl flex-col gap-2">
-          {secondaryActions.length > 0 && (
+          {secondLevelActions.length > 0 && (
             <div className="flex items-center gap-2">
-              {secondaryActions.map((action) => {
-                const Icon = action.icon;
-                return (
-                  <button
-                    type="button"
-                    key={action.id}
-                    onClick={action.onClick}
-                    disabled={action.disabled}
-                    title={action.title ?? action.label}
-                    className={cn(
-                      "inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-                      action.tone === "opponent"
-                        ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
-                        : "border-border bg-background text-foreground hover:bg-muted",
-                    )}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                    <span>{action.label}</span>
-                  </button>
-                );
-              })}
+              {secondLevelActions.map(renderSecondaryAction)}
+            </div>
+          )}
+          {thirdLevelActions.length > 0 && (
+            <div
+              className="flex items-center gap-2"
+              aria-label="Additional board actions"
+            >
+              {thirdLevelActions.map(renderSecondaryAction)}
             </div>
           )}
           <div className="flex items-center gap-2">

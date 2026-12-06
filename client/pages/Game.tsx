@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
+  ArrowLeftRight,
   BookOpen,
   Check,
   Clock3,
@@ -94,6 +95,7 @@ import {
   findRackTileForLetter,
   getAnalysisRackLetters,
 } from "@/lib/game-rack";
+import { normalizeRack } from "@/lib/rack";
 import { tilePoints } from "@shared/tiles";
 import type { Move } from "@shared/api";
 
@@ -103,6 +105,10 @@ type GameDragSource =
 type PendingGameTile = BoardTile & { tileId: string };
 type PersistedAction = Parameters<typeof submitGameAction>[1];
 type RackCelebration = { tiles: Tile[]; addedTileIds: string[] };
+
+function rackSignature(value: string): string {
+  return [...normalizeRack(value)].sort().join("");
+}
 
 export default function Game() {
   const { gameId } = useParams();
@@ -329,6 +335,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [analysisHasResults, setAnalysisHasResults] = useState(false);
+  const [analysisQueryRackSignature, setAnalysisQueryRackSignature] =
+    useState("");
   const [turnHistoryOpen, setTurnHistoryOpen] = useState(false);
   const [replenishmentAction, setReplenishmentAction] = useState<{
     input: PersistedAction;
@@ -436,6 +444,17 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     () => getAnalysisRackLetters(workingRack, pending),
     [workingRack, pending],
   );
+  const currentAnalysisRackSignature = rackSignature(analysisRack);
+  const hasCurrentAnalysisResults =
+    analysisHasResults &&
+    analysisQueryRackSignature === currentAnalysisRackSignature;
+  const updateAnalysisResults = useCallback(
+    (hasResults: boolean, queryRackSignature = "") => {
+      setAnalysisHasResults(hasResults);
+      setAnalysisQueryRackSignature(hasResults ? queryRackSignature : "");
+    },
+    [],
+  );
 
   useTileHotkeys({
     enabled: Boolean(
@@ -522,7 +541,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       : bagPickerMode === "replacement"
         ? (replenishmentAction?.replacementCount ?? 0)
         : bagPickerMode === "opponent-tiles"
-          ? Math.max(1, 7 - workingRack.length)
+          ? 7
           : 0;
 
   const toggleBagSelection = (tileId: string) => {
@@ -675,7 +694,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     clearSelectionPreview();
   };
 
-  const clearPendingMove = () => {
+  const clearPendingMove = (showFeedback = true) => {
     const pendingTiles = Object.values(pending);
     if (!pendingTiles.length) return;
     setPending({});
@@ -691,7 +710,24 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setWildcardKey(null);
     setSelectedRackId(null);
     clearSelectionPreview();
-    setFeedback("Pending move cleared. Choose tiles again when ready.");
+    if (showFeedback) {
+      setFeedback("Pending move cleared. Choose tiles again when ready.");
+    }
+  };
+
+  const shuffleWorkingRack = () => {
+    if (!canAct || workingRack.length < 2) return;
+    setWorkingRack((current) => {
+      const next = [...current];
+      for (let index = next.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
+      }
+      return next;
+    });
+    setSelectedRackId(null);
+    clearSelectionPreview();
+    setFeedback("Rack shuffled.");
   };
 
   const movePendingTile = (fromKey: string, row: number, col: number) => {
@@ -847,6 +883,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     mode: "user-rack" | "opponent-tiles" | "replacement",
   ) => {
     if (!game || !currentPlayer) return;
+    if (mode === "opponent-tiles") clearPendingMove(false);
     setBagSelection([]);
     clearSelectionPreview();
     if (mode === "user-rack") setHighlightPickFromBag(false);
@@ -900,9 +937,11 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           "Your rack is ready. Place the observed move on the board.",
         );
       } else {
-        setWorkingRack((current) => [...current, ...selected].slice(0, 7));
+        setWorkingRack(selected.slice(0, 7));
+        setSelectedRackId(null);
+        setObservedRackEmpty(false);
         setFeedback(
-          "Observed tiles added. Place the opponent’s move on the board.",
+          "Observed rack replaced. Place the opponent’s move on the board.",
         );
       }
       setBagPickerMode(null);
@@ -1374,7 +1413,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   ];
 
   return (
-    <div className="space-y-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:space-y-5 xl:pb-6">
+    <div className="space-y-4 pb-[var(--mobile-board-action-bar-height,7rem)] sm:space-y-5 xl:pb-6">
       <TileSelectionPreview preview={tileSelectionPreview} />
       <header className="hidden items-center justify-between gap-3 px-3 pt-2 sm:flex sm:px-0 sm:pt-0">
         <Link
@@ -1533,7 +1572,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             rack={analysisRack}
             turnKey={analysisTurnKey}
             onMoveSelected={loadAnalysisMove}
-            onResultsChange={setAnalysisHasResults}
+            onResultsChange={updateAnalysisResults}
           />
         )}
       </section>
@@ -1620,7 +1659,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               variant="outline"
               className="mt-3 h-11 w-full"
               onClick={() => openBagPicker("opponent-tiles")}
-              disabled={workingRack.length >= 7 || actionLoading}
+              disabled={actionLoading}
             >
               Pick observed tiles from the bag
             </Button>
@@ -1799,7 +1838,15 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               setExchangeOpen(true);
             }}
           >
-            Exchange
+            <ArrowLeftRight className="h-4 w-4" /> Exchange
+          </Button>
+          <Button
+            disabled={!canAct || workingRack.length < 2}
+            variant="outline"
+            className="h-11"
+            onClick={shuffleWorkingRack}
+          >
+            <Shuffle className="h-4 w-4" /> Shuffle
           </Button>
           <Button
             disabled={!canAct}
@@ -1818,21 +1865,30 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             ? [
                 {
                   id: "analyze-turn",
-                  label: analysisHasResults ? "Back to results" : "Analyze",
-                  icon: analysisHasResults ? ArrowLeft : Sparkles,
+                  label: hasCurrentAnalysisResults
+                    ? "Back to results"
+                    : "Analyze",
+                  icon: hasCurrentAnalysisResults ? ArrowLeft : Sparkles,
                   disabled: !canAct || !analysisRack.length,
                   onClick: () => setAnalysisOpen(true),
+                },
+                {
+                  id: "shuffle-rack",
+                  label: "Shuffle",
+                  icon: Shuffle,
+                  title: "Shuffle rack",
+                  disabled: !canAct || workingRack.length < 2,
+                  onClick: shuffleWorkingRack,
                 },
                 ...(currentPlayer?.role === "opponent"
                   ? [
                       {
                         id: "observed-opponent-tiles",
-                        label: "Pick opponent tiles",
+                        label: "Pick Tiles",
                         icon: PackageOpen,
                         tone: "opponent" as const,
-                        title: "Pick observed opponent tiles",
-                        disabled:
-                          !canAct || workingRack.length >= 7,
+                        title: "Pick tiles",
+                        disabled: !canAct || actionLoading,
                         onClick: () => {
                           openBagPicker("opponent-tiles");
                         },
@@ -1848,7 +1904,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           currentPlayer?.role === "user"
             ? {
                 label: "Tile swap",
-                icon: Shuffle,
+                icon: ArrowLeftRight,
                 disabled:
                   !canAct ||
                   Object.keys(pending).length > 0 ||
@@ -1930,22 +1986,23 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       <Sheet open={analysisOpen} onOpenChange={setAnalysisOpen}>
         <SheetContent
           side="bottom"
-          className="max-h-[92dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 xl:hidden"
+          className="max-h-[92dvh] overflow-y-auto rounded-t-3xl p-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 xl:hidden"
         >
-          <SheetHeader className="pr-10 text-left">
+          <SheetHeader className="pr-10 pb-5 text-left sm:pb-0">
             <SheetTitle>Analyze this turn</SheetTitle>
-            <SheetDescription>
+            <SheetDescription className="hidden sm:block">
               Review ranked move suggestions without leaving the board.
             </SheetDescription>
           </SheetHeader>
-          <div className="mt-5">
+          <div className="mt-2 sm:mt-5">
             {!isCompleted && !navigation.isHistorical && (
               <GameAnalysisPanel
                 board={game.board}
                 rack={analysisRack}
                 turnKey={analysisTurnKey}
                 onMoveSelected={loadAnalysisMove}
-                onResultsChange={setAnalysisHasResults}
+                onMoveChosen={() => setAnalysisOpen(false)}
+                onResultsChange={updateAnalysisResults}
               />
             )}
           </div>
@@ -2037,12 +2094,12 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           <DialogHeader className="pr-14 text-left">
             <DialogTitle className="text-xl font-semibold tracking-tight md:text-3xl">
               {bagPickerMode === "opponent-tiles"
-                ? "Pick opponent tiles"
+                ? "Pick Tiles"
                 : "Pick tiles for my rack"}
             </DialogTitle>
             <DialogDescription className="hidden md:block">
               {bagPickerMode === "opponent-tiles"
-                ? "Select the tiles the opponent used. Only tiles placed on the board are removed from the bag."
+                ? "Select the opponent's current rack. A new selection replaces the previous observed rack. Only tiles placed on the board are removed from the bag."
                 : `${game.bagCount} tiles remain in the bag.`}
             </DialogDescription>
           </DialogHeader>
@@ -2082,7 +2139,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               ? `Place ${bagSelection.length || ""} on my rack`
               : bagPickerMode === "replacement"
                 ? `Use ${bagSelection.length || ""} replacement tile${bagSelection.length === 1 ? "" : "s"}`
-                : `Use ${bagSelection.length || ""} observed tile${bagSelection.length === 1 ? "" : "s"}`}
+                : `Replace with ${bagSelection.length || ""} opponent tile${bagSelection.length === 1 ? "" : "s"}`}
           </Button>
         </DialogContent>
       </Dialog>

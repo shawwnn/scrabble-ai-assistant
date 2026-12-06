@@ -1,5 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import type { DictionaryAnalysis, DictionaryName, Move, WordGroupSummary } from "@shared/api";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import type {
+  DictionaryAnalysis,
+  DictionaryName,
+  Move,
+  WordGroupSummary,
+} from "@shared/api";
 import SuggestionGroupTables, {
   type PreparedAnalysis,
 } from "@/components/analyzer/SuggestionGroupTables";
@@ -7,6 +12,7 @@ import {
   filterWordGroups,
   getWordGroups,
   groupKey,
+  moveKey,
   sortWordGroups,
 } from "@/lib/suggestion-groups";
 import {
@@ -27,11 +33,59 @@ import { ArrowLeft, ChevronDown } from "lucide-react";
 
 type Props = {
   analyses: DictionaryAnalysis[];
+  viewKey?: string;
   onSelect?: (move: Move) => void;
-  onLoadPlacements?: (dictionary: DictionaryName, word: string) => Promise<Move[]>;
-  onFilterGroups?: (filter: TargetedMoveFilter) => Promise<DictionaryAnalysis[]>;
+  onLoadPlacements?: (
+    dictionary: DictionaryName,
+    word: string,
+  ) => Promise<Move[]>;
+  onFilterGroups?: (
+    filter: TargetedMoveFilter,
+  ) => Promise<DictionaryAnalysis[]>;
   onFilterCleared?: () => void;
 };
+
+type SuggestionViewState = {
+  sourceSignature: string;
+  visibleAnalyses: DictionaryAnalysis[];
+  parentScoreFilters: ScoreThreshold[];
+  childScoreFilters: ScoreThreshold[];
+  parentContainsInput: string;
+  parentCoordinateInput: string;
+  parentExcludeInput: boolean;
+  childContainsInput: string;
+  childCoordinateInput: string;
+  childExcludeInput: boolean;
+  parentFilter: TargetedMoveFilter | null;
+  childFilter: TargetedMoveFilter | null;
+  parentSortState: SuggestionSortState;
+  childSortState: SuggestionSortState;
+  expandedKey: string | null;
+  placements: Record<string, Move[]>;
+  detailError: string;
+  selectedRowKey: string | null;
+};
+
+const suggestionViewCache = new Map<string, SuggestionViewState>();
+
+function getSourceSignature(analyses: DictionaryAnalysis[]): string {
+  return analyses
+    .map((analysis) =>
+      [
+        analysis.dictionary,
+        analysis.recommendation?.word ?? "",
+        analysis.totalWordGroups,
+        analysis.totalPlacements,
+        analysis.groups
+          .map(
+            (group) =>
+              `${group.id}:${group.word}:${group.bestMove.score}:${group.placementCount}`,
+          )
+          .join(","),
+      ].join(":"),
+    )
+    .join("|");
+}
 
 const SORT_BUTTONS: Array<[SuggestionSortMode, string]> = [
   ["letters", "Word length"],
@@ -47,66 +101,201 @@ const COMPACT_SORT_LABELS: Record<SuggestionSortMode, string> = {
 
 function describeTargetFilter(filter: TargetedMoveFilter): string {
   const prefix = filter.exclude ? "Excluding words with any of " : "";
-  if (filter.contains && filter.coordinate) return `${prefix}${filter.contains} at ${filter.coordinate}`;
+  if (filter.contains && filter.coordinate)
+    return `${prefix}${filter.contains} at ${filter.coordinate}`;
   if (filter.contains) return `${prefix}contains letters ${filter.contains}`;
   return `${prefix}target ${filter.coordinate}`;
 }
 
 export default function SuggestionList({
   analyses,
+  viewKey,
   onSelect,
   onLoadPlacements,
   onFilterGroups,
   onFilterCleared,
 }: Props) {
-  const [visibleAnalyses, setVisibleAnalyses] = useState(analyses);
-  const [parentScoreFilters, setParentScoreFilters] = useState<ScoreThreshold[]>([]);
-  const [childScoreFilters, setChildScoreFilters] = useState<ScoreThreshold[]>([]);
-  const [parentContainsInput, setParentContainsInput] = useState("");
-  const [parentCoordinateInput, setParentCoordinateInput] = useState("");
-  const [parentExcludeInput, setParentExcludeInput] = useState(false);
-  const [childContainsInput, setChildContainsInput] = useState("");
-  const [childCoordinateInput, setChildCoordinateInput] = useState("");
-  const [childExcludeInput, setChildExcludeInput] = useState(false);
-  const [parentFilter, setParentFilter] = useState<TargetedMoveFilter | null>(null);
-  const [childFilter, setChildFilter] = useState<TargetedMoveFilter | null>(null);
+  const sourceSignature = useMemo(
+    () => getSourceSignature(analyses),
+    [analyses],
+  );
+  const cacheId = viewKey ?? sourceSignature;
+  const cachedView = suggestionViewCache.get(cacheId);
+  const restoredView =
+    cachedView?.sourceSignature === sourceSignature ? cachedView : null;
+  const [visibleAnalyses, setVisibleAnalyses] = useState(
+    () => restoredView?.visibleAnalyses ?? analyses,
+  );
+  const [parentScoreFilters, setParentScoreFilters] = useState<
+    ScoreThreshold[]
+  >(() => restoredView?.parentScoreFilters ?? []);
+  const [childScoreFilters, setChildScoreFilters] = useState<ScoreThreshold[]>(
+    () => restoredView?.childScoreFilters ?? [],
+  );
+  const [parentContainsInput, setParentContainsInput] = useState(
+    () => restoredView?.parentContainsInput ?? "",
+  );
+  const [parentCoordinateInput, setParentCoordinateInput] = useState(
+    () => restoredView?.parentCoordinateInput ?? "",
+  );
+  const [parentExcludeInput, setParentExcludeInput] = useState(
+    () => restoredView?.parentExcludeInput ?? false,
+  );
+  const [childContainsInput, setChildContainsInput] = useState(
+    () => restoredView?.childContainsInput ?? "",
+  );
+  const [childCoordinateInput, setChildCoordinateInput] = useState(
+    () => restoredView?.childCoordinateInput ?? "",
+  );
+  const [childExcludeInput, setChildExcludeInput] = useState(
+    () => restoredView?.childExcludeInput ?? false,
+  );
+  const [parentFilter, setParentFilter] = useState<TargetedMoveFilter | null>(
+    () => restoredView?.parentFilter ?? null,
+  );
+  const [childFilter, setChildFilter] = useState<TargetedMoveFilter | null>(
+    () => restoredView?.childFilter ?? null,
+  );
   const [filterError, setFilterError] = useState("");
   const [filtering, setFiltering] = useState(false);
-  const [parentSortState, setParentSortState] = useState<SuggestionSortState>({ mode: "letters", direction: "descending" });
-  const [childSortState, setChildSortState] = useState<SuggestionSortState>({ mode: "points", direction: "descending" });
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
-  const [placements, setPlacements] = useState<Record<string, Move[]>>({});
+  const [parentSortState, setParentSortState] = useState<SuggestionSortState>(
+    () =>
+      restoredView?.parentSortState ?? {
+        mode: "letters",
+        direction: "descending",
+      },
+  );
+  const [childSortState, setChildSortState] = useState<SuggestionSortState>(
+    () =>
+      restoredView?.childSortState ?? {
+        mode: "points",
+        direction: "descending",
+      },
+  );
+  const [expandedKey, setExpandedKey] = useState<string | null>(
+    () => restoredView?.expandedKey ?? null,
+  );
+  const [placements, setPlacements] = useState<Record<string, Move[]>>(
+    () => restoredView?.placements ?? {},
+  );
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
-  const [detailError, setDetailError] = useState("");
+  const [detailError, setDetailError] = useState(
+    () => restoredView?.detailError ?? "",
+  );
+  const [selectedRowKey, setSelectedRowKey] = useState<string | null>(
+    () => restoredView?.selectedRowKey ?? null,
+  );
   const activeLevel = expandedKey ? "placements" : "words";
+  const viewIdentityRef = useRef(`${cacheId}:${sourceSignature}`);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  function writeViewCache(updates: Partial<SuggestionViewState> = {}): void {
+    suggestionViewCache.set(cacheId, {
+      sourceSignature,
+      visibleAnalyses,
+      parentScoreFilters,
+      childScoreFilters,
+      parentContainsInput,
+      parentCoordinateInput,
+      parentExcludeInput,
+      childContainsInput,
+      childCoordinateInput,
+      childExcludeInput,
+      parentFilter,
+      childFilter,
+      parentSortState,
+      childSortState,
+      expandedKey,
+      placements,
+      detailError,
+      selectedRowKey,
+      ...updates,
+    });
+  }
 
   useEffect(() => {
-    setVisibleAnalyses(analyses);
-    setParentFilter(null);
-    setChildFilter(null);
-    setParentScoreFilters([]);
-    setChildScoreFilters([]);
-    setParentContainsInput("");
-    setParentCoordinateInput("");
-    setParentExcludeInput(false);
-    setChildContainsInput("");
-    setChildCoordinateInput("");
-    setChildExcludeInput(false);
-    setFilterError("");
-    setExpandedKey(null);
-    setPlacements({});
+    const nextIdentity = `${cacheId}:${sourceSignature}`;
+    if (viewIdentityRef.current === nextIdentity)
+      return cancelPendingPlacementQueries;
+    viewIdentityRef.current = nextIdentity;
+    const nextCachedView = suggestionViewCache.get(cacheId);
+    const nextRestoredView =
+      nextCachedView?.sourceSignature === sourceSignature
+        ? nextCachedView
+        : null;
+    setVisibleAnalyses(nextRestoredView?.visibleAnalyses ?? analyses);
+    setParentFilter(nextRestoredView?.parentFilter ?? null);
+    setChildFilter(nextRestoredView?.childFilter ?? null);
+    setParentScoreFilters(nextRestoredView?.parentScoreFilters ?? []);
+    setChildScoreFilters(nextRestoredView?.childScoreFilters ?? []);
+    setParentContainsInput(nextRestoredView?.parentContainsInput ?? "");
+    setParentCoordinateInput(nextRestoredView?.parentCoordinateInput ?? "");
+    setParentExcludeInput(nextRestoredView?.parentExcludeInput ?? false);
+    setChildContainsInput(nextRestoredView?.childContainsInput ?? "");
+    setChildCoordinateInput(nextRestoredView?.childCoordinateInput ?? "");
+    setChildExcludeInput(nextRestoredView?.childExcludeInput ?? false);
+    setParentSortState(
+      nextRestoredView?.parentSortState ?? {
+        mode: "letters",
+        direction: "descending",
+      },
+    );
+    setChildSortState(
+      nextRestoredView?.childSortState ?? {
+        mode: "points",
+        direction: "descending",
+      },
+    );
+    setExpandedKey(nextRestoredView?.expandedKey ?? null);
+    setPlacements(nextRestoredView?.placements ?? {});
     setLoadingKey(null);
-    setDetailError("");
+    setDetailError(nextRestoredView?.detailError ?? "");
+    setSelectedRowKey(nextRestoredView?.selectedRowKey ?? null);
+    setFilterError("");
     markAnalyzer("result-model-ready");
     return cancelPendingPlacementQueries;
-  }, [analyses]);
+  }, [analyses, cacheId, sourceSignature]);
+
+  useEffect(() => {
+    writeViewCache();
+  }, [
+    visibleAnalyses,
+    parentScoreFilters,
+    childScoreFilters,
+    parentContainsInput,
+    parentCoordinateInput,
+    parentExcludeInput,
+    childContainsInput,
+    childCoordinateInput,
+    childExcludeInput,
+    parentFilter,
+    childFilter,
+    parentSortState,
+    childSortState,
+    expandedKey,
+    placements,
+    detailError,
+    selectedRowKey,
+  ]);
+
+  useEffect(() => {
+    if (!selectedRowKey) return;
+    const frame = window.requestAnimationFrame(() => {
+      listRef.current
+        ?.querySelector<HTMLElement>('[data-analysis-selected="true"]')
+        ?.scrollIntoView({ block: "center", inline: "nearest" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedRowKey, expandedKey, visibleAnalyses]);
 
   const wordDictionaries = useMemo(() => {
     const result = new Map<string, number>();
     visibleAnalyses.forEach((analysis) => {
-      new Set(getWordGroups(analysis).map((group) => group.word)).forEach((word) => {
-        result.set(word, (result.get(word) ?? 0) + 1);
-      });
+      new Set(getWordGroups(analysis).map((group) => group.word)).forEach(
+        (word) => {
+          result.set(word, (result.get(word) ?? 0) + 1);
+        },
+      );
     });
     return result;
   }, [visibleAnalyses]);
@@ -114,22 +303,33 @@ export default function SuggestionList({
   const preparedAnalyses = useMemo<PreparedAnalysis[]>(() => {
     return visibleAnalyses.map((analysis) => {
       const sourceGroups = getWordGroups(analysis);
-      const filteredGroups = parentFilter && !parentFilter.coordinate
-        ? filterWordGroups(sourceGroups, parentFilter)
-        : sourceGroups;
+      const filteredGroups =
+        parentFilter && !parentFilter.coordinate
+          ? filterWordGroups(sourceGroups, parentFilter)
+          : sourceGroups;
       const scoreFiltered = parentScoreFilters.length
-        ? filteredGroups.filter((group) => parentScoreFilters.some((threshold) => group.bestMove.score >= threshold))
+        ? filteredGroups.filter((group) =>
+            parentScoreFilters.some(
+              (threshold) => group.bestMove.score >= threshold,
+            ),
+          )
         : filteredGroups;
       const orderedGroups = sortWordGroups(scoreFiltered, parentSortState);
-      const ranks = new Map(sourceGroups.map((group, index) => [group.id, group.rank ?? index + 1]));
+      const ranks = new Map(
+        sourceGroups.map((group, index) => [group.id, group.rank ?? index + 1]),
+      );
       return { analysis, groups: orderedGroups, ranks };
     });
   }, [visibleAnalyses, parentFilter, parentScoreFilters, parentSortState]);
 
-  function toggleScoreThreshold(level: "parent" | "child", threshold: ScoreThreshold): void {
-    const update = (current: ScoreThreshold[]) => current.includes(threshold)
-      ? current.filter((value) => value !== threshold)
-      : [...current, threshold];
+  function toggleScoreThreshold(
+    level: "parent" | "child",
+    threshold: ScoreThreshold,
+  ): void {
+    const update = (current: ScoreThreshold[]) =>
+      current.includes(threshold)
+        ? current.filter((value) => value !== threshold)
+        : [...current, threshold];
     if (level === "parent") setParentScoreFilters(update);
     else setChildScoreFilters(update);
   }
@@ -144,9 +344,20 @@ export default function SuggestionList({
   }
 
   function validateFilter(): TargetedMoveFilter | null {
-    const contains = (activeLevel === "placements" ? childContainsInput : parentContainsInput).trim().toUpperCase();
-    const coordinate = (activeLevel === "placements" ? childCoordinateInput : parentCoordinateInput).trim().toUpperCase();
-    const exclude = activeLevel === "placements" ? childExcludeInput : parentExcludeInput;
+    const contains = (
+      activeLevel === "placements" ? childContainsInput : parentContainsInput
+    )
+      .trim()
+      .toUpperCase();
+    const coordinate = (
+      activeLevel === "placements"
+        ? childCoordinateInput
+        : parentCoordinateInput
+    )
+      .trim()
+      .toUpperCase();
+    const exclude =
+      activeLevel === "placements" ? childExcludeInput : parentExcludeInput;
     if (!contains && !coordinate) {
       setFilterError("Enter text, a target square, or both.");
       return null;
@@ -170,7 +381,9 @@ export default function SuggestionList({
     };
   }
 
-  async function applyTargetFilter(event: FormEvent<HTMLFormElement>): Promise<void> {
+  async function applyTargetFilter(
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> {
     event.preventDefault();
     const filter = validateFilter();
     if (!filter) return;
@@ -181,12 +394,16 @@ export default function SuggestionList({
     }
     setFiltering(true);
     try {
-      const nextAnalyses = onFilterGroups ? await onFilterGroups(filter) : analyses;
+      const nextAnalyses = onFilterGroups
+        ? await onFilterGroups(filter)
+        : analyses;
       setVisibleAnalyses(nextAnalyses);
       setParentFilter(filter);
       setExpandedKey(null);
     } catch (reason) {
-      setFilterError(reason instanceof Error ? reason.message : "Unable to filter results.");
+      setFilterError(
+        reason instanceof Error ? reason.message : "Unable to filter results.",
+      );
     } finally {
       setFiltering(false);
     }
@@ -210,6 +427,7 @@ export default function SuggestionList({
   }
 
   function returnToResults(): void {
+    const nextSelectedRowKey = expandedKey ?? selectedRowKey;
     setExpandedKey(null);
     setChildFilter(null);
     setChildContainsInput("");
@@ -217,25 +435,55 @@ export default function SuggestionList({
     setChildExcludeInput(false);
     setChildScoreFilters([]);
     setDetailError("");
+    setSelectedRowKey(nextSelectedRowKey);
+    writeViewCache({
+      expandedKey: null,
+      childFilter: null,
+      childContainsInput: "",
+      childCoordinateInput: "",
+      childExcludeInput: false,
+      childScoreFilters: [],
+      detailError: "",
+      selectedRowKey: nextSelectedRowKey,
+    });
   }
 
-  async function toggleGroup(analysis: DictionaryAnalysis, group: WordGroupSummary): Promise<void> {
+  async function toggleGroup(
+    analysis: DictionaryAnalysis,
+    group: WordGroupSummary,
+  ): Promise<void> {
     const key = groupKey(analysis.dictionary, group);
+    const nextExpandedKey = expandedKey === key ? null : key;
     if (expandedKey === key) {
       setExpandedKey(null);
       setDetailError("");
+      writeViewCache({ expandedKey: null, detailError: "" });
       return;
     }
-    setExpandedKey(key);
+    setExpandedKey(nextExpandedKey);
     setDetailError("");
+    setSelectedRowKey(key);
+    writeViewCache({
+      expandedKey: nextExpandedKey,
+      detailError: "",
+      selectedRowKey: key,
+    });
     if (placements[key] || !onLoadPlacements) return;
     setLoadingKey(key);
     try {
-      const nextPlacements = await onLoadPlacements(analysis.dictionary, group.word);
+      const nextPlacements = await onLoadPlacements(
+        analysis.dictionary,
+        group.word,
+      );
       setPlacements((current) => ({ ...current, [key]: nextPlacements }));
+      writeViewCache({
+        placements: { ...placements, [key]: nextPlacements },
+      });
     } catch (reason) {
       if (isPlacementQueryAbort(reason)) return;
-      setDetailError(reason instanceof Error ? reason.message : "Unable to load placements.");
+      setDetailError(
+        reason instanceof Error ? reason.message : "Unable to load placements.",
+      );
     } finally {
       setLoadingKey(null);
     }
@@ -247,19 +495,41 @@ export default function SuggestionList({
     // look like they belong to different moves.
     setExpandedKey(null);
     setDetailError("");
+    const selectedGroup = preparedAnalyses
+      .flatMap(({ analysis, groups }) =>
+        groups.map((group) => ({ analysis, group })),
+      )
+      .find(({ group }) => moveKey(group.bestMove) === moveKey(move));
+    const selectedParentKey = selectedGroup
+      ? groupKey(selectedGroup.analysis.dictionary, selectedGroup.group)
+      : null;
+    setSelectedRowKey(selectedParentKey);
+    writeViewCache({
+      expandedKey: null,
+      detailError: "",
+      selectedRowKey: selectedParentKey,
+    });
     onSelect?.(move);
   }
 
-  const containsInput = activeLevel === "placements" ? childContainsInput : parentContainsInput;
-  const coordinateInput = activeLevel === "placements" ? childCoordinateInput : parentCoordinateInput;
-  const excludeInput = activeLevel === "placements" ? childExcludeInput : parentExcludeInput;
-  const activeFilter = activeLevel === "placements" ? childFilter : parentFilter;
-  const sortState = activeLevel === "placements" ? childSortState : parentSortState;
+  const containsInput =
+    activeLevel === "placements" ? childContainsInput : parentContainsInput;
+  const coordinateInput =
+    activeLevel === "placements" ? childCoordinateInput : parentCoordinateInput;
+  const excludeInput =
+    activeLevel === "placements" ? childExcludeInput : parentExcludeInput;
+  const activeFilter =
+    activeLevel === "placements" ? childFilter : parentFilter;
+  const sortState =
+    activeLevel === "placements" ? childSortState : parentSortState;
 
   return (
-    <div className="min-w-0 space-y-5">
-      <form className="rounded-xl border border-border bg-muted/30 p-3" onSubmit={(event) => void applyTargetFilter(event)}>
-        <div className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-border/60 pb-2">
+    <div ref={listRef} className="min-w-0 space-y-2 sm:space-y-5">
+      <form
+        className="rounded-lg border border-border bg-muted/30 p-1.5 sm:rounded-xl sm:p-3"
+        onSubmit={(event) => void applyTargetFilter(event)}
+      >
+        <div className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-border/60 pb-1.5 sm:pb-2">
           <div className="flex shrink-0 items-center gap-2">
             {activeLevel === "placements" && (
               <button
@@ -275,7 +545,10 @@ export default function SuggestionList({
               {activeLevel === "placements" ? "Placements" : "Moves"}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5" aria-label={`Sort ${activeLevel}`}>
+          <div
+            className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5"
+            aria-label={`Sort ${activeLevel}`}
+          >
             {SORT_BUTTONS.map(([mode, label]) => (
               <button
                 key={mode}
@@ -286,22 +559,37 @@ export default function SuggestionList({
               >
                 <span className="sm:hidden">{COMPACT_SORT_LABELS[mode]}</span>
                 <span className="hidden sm:inline">{label}</span>
-                {sortState.mode === mode ? (sortState.direction === "ascending" ? " ↑" : " ↓") : ""}
+                {sortState.mode === mode
+                  ? sortState.direction === "ascending"
+                    ? " ↑"
+                    : " ↓"
+                  : ""}
               </button>
             ))}
           </div>
           <ScoreThresholdFilters
-            activeThresholds={activeLevel === "placements" ? childScoreFilters : parentScoreFilters}
-            onToggle={(threshold) => toggleScoreThreshold(activeLevel === "placements" ? "child" : "parent", threshold)}
+            activeThresholds={
+              activeLevel === "placements"
+                ? childScoreFilters
+                : parentScoreFilters
+            }
+            onToggle={(threshold) =>
+              toggleScoreThreshold(
+                activeLevel === "placements" ? "child" : "parent",
+                threshold,
+              )
+            }
           />
         </div>
-        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-end gap-2">
+        <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-end gap-2 sm:mt-3">
           <label className="min-w-0 text-[11px] font-semibold text-muted-foreground">
             Contains letters
             <input
               value={containsInput}
               onChange={(event) => {
-                const value = event.target.value.toUpperCase().replace(/ /g, "?");
+                const value = event.target.value
+                  .toUpperCase()
+                  .replace(/ /g, "?");
                 if (activeLevel === "placements") setChildContainsInput(value);
                 else setParentContainsInput(value);
               }}
@@ -315,7 +603,11 @@ export default function SuggestionList({
             <input
               value={coordinateInput}
               maxLength={3}
-              onChange={(event) => activeLevel === "placements" ? setChildCoordinateInput(event.target.value.toUpperCase()) : setParentCoordinateInput(event.target.value.toUpperCase())}
+              onChange={(event) =>
+                activeLevel === "placements"
+                  ? setChildCoordinateInput(event.target.value.toUpperCase())
+                  : setParentCoordinateInput(event.target.value.toUpperCase())
+              }
               placeholder="F6"
               aria-label={`${activeLevel} target filter`}
               className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-sm font-bold uppercase"
@@ -325,22 +617,47 @@ export default function SuggestionList({
             <input
               type="checkbox"
               checked={excludeInput}
-              onChange={(event) => activeLevel === "placements" ? setChildExcludeInput(event.target.checked) : setParentExcludeInput(event.target.checked)}
+              onChange={(event) =>
+                activeLevel === "placements"
+                  ? setChildExcludeInput(event.target.checked)
+                  : setParentExcludeInput(event.target.checked)
+              }
               aria-label="Exclude matching moves"
             />
             Exclude
           </label>
-          <button type="submit" disabled={filtering} className="h-9 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">
+          <button
+            type="submit"
+            disabled={filtering}
+            className="h-9 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"
+          >
             {filtering ? "Filtering…" : "Filter"}
           </button>
         </div>
         {activeFilter && (
-          <div className="mt-2 flex items-center justify-between rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
-            <span>{activeLevel === "placements" ? "Placements · " : "Words · "}{describeTargetFilter(activeFilter)}</span>
-            <button type="button" onClick={clearTargetFilter} className="rounded px-1 text-base leading-none" aria-label="Clear active filter">×</button>
+          <div className="mt-1 flex items-center justify-between rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary sm:mt-2">
+            <span>
+              {activeLevel === "placements" ? "Placements · " : "Words · "}
+              {describeTargetFilter(activeFilter)}
+            </span>
+            <button
+              type="button"
+              onClick={clearTargetFilter}
+              className="rounded px-1 text-base leading-none"
+              aria-label="Clear active filter"
+            >
+              ×
+            </button>
           </div>
         )}
-        {filterError && <p className="mt-2 text-xs font-semibold text-destructive" role="alert">{filterError}</p>}
+        {filterError && (
+          <p
+            className="mt-2 text-xs font-semibold text-destructive"
+            role="alert"
+          >
+            {filterError}
+          </p>
+        )}
       </form>
       <SuggestionGroupTables
         preparedAnalyses={preparedAnalyses}
@@ -353,8 +670,14 @@ export default function SuggestionList({
         loadingKey={loadingKey}
         detailError={detailError}
         wordDictionaries={wordDictionaries}
+        selectedRowKey={selectedRowKey}
         onSelect={(move) => {
           markAnalyzer("move-selected");
+          const selectedChildKey = expandedKey
+            ? `${expandedKey}:${moveKey(move)}`
+            : moveKey(move);
+          setSelectedRowKey(selectedChildKey);
+          writeViewCache({ selectedRowKey: selectedChildKey });
           onSelect?.(move);
         }}
         onSelectParent={(move) => {
