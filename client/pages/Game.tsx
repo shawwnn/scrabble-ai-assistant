@@ -211,7 +211,7 @@ function PersistedGameShell({ gameId }: { gameId: string }) {
           side="end"
         />
       </div>
-      <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
+      <section className="rounded-2xl border-0 bg-transparent p-0 shadow-none sm:rounded-2xl sm:border sm:border-border sm:bg-card sm:p-4 sm:shadow-sm">
         <div className="hidden items-center justify-between gap-2 px-1 sm:flex sm:mb-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -1459,7 +1459,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           role={currentPlayer.role}
         />
       )}
-      <section className="rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-4">
+      <section className="rounded-2xl border-0 bg-transparent p-0 shadow-none sm:rounded-2xl sm:border sm:border-border sm:bg-card sm:p-4 sm:shadow-sm">
         <div className="hidden items-center justify-between gap-2 px-1 sm:flex sm:mb-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -1547,7 +1547,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </div>
         )}
         <div
-          className="mt-2 rounded-xl bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground"
+          className="mt-2 hidden rounded-xl bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground sm:block"
           aria-live="polite"
         >
           {navigation.isHistorical
