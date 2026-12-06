@@ -31,15 +31,15 @@ This is a design and implementation map, not a replacement for automated tests. 
 The mobile action bar has two persistent rows by default:
 
 1. A secondary row for important contextual actions such as `Analyze` and
-   `Tile swap`.
-2. A primary row with `Menu` and the page's primary action (`Analyze board` or
+   `Pick opponent tiles`.
+2. A primary row with `Menu`, the contextual `Tile swap` quick action during
+   the user's turn, and the page's primary action (`Analyze board` or
    `Submit play`).
 
-The Ongoing Game action bar conditionally adds a third control between Menu and
-Submit play while the opponent is active:
-
-3. `Pick observed opponent tiles` (`PackageOpen`): amber square quick action;
-   hidden during the user's turn; opens the opponent observed-tiles bag picker.
+During the opponent's turn, the secondary row replaces the swap action with
+`Pick opponent tiles` (`PackageOpen`), styled as an amber action with a visible
+label. It opens the opponent observed-tiles bag picker. Tile swap is not
+duplicated in the action sheet.
 
 The action sheet always provides `Return to board`. Nested sheets and dialogs must close back to the board context.
 
@@ -167,17 +167,22 @@ Submit play ✓
             └── Confirm delete
 ```
 
-Secondary row above the primary row:
+Contextual mobile actions:
 
 ```text
-Analyze ✨      Tile swap 🔀
+Analyze ✨      Pick opponent tiles 📦   (opponent's turn)
+Menu       Tile swap 🔀       Submit play ✓   (user's turn)
 ```
 
 - `Analyze` (`analyze-turn`) opens the analysis sheet; disabled when the game
   is read-only, inactive, or no analysis rack is available.
-- `Tile swap` (`tile-swap`) opens the exchange dialog during the user's turn;
-  disabled while a move is pending or the rack is empty.
-- Both actions return to the board when their sheet or dialog closes.
+- `Pick opponent tiles` (`observed-opponent-tiles`) opens the bag picker during
+  the opponent's turn; disabled when the observed rack already has seven tiles
+  or the game is inactive. It is an amber labeled secondary-row action.
+- `Tile swap` (`tile-swap`) opens the exchange dialog from the primary row
+  during the user's turn; disabled while a move is pending or the rack is
+  empty. It is intentionally not repeated in the hamburger menu.
+- These actions return to the board when their sheet or dialog closes.
 
 ### Ongoing Game actions in the board flow
 
@@ -190,16 +195,16 @@ These actions are part of the board/rack interaction rather than the grouped men
 - Choose a blank tile's letter.
 - View or replenish the rack.
 - Review saved turns with the turn pager.
-- During the opponent's turn, the sticky amber `Pick observed opponent tiles`
-  quick action opens the bag picker directly; the full observed-rack card remains
-  desktop-only.
+- During the opponent's turn, the labeled amber `Pick opponent tiles` action in
+  the secondary row opens the bag picker directly; the full observed-rack card
+  remains desktop-only.
 
 ### Ongoing Game dialogs and return paths
 
 | Flow | Nested actions | Return path |
 | --- | --- | --- |
 | Tile picker sheet | Type, choose A–Z/?, undo, clear | Close sheet → board |
-| Analysis sheet | Analyze, select move, load placements, filters, clear analysis | Close sheet → board |
+| Analysis sheet | Analyze, select move, load placements, filters, `Back to results`, clear analysis | Close sheet → board; `Back to results` returns from placement details without rerunning analysis |
 | Exchange dialog | Select rack tiles, exchange | Confirm or close → board |
 | Bag picker | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow | Confirm or close → board |
 | Replenishment sheet | Retry picking, confirm & save | Confirm or close → board |
@@ -237,7 +242,9 @@ These pages have related actions but do not yet use the shared `MobileBoardActio
 - Filter suggestions.
 - Clear analysis.
 - Analyze anyway after dictionary warning.
-- View board or return to the result row.
+- View board or use `Back to results` to return from placement details to the
+  results table. A new Analyze run replaces the existing results and returns to
+  the results table.
 
 ### Fixture Lab
 
@@ -308,3 +315,10 @@ Whenever an action ability is added, edited, moved, renamed, or deleted:
 
 - Added the `load-json` mobile quick action beside `Analyze board`.
 - Removed JSON loading from the Manual Board hamburger menu.
+
+### 2026-12-06 — Rebalanced ongoing-game mobile actions
+
+- Moved `Pick opponent tiles` into the labeled amber secondary row.
+- Kept `Tile swap` as the primary-row quick action during the user's turn and
+  removed it from the hamburger menu.
+- Added an explicit `Back to results` control for analyzer placement details.

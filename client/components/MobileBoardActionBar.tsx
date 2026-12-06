@@ -35,6 +35,8 @@ type Props = {
     icon: LucideIcon;
     onClick: () => void;
     disabled?: boolean;
+    tone?: "default" | "opponent";
+    title?: string;
   }>;
   secondary?: {
     label: string;
@@ -109,7 +111,13 @@ export default function MobileBoardActionBar({
                     key={action.id}
                     onClick={action.onClick}
                     disabled={action.disabled}
-                    className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-xs font-bold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                    title={action.title ?? action.label}
+                    className={cn(
+                      "inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                      action.tone === "opponent"
+                        ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
+                        : "border-border bg-background text-foreground hover:bg-muted",
+                    )}
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     <span>{action.label}</span>

@@ -1820,19 +1820,18 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                   disabled: !canAct || !analysisRack.length,
                   onClick: () => setAnalysisOpen(true),
                 },
-                ...(currentPlayer?.role === "user"
+                ...(currentPlayer?.role === "opponent"
                   ? [
                       {
-                        id: "tile-swap",
-                        label: "Tile swap",
-                        icon: Shuffle,
+                        id: "observed-opponent-tiles",
+                        label: "Pick opponent tiles",
+                        icon: PackageOpen,
+                        tone: "opponent" as const,
+                        title: "Pick observed opponent tiles",
                         disabled:
-                          !canAct ||
-                          Object.keys(pending).length > 0 ||
-                          !workingRack.length,
+                          !canAct || workingRack.length >= 7,
                         onClick: () => {
-                          setExchangeSelection([]);
-                          setExchangeOpen(true);
+                          openBagPicker("opponent-tiles");
                         },
                       },
                     ]
@@ -1843,13 +1842,18 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         secondary={
           !isCompleted &&
           !navigation.isHistorical &&
-          currentPlayer?.role === "opponent"
+          currentPlayer?.role === "user"
             ? {
-                label: "Pick observed opponent tiles",
-                icon: PackageOpen,
-                tone: "opponent",
-                disabled: !canAct || workingRack.length >= 7,
-                onClick: () => openBagPicker("opponent-tiles"),
+                label: "Tile swap",
+                icon: Shuffle,
+                disabled:
+                  !canAct ||
+                  Object.keys(pending).length > 0 ||
+                  !workingRack.length,
+                onClick: () => {
+                  setExchangeSelection([]);
+                  setExchangeOpen(true);
+                },
               }
             : undefined
         }

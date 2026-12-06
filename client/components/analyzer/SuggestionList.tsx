@@ -23,6 +23,7 @@ import {
 import ScoreThresholdFilters, {
   type ScoreThreshold,
 } from "@/components/analyzer/ScoreThresholdFilters";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 
 type Props = {
   analyses: DictionaryAnalysis[];
@@ -83,8 +84,18 @@ export default function SuggestionList({
     setVisibleAnalyses(analyses);
     setParentFilter(null);
     setChildFilter(null);
+    setParentScoreFilters([]);
+    setChildScoreFilters([]);
+    setParentContainsInput("");
+    setParentCoordinateInput("");
+    setParentExcludeInput(false);
+    setChildContainsInput("");
+    setChildCoordinateInput("");
+    setChildExcludeInput(false);
+    setFilterError("");
     setExpandedKey(null);
     setPlacements({});
+    setLoadingKey(null);
     setDetailError("");
     markAnalyzer("result-model-ready");
     return cancelPendingPlacementQueries;
@@ -198,6 +209,16 @@ export default function SuggestionList({
     onFilterCleared?.();
   }
 
+  function returnToResults(): void {
+    setExpandedKey(null);
+    setChildFilter(null);
+    setChildContainsInput("");
+    setChildCoordinateInput("");
+    setChildExcludeInput(false);
+    setChildScoreFilters([]);
+    setDetailError("");
+  }
+
   async function toggleGroup(analysis: DictionaryAnalysis, group: WordGroupSummary): Promise<void> {
     const key = groupKey(analysis.dictionary, group);
     if (expandedKey === key) {
@@ -239,9 +260,21 @@ export default function SuggestionList({
     <div className="min-w-0 space-y-5">
       <form className="rounded-xl border border-border bg-muted/30 p-3" onSubmit={(event) => void applyTargetFilter(event)}>
         <div className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-border/60 pb-2">
-          <p className="shrink-0 text-sm font-semibold">
-            {activeLevel === "placements" ? "Placements" : "Moves"}
-          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            {activeLevel === "placements" && (
+              <button
+                type="button"
+                onClick={returnToResults}
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-background px-2 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                Back to results
+              </button>
+            )}
+            <p className="text-sm font-semibold">
+              {activeLevel === "placements" ? "Placements" : "Moves"}
+            </p>
+          </div>
           <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5" aria-label={`Sort ${activeLevel}`}>
             {SORT_BUTTONS.map(([mode, label]) => (
               <button
