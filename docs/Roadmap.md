@@ -1,6 +1,6 @@
 # MVP-Roadmap.md
 
-# Scrabble AI Assistant — MVP Roadmap
+# Scrabble Analyzer — MVP Roadmap
 
 ## Project Goal
 

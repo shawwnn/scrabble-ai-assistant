@@ -3,7 +3,7 @@ Exactly. 👍 Since your **`backend/` is empty**, I would **not** waste time rev
 Your situation is basically:
 
 ```text
-scrabble-ai-assistant/
+scrabble-analyzer/
 ├── backend/              ← EMPTY → WE BUILD THIS
 ├── frontend-web/         ← Existing React frontend
 ├── frontend-mobile/      ← Mobile frontend

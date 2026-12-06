@@ -1,6 +1,6 @@
 # Architecture.md
 
-# Scrabble AI Assistant — System Architecture
+# Scrabble Analyzer — System Architecture
 
 Version: 1.0
 Status: MVP Design
@@ -10,7 +10,7 @@ Date: July 2, 2026
 
 # 1. Overview
 
-Scrabble AI Assistant is an AI-powered move suggestion tool that mirrors real-world Scrabble gameplay.
+Scrabble Analyzer is an AI-powered move suggestion tool that mirrors real-world Scrabble gameplay.
 
 The application is not primarily a Scrabble game. It is a board-state simulator and assistant that allows users to manually maintain game state while the system computes the best possible moves.
 
@@ -350,7 +350,7 @@ API-->>Frontend: Updated state + suggestions
 # 7. Folder Structure
 
 ```txt
-scrabble-ai-assistant/
+scrabble-analyzer/
 
 backend/
 │

@@ -1,4 +1,4 @@
-# Scrabble AI Assistant
+# Scrabble Analyzer
 
 An AI-powered Scrabble move suggestion application that mirrors real-world gameplay while acting as a companion assistant rather than a standalone Scrabble game.
 
@@ -113,7 +113,7 @@ The repository contains both Vercel and Netlify deployment targets:
 * Netlify uses `netlify.toml`, publishes `dist/spa` from `npm run build:client`, and redirects `/api/*` to `netlify/functions/api.ts`.
 * The production SPA includes PWA metadata and assets: `/manifest.webmanifest`, `/sw.js`, `/pwa-192.png`, and `/pwa-512.png`.
 
-Reference documents use Supabase when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (or the legacy secret-key variable) are configured, with local JSON files as the fallback. The verified production site is [scrabble-ai-assistant.vercel.app](https://scrabble-ai-assistant.vercel.app), and its mutable fixture/gameplay data is stored in Supabase. Apply `supabase/migrations/20261129_reference_documents.sql`, then seed the table with `pnpm db:seed-references`.
+Reference documents use Supabase when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (or the legacy secret-key variable) are configured, with local JSON files as the fallback. The verified production site is [scrabble-analyzer.vercel.app](https://scrabble-analyzer.vercel.app), and its mutable fixture/gameplay data is stored in Supabase. Apply `supabase/migrations/20261129_reference_documents.sql`, then seed the table with `pnpm db:seed-references`.
 
 ## Portfolio readiness
 
@@ -134,7 +134,7 @@ Before publishing the portfolio, the remaining work is presentation and proof ra
 
 ## Overview
 
-Scrabble AI Assistant is designed for players who are playing physical or simulated Scrabble games and want intelligent move recommendations.
+Scrabble Analyzer is designed for players who are playing physical or simulated Scrabble games and want intelligent move recommendations.
 
 Instead of replacing the game itself, the application works as a support tool.
 
@@ -509,7 +509,7 @@ Components:
 # Proposed Project Structure
 
 ```txt
-scrabble-ai-assistant/
+scrabble-analyzer/
 
 ├── backend/
 │   ├── api/

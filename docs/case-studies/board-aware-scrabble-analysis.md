@@ -2,7 +2,7 @@
 
 ## Problem
 
-Scrabble AI Assistant is designed as a companion for physical or simulated games. A player maintains the current board and rack, then asks the application for legal move suggestions. That workflow requires more than searching the rack in isolation.
+Scrabble Analyzer is designed as a companion for physical or simulated games. A player maintains the current board and rack, then asks the application for legal move suggestions. That workflow requires more than searching the rack in isolation.
 
 Existing board letters must be treated as fixed tiles that can act as hooks, anchors, and part of crosswords. They must not be consumed from the rack or overwritten. Scoring also needs to include the complete main word and any perpendicular words created by a placement. A captured board can introduce a second problem: a word may be valid in the source game but absent from the selected dictionary bundled with the application.
 

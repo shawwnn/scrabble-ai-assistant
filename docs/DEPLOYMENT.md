@@ -1,4 +1,4 @@
-# Deploying Scrabble AI Assistant
+# Deploying Scrabble Analyzer
 
 This is the short, beginner-friendly explanation of how the project works in production.
 
@@ -10,7 +10,7 @@ You do not need to run three servers yourself:
 * **Vercel** hosts the website and runs the small API function.
 * **Supabase** stores data that must survive redeployments, such as fixtures and gameplay references.
 
-The live app is [scrabble-ai-assistant.vercel.app](https://scrabble-ai-assistant.vercel.app).
+The live app is [scrabble-analyzer.vercel.app](https://scrabble-analyzer.vercel.app).
 
 ## PWA support
 

@@ -1,6 +1,6 @@
 # API Specification.md
 
-# Scrabble AI Assistant API
+# Scrabble Analyzer API
 
 Version: 1.0 (MVP)
 

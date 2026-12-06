@@ -1,5 +1,22 @@
 # Fusion Starter
 
+## Project identity and rename guardrail
+
+The canonical product/team name is **Scrabble Analyzer** and the canonical
+repository/package slug is `scrabble-analyzer`. The former identity is
+**Scrabble AI Assistant** with the legacy slug `scrabble-ai-assistant`.
+
+Treat this mapping as authoritative while the rename is being completed:
+
+- Display name: `Scrabble Analyzer`
+- New slug: `scrabble-analyzer`
+- Legacy display name: `Scrabble AI Assistant`
+- Legacy slug: `scrabble-ai-assistant`
+
+Do not remove legacy references that are needed to explain migration history,
+preserve redirects, identify an archived artifact, or maintain compatibility.
+Document any intentional legacy reference in `docs/rename-audit.md`.
+
 A production-ready full-stack React application template with integrated Express server, featuring React Router 6 SPA mode, TypeScript, Vitest, Zod and modern tooling.
 
 While the starter comes with a express server, only create endpoint when strictly neccesary, for example to encapsulate logic that must leave in the server, such as private keys handling, or certain DB operations, db...

@@ -10,7 +10,7 @@ This document outlines the planned frontend screens and core features for the **
 
 ## Features
 - Hero section
-- Introduction to Scrabble AI Assistant
+- Introduction to Scrabble Analyzer
 - Start New Game
 - Continue Ongoing Game
 
@@ -122,7 +122,7 @@ Settings (Accessible Anytime)
 
 ## 🎯 MVP Goal
 
-Build a functional Scrabble AI assistant that allows users to:
+Build a functional Scrabble Analyzer that allows users to:
 
 - Create and resume games
 - Manage gameplay efficiently

@@ -37,6 +37,6 @@ The reusable `ScrabbleBoard` now exposes the same board-cell target surface to b
 
 ## Release verification
 
-- Production host: [scrabble-ai-assistant.vercel.app](https://scrabble-ai-assistant.vercel.app).
+- Production host: [scrabble-analyzer.vercel.app](https://scrabble-analyzer.vercel.app).
 - Implementation revision: `9aa487a` (`fix: improve mobile quick place input`).
 - Verified on 2026-11-30: `/`, `/analyzer/manual`, `/api/fixtures`, and `/api/gameplay-references` each returned HTTP 200 after the `main` push.

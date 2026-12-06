@@ -49,7 +49,7 @@ Gaps I can see in the tests I read:
 
 3. **The game backend has an unused premium lookup.** `code/backend/src/game/scoring.ts` `getPremium()` always returns `undefined`, so `/api/validate-move` scores without premiums. Its scorer also compares against uppercase names (`"DL"`), while `code/backend/src/game/rules.ts` and `shared/premiums.ts` use lowercase (`"dl"`). A complete premium table already exists in two places, `rules.ts` and `shared/premiums.ts`. The game backend's `scoring.ts` is the one that is missing it.
 
-4. **A second copy of the analyzer appears in the tree.** Searches return `scrabble-ai-assistant/server/...` next to `code/server/...`. The earlier deletion request covered `scrabble-ai-assistant/` inside `code/`, so the copy found here may be a different directory. It needs to be confirmed before anyone edits or deletes it.
+4. **A second copy of the analyzer appears in the tree.** Searches return `scrabble-analyzer/server/...` next to `code/server/...`. The earlier deletion request covered `scrabble-analyzer/` inside `code/`, so the copy found here may be a different directory. It needs to be confirmed before anyone edits or deletes it.
 
 5. **Unverified at scale.** Nothing has measured how long the first `/api/analyze` call takes with a 280,898-word list. Move generation runs a depth-first search from every start square, and the trie is built on first use. Both costs are unmeasured.
 
@@ -76,7 +76,7 @@ Ordered by return for effort. Items 1 and 2 are the only ones needed for the ana
 
 2. **Turn the skipped real-list tests on and time them.** Effort: small. Return: high. After fix 1, run the CSW and NWL tests and time the first `/api/analyze` call on an empty board. Record the result before tuning anything.
 
-3. **Confirm the duplicate `scrabble-ai-assistant/` folder, then remove it if it is stale.** Effort: small. Return: medium, since it removes the risk of editing the wrong copy. This is a deletion, so it needs your confirmation first.
+3. **Confirm the duplicate `scrabble-analyzer/` folder, then remove it if it is stale.** Effort: small. Return: medium, since it removes the risk of editing the wrong copy. This is a deletion, so it needs your confirmation first.
 
 4. **Replace the premium stub in the game backend with the shared table.** Effort: small. Return: medium. Makes `/api/validate-move` score premiums correctly and removes a second premium list. This is outside the analyzer but reuses code that already exists.
 
@@ -89,5 +89,5 @@ Ordered by return for effort. Items 1 and 2 are the only ones needed for the ana
 ## Open questions
 
 - Which dictionary option should be used for item 1: (a) shared parsers or (b) generated plain lists?
-- Should the `scrabble-ai-assistant/` folder be deleted once confirmed to be stale?
+- Should the `scrabble-analyzer/` folder be deleted once confirmed to be stale?
 - Should item 4 be done now, or kept out of scope while the analyzer is the focus?

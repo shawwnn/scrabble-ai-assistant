@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD)
 
-# Scrabble AI Assistant
+# Scrabble Analyzer
 
 Version: 1.0 MVP
 Status: In Development
@@ -10,7 +10,7 @@ Date: July 2, 2026
 
 # 1. Product Overview
 
-Scrabble AI Assistant is an AI-powered move suggestion application designed to help players during real-world Scrabble gameplay.
+Scrabble Analyzer is an AI-powered move suggestion application designed to help players during real-world Scrabble gameplay.
 
 The application is not intended to replace the actual board game. Instead, it functions as a companion tool where users manually maintain game state and receive intelligent move suggestions.
 

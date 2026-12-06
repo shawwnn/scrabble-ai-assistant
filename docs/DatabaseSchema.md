@@ -2,11 +2,11 @@ Yes. I would replace the old Django-oriented schema with a **Node/Express + Supa
 
 Below is the revised `DatabaseSchema.md` you can use as the new source of truth.
 
-# Scrabble AI Assistant — Database Schema
+# Scrabble Analyzer — Database Schema
 
 ## Purpose
 
-This document defines the persistence structure for the Scrabble AI Assistant MVP.
+This document defines the persistence structure for the Scrabble Analyzer MVP.
 
 The application uses:
 

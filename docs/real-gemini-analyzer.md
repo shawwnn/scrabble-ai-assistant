@@ -11,7 +11,7 @@ The authoritative implementation is the root project:
 - Shared types: `shared/`
 - Production/serverless entrypoints: `server/node-build.ts` and `netlify/functions/api.ts`
 
-There is no active duplicate `code/` or nested `scrabble-ai-assistant/` implementation in the workspace.
+There is no active duplicate `code/` or nested `scrabble-analyzer/` implementation in the workspace.
 
 ## End-to-end flow
 
