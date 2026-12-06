@@ -1652,7 +1652,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </section>
         )}
       {!isCompleted && !navigation.isHistorical && (
-        <section className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+        <section className="border-0 bg-transparent p-0 shadow-none sm:rounded-2xl sm:border sm:border-border sm:bg-card sm:p-4 sm:shadow-sm">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="hidden sm:block">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
