@@ -331,6 +331,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     "user-rack" | "opponent-tiles" | "replacement" | null
   >(null);
   const [bagSelection, setBagSelection] = useState<string[]>([]);
+  const [tileBagOpen, setTileBagOpen] = useState(false);
   const [highlightPickFromBag, setHighlightPickFromBag] = useState(false);
   const [tilePickerOpen, setTilePickerOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -1853,6 +1854,13 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             <Shuffle className="h-4 w-4" /> Shuffle
           </Button>
           <Button
+            variant="outline"
+            className="h-11"
+            onClick={() => setTileBagOpen(true)}
+          >
+            <PackageOpen className="h-4 w-4" /> Tile Bag
+          </Button>
+          <Button
             disabled={!canAct}
             variant="outline"
             className="h-11"
@@ -1883,6 +1891,13 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                   title: "Shuffle rack",
                   disabled: !canAct || workingRack.length < 2,
                   onClick: shuffleWorkingRack,
+                },
+                {
+                  id: "tile-bag",
+                  label: "Tile Bag",
+                  icon: PackageOpen,
+                  title: "Tile bag",
+                  onClick: () => setTileBagOpen(true),
                 },
                 ...(currentPlayer?.role === "opponent"
                   ? [
@@ -1933,6 +1948,35 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         }}
         groups={mobileActionGroups}
       />
+      <Sheet open={tileBagOpen} onOpenChange={setTileBagOpen}>
+        <SheetContent
+          side={isMobile ? "bottom" : "right"}
+          className={
+            isMobile
+              ? "max-h-[88dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+              : "w-full overflow-y-auto sm:max-w-xl"
+          }
+        >
+          <SheetHeader className="pr-10 text-left">
+            <SheetTitle>Tile bag</SheetTitle>
+            <SheetDescription>
+              {game.bagCount} tile{game.bagCount === 1 ? "" : "s"} remain in
+              the saved game. This is a read-only view of the server-backed
+              bag inventory.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5">
+            <BagTilePicker
+              bag={game.bag}
+              board={{}}
+              selectedIds={[]}
+              selectionLimit={0}
+              disabled
+              onToggle={() => undefined}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
       <Sheet open={tilePickerOpen} onOpenChange={setTilePickerOpen}>
         <SheetContent
           side="bottom"
