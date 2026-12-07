@@ -11,6 +11,7 @@ import AnalysisSuggestions, {
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
 import { Button } from "@/components/ui/button";
 import { AnalysisRequestError, requestAnalysis } from "@/lib/analyze-api";
+import { waitForAnalyzerWarmup } from "@/lib/analyzer-warmup";
 import { loadWordPlacements } from "@/lib/analyzer-analysis";
 import { normalizeRack } from "@/lib/rack";
 import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
@@ -166,6 +167,7 @@ export default function GameAnalysisPanel({
       updateCache({ error: "", dictionaryIssues: [] });
 
       try {
+        await waitForAnalyzerWarmup().catch(() => undefined);
         const result = await requestAnalysis({
           board: boardToAnalysisInput(board),
           rack: rackLetters,

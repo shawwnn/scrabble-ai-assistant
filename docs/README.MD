@@ -10,6 +10,7 @@ The board-aware analyzer behavior and its controlled dictionary-mismatch workflo
 
 * [Board-Aware Analysis and Dictionary Override](board-aware-analysis-and-dictionary-overrides.md)
 * [Case Study: Board-Aware Scrabble Analysis for a Live Physical Board](case-studies/board-aware-scrabble-analysis.md)
+* [Analyzer Dictionary Warm-up](2-changes/analyzer-dictionary-warmup.md)
 * [Beginner Deployment Guide](DEPLOYMENT.md)
 
 Authentication and access-control planning is documented in:

@@ -107,6 +107,11 @@ export interface AnalyzeResponse extends DictionaryAnalysis {
   comparisons: DictionaryAnalysis[];
 }
 
+export interface AnalyzerWarmupResponse {
+  ready: true;
+  dictionaries: DictionaryName[];
+}
+
 export interface PlacementAnalysisRequest {
   board: BoardTileInput[];
   rack: string[];

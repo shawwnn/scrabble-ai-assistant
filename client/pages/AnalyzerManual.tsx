@@ -19,7 +19,9 @@ import RackInputTiles from "@/components/RackInputTiles";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
+import { useAnalyzerWarmup } from "@/hooks/useAnalyzerWarmup";
 import { AnalysisRequestError, requestAnalysis } from "@/lib/analyze-api";
+import { waitForAnalyzerWarmup } from "@/lib/analyzer-warmup";
 import { fixtureToBoard, type AnalyzerFixture } from "@/lib/analyzer-fixture";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { normalizeRack } from "@/lib/rack";
@@ -49,6 +51,7 @@ export default function AnalyzerManual() {
   const location = useLocation();
   const navigate = useNavigate();
   const editor = useBoardEditor();
+  useAnalyzerWarmup(Boolean(normalizeRack(editor.rack)));
   const [error, setError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [fixtureNames, setFixtureNames] = useState<string[]>([]);
@@ -174,6 +177,7 @@ export default function AnalyzerManual() {
     if (!allowInvalidBoardWords) setDictionaryOverrideIssues([]);
     setAnalyzing(true);
     try {
+      await waitForAnalyzerWarmup().catch(() => undefined);
       const result = await requestAnalysis({
         board,
         rack,

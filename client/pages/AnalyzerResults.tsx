@@ -8,8 +8,10 @@ import AnalysisSuggestions, {
   getAnalysisWarnings,
 } from "@/components/analyzer/AnalysisSuggestions";
 import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
+import { useAnalyzerWarmup } from "@/hooks/useAnalyzerWarmup";
 import { useAnalyzerSuggestions } from "@/hooks/useAnalyzerSuggestions";
 import { requestAnalysis } from "@/lib/analyze-api";
+import { waitForAnalyzerWarmup } from "@/lib/analyzer-warmup";
 import { loadWordPlacements } from "@/lib/analyzer-analysis";
 import { buildAnalyzerResultsBoard } from "@/lib/analyzer-results";
 import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
@@ -51,6 +53,7 @@ export default function AnalyzerResults() {
   }, [data, navigate]);
 
   const currentRack = editor.rack.split("");
+  useAnalyzerWarmup(Boolean(data && rackInput.trim()));
   const analyses = useMemo(
     () => (data ? getAnalysisComparisons(data) : []),
     [data],
@@ -70,6 +73,7 @@ export default function AnalyzerResults() {
     setRackError("");
     setReanalyzing(true);
     try {
+      await waitForAnalyzerWarmup().catch(() => undefined);
       const board = Object.entries(editor.board).map(([key, tile]) => {
         const [row, col] = key.split(",").map(Number);
         return {

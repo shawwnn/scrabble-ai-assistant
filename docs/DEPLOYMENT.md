@@ -127,6 +127,7 @@ After a production deployment, check:
 
 * **The page loads but fixtures are empty:** check `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, the migration, and the seed command.
 * **The API returns a function error:** inspect the Vercel deployment logs and confirm the API function was bundled from `api/index.ts`.
+* **Analyzer warm-up appears slow:** inspect the `Server-Timing` header on `/api/analyzer/warm` and `/api/analyze`. The warm-up reads the complete server-side dictionaries; its cache is per warm function instance and is not guaranteed to survive a cold start or scale-out.
 * **A change is missing from production:** confirm it was merged into `main`; a feature-branch push creates a Preview deployment only.
 * **A fixture is not visible in Manual mode:** it must have `"reviewed": true`. Draft fixtures remain available in Fixture Lab.
 * **The install option is not visible:** confirm the live site is served over HTTPS, open it in Safari on iPhone or Chrome on Android, and check that `/manifest.webmanifest` and `/sw.js` return successfully. Browsers do not always show an automatic install prompt.
