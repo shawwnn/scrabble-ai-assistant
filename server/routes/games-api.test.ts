@@ -32,6 +32,7 @@ type FakeState = {
   turns: Array<Record<string, unknown>>;
   gameInsertError: boolean;
   missingTurnHookColumn: boolean;
+  missingHookRpc: boolean;
 };
 
 let state: FakeState;
@@ -83,6 +84,7 @@ function freshState(): FakeState {
     turns: [],
     gameInsertError: false,
     missingTurnHookColumn: false,
+    missingHookRpc: false,
   };
 }
 
@@ -282,7 +284,18 @@ function fakeSupabase() {
       }),
     },
     from: (table: keyof typeof tableMap) => queryFor(tableMap[table]),
-    rpc: (_name: string, args: Record<string, any>) => recordAtomicAction(args),
+    rpc: (_name: string, args: Record<string, any>) => {
+      if (state.missingHookRpc && "p_hook" in args)
+        return Promise.resolve({
+          data: null,
+          error: {
+            code: "PGRST202",
+            message:
+              "Could not find the function public.record_annotated_game_action with parameter p_hook in the schema cache",
+          },
+        });
+      return recordAtomicAction(args);
+    },
   };
 }
 
@@ -384,6 +397,55 @@ describe("private annotated game routes", () => {
 
     expect(response.status).toBe(200);
     expect(body.turns[0]).toMatchObject({ actionType: "pass", hook: null });
+  });
+
+  it("keeps play actions working before the hook RPC migration is applied", async () => {
+    state.missingHookRpc = true;
+    state.games[0].bag = [];
+    state.gamePlayers[0].rack = [
+      { id: "rack-a", letter: "A", points: 1 },
+      { id: "rack-t", letter: "T", points: 1 },
+    ];
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: userPlayerId,
+      placements: [
+        { row: 7, col: 7, tileId: "rack-a", letter: "A" },
+        { row: 7, col: 8, tileId: "rack-t", letter: "T" },
+      ],
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.turns).toHaveLength(1);
+    expect(state.turns[0]).toMatchObject({
+      action_type: "play",
+      hook: undefined,
+    });
+  });
+
+  it("keeps observed opponent plays working before the hook RPC migration is applied", async () => {
+    state.missingHookRpc = true;
+    state.games[0].current_player_id = opponentPlayerId;
+    state.games[0].board = {
+      "7,8": { letter: "N", points: 1 },
+    };
+    state.games[0].bag = [{ id: "bag-i", letter: "I", points: 1 }];
+    state.gamePlayers[1].rack = null;
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: opponentPlayerId,
+      placements: [{ row: 7, col: 7, tileId: "bag-i", letter: "I" }],
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.turns).toHaveLength(1);
+    expect(state.turns[0]).toMatchObject({
+      action_type: "play",
+      player_id: opponentPlayerId,
+      hook: undefined,
+    });
   });
 
   it("deletes an owner-scoped game and its players", async () => {

@@ -1075,7 +1075,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         placements,
         observedRackEmpty:
           currentPlayer.role === "opponent" && observedRackEmpty,
-        manualRack: true,
+        manualRack: currentPlayer.role === "user",
       },
       `Saved ${validation.score} points for ${currentPlayer.name}.`,
     );

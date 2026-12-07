@@ -1076,6 +1076,23 @@ function isActionConflict(error: unknown): boolean {
   );
 }
 
+function isMissingHookRpcError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const details = error as Record<string, unknown>;
+  const message = [details.code, details.message, details.details]
+    .filter((value): value is string => typeof value === "string")
+    .join(" ")
+    .toLowerCase();
+  return (
+    (message.includes("record_annotated_game_action") &&
+      (message.includes("could not find function") ||
+        message.includes("does not exist") ||
+        message.includes("schema cache"))) ||
+    (message.includes("turns") && message.includes("hook") &&
+      message.includes("does not exist"))
+  );
+}
+
 async function persistTurnAction({
   res,
   game,
@@ -1175,7 +1192,7 @@ async function recordActionWithRpc({
   turnNumber: number;
 }) {
   const completed = Boolean(endedReason);
-  const { error } = await getSupabase().rpc("record_annotated_game_action", {
+  const rpcArgs = {
     p_game_id: game.id,
     p_owner_id: owner,
     p_player_id: player.id,
@@ -1198,8 +1215,24 @@ async function recordActionWithRpc({
     p_board_after: boardAfter,
     p_pass_streak_after: passStreak,
     p_turn_number: turnNumber,
-  });
-  if (error) throw error;
+  };
+  const supabase = getSupabase();
+  const result = await supabase.rpc("record_annotated_game_action", rpcArgs);
+  if (!result.error) return;
+  if (!isMissingHookRpcError(result.error)) throw result.error;
+
+  // The hook column/RPC is an additive migration. Keep actions working while
+  // an older deployment is being upgraded; the hook is simply unavailable in
+  // that compatibility path.
+  const {
+    p_hook: _hook,
+    ...legacyRpcArgs
+  } = rpcArgs;
+  const legacyResult = await supabase.rpc(
+    "record_annotated_game_action",
+    legacyRpcArgs,
+  );
+  if (legacyResult.error) throw legacyResult.error;
 }
 
 router.post("/:gameId/moves", async (req, res) => {
