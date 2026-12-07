@@ -114,6 +114,9 @@ type PendingGameTile = BoardTile & { tileId: string };
 type PersistedAction = Parameters<typeof submitGameAction>[1];
 type RackCelebration = { tiles: Tile[]; addedTileIds: string[] };
 
+const TILE_BAG_EXPANDED_SNAP_POINT = 0.8;
+const TILE_BAG_SNAP_POINTS = [0.32, TILE_BAG_EXPANDED_SNAP_POINT];
+
 function rackSignature(value: string): string {
   return [...normalizeRack(value)].sort().join("");
 }
@@ -341,7 +344,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [tileBagOpen, setTileBagOpen] = useState(false);
   const [tileBagSnapPoint, setTileBagSnapPoint] = useState<
     number | string | null
-  >(0.8);
+  >(null);
   const [highlightPickFromBag, setHighlightPickFromBag] = useState(false);
   const [tilePickerOpen, setTilePickerOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -372,10 +375,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     clear: clearSelectionPreview,
     clearIf: clearSelectionPreviewIf,
   } = useTileSelectionPreview();
-
-  useEffect(() => {
-    if (tileBagOpen) setTileBagSnapPoint(0.8);
-  }, [tileBagOpen]);
 
   useEffect(() => {
     let active = true;
@@ -1924,7 +1923,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                   label: "Tile Bag",
                   icon: PackageOpen,
                   title: "Tile bag",
-                  onClick: () => setTileBagOpen(true),
+                  onClick: () => {
+                    setTileBagSnapPoint(null);
+                    setTileBagOpen(true);
+                  },
                 },
                 ...(currentPlayer?.role === "opponent"
                   ? [
@@ -2007,17 +2009,22 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       </Sheet>
       <Drawer
         open={isMobile && tileBagOpen}
-        onOpenChange={(open) => {
-          if (open) setTileBagSnapPoint(0.8);
-          setTileBagOpen(open);
-        }}
-        snapPoints={[0.32, 0.8]}
-        activeSnapPoint={tileBagSnapPoint}
+        onOpenChange={setTileBagOpen}
+        snapPoints={TILE_BAG_SNAP_POINTS}
+        activeSnapPoint={tileBagSnapPoint ?? TILE_BAG_EXPANDED_SNAP_POINT}
         setActiveSnapPoint={setTileBagSnapPoint}
         snapToSequentialPoint
         closeThreshold={0.25}
       >
-        <DrawerContent className="h-[80dvh] max-h-[80dvh] gap-3 overflow-hidden rounded-t-2xl border-x-0 border-b-0 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        {/* Vaul translates a full-height drawer down to each snap point. Reserve
+            that same offset so the list ends at the visible bottom edge. */}
+        <DrawerContent
+          className="h-dvh gap-3 overflow-hidden rounded-t-2xl border-x-0 border-b-0 p-4 pb-[var(--snap-point-height,0px)]"
+          onOpenAutoFocus={() => {
+            // Commit the expanded snap once the portaled drawer is mounted.
+            setTileBagSnapPoint(TILE_BAG_EXPANDED_SNAP_POINT);
+          }}
+        >
           <DrawerHeader className="shrink-0 px-0 pb-0 text-left">
             <DrawerTitle>Tile bag</DrawerTitle>
             <DrawerDescription>
@@ -2026,15 +2033,20 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               inventory.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(2rem+12px+env(safe-area-inset-bottom))]">
-            <BagTilePicker
-              bag={game.bag}
-              board={{}}
-              selectedIds={[]}
-              selectionLimit={0}
-              disabled
-              onToggle={() => undefined}
-            />
+          <div
+            className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain"
+            data-vaul-no-drag=""
+          >
+            <div className="pb-[calc(12px+env(safe-area-inset-bottom))]">
+              <BagTilePicker
+                bag={game.bag}
+                board={{}}
+                selectedIds={[]}
+                selectionLimit={0}
+                disabled
+                onToggle={() => undefined}
+              />
+            </div>
           </div>
         </DrawerContent>
       </Drawer>

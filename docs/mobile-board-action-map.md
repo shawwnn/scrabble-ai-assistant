@@ -199,12 +199,14 @@ Menu       Pick tiles 📦 / Tile swap ↔       Submit play ✓   (user's turn)
   the tiles or the analysis query. It is available on the desktop Turn actions
   panel and the mobile/tablet secondary row when at least two rack tiles are
   available; it returns immediately to the board.
-- `Tile Bag` (`tile-bag`) opens a read-only bottom/right sheet showing the
-  exact remaining `game.bag` inventory returned by the persisted game API. It
-  is available in the desktop Turn actions panel and the mobile/tablet
-  secondary row while the game is ongoing; it is hidden for historical and
-  completed views. It does not mutate the bag, has no loading state, and
-  closes directly back to the board.
+- `Tile Bag` (`tile-bag`, `PackageOpen`) shows the exact remaining `game.bag`
+  inventory returned by the persisted game API. Under 768px it opens an 80%
+  bottom drawer with a scrollable list and 12px of space below the last row,
+  plus the device safe-area inset. Drag the handle down to collapse to 32%,
+  or up to expand again. At 768px and above it opens a right-side sheet. The
+  action is available in the desktop Turn actions panel and the mobile/tablet
+  secondary row while the game is ongoing, and hidden for historical and
+  completed views. The inventory is read-only and has no loading state.
 - `Tile swap` (`tile-swap`) opens the exchange dialog from the primary row
   during the user's turn; disabled while a move is pending or the rack is
   empty. It is intentionally not repeated in the hamburger menu.
@@ -238,7 +240,7 @@ These actions are part of the board/rack interaction rather than the grouped men
 | Analysis sheet | Analyze, `Reanalyze`, select move, load placements, filters, `Back to results` | Close sheet → board; `Back to results` returns from placement details without rerunning analysis |
 | Exchange dialog | Select rack tiles, exchange | Confirm or close → board |
 | Bag picker | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow | Confirm or close → board |
-| Tile bag viewer | Inspect the exact persisted remaining bag as read-only inventory | Close sheet → board |
+| Tile bag viewer | Scroll read-only inventory. On mobile, drag the handle to resize. | Dismiss the drawer or close the right-side sheet → board |
 | Replenishment sheet | Retry picking, confirm & save | Confirm or close → board |
 | Dictionary warning | Continue to replenishment or cancel | Continue → replacement flow; cancel → board |
 | Pass warning | Keep editing or continue/end game | Choice → board/game state |
