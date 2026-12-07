@@ -386,11 +386,6 @@
     max-height: min(67vh, 42rem);
   }
 
-  .mobile-bag-picker-dialog {
-    display: flex;
-    flex-direction: column;
-  }
-
   .bag-tile-grid {
     display: grid;
     grid-template-columns: repeat(9, minmax(0, 1fr));
@@ -439,25 +434,6 @@
   }
 
   @media (max-width: 767px) {
-    .mobile-bag-picker-dialog {
-      display: flex !important;
-      top: auto !important;
-      right: 0 !important;
-      bottom: 0 !important;
-      left: 0 !important;
-      width: 100% !important;
-      height: 80dvh;
-      max-height: 80dvh;
-      transform: none !important;
-      overflow: hidden;
-      gap: 0.75rem !important;
-      padding: 0.75rem !important;
-      border-right: 0;
-      border-bottom: 0;
-      border-left: 0;
-      border-radius: 1.5rem 1.5rem 0 0 !important;
-    }
-
     .bag-tile-picker {
       max-height: none;
     }

@@ -2234,7 +2234,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           }
         }}
       >
-        <DialogContent className="mobile-bag-picker-dialog w-full max-w-none rounded-t-3xl p-3 md:w-[calc(100%-2rem)] md:max-w-5xl md:rounded-2xl md:p-6">
+        <DialogContent className="w-full max-w-none rounded-t-3xl p-3 md:w-[calc(100%-2rem)] md:max-w-5xl md:rounded-2xl md:p-6">
           <DialogHeader className="pr-14 text-left">
             <DialogTitle className="text-xl font-semibold tracking-tight md:text-3xl">
               {bagPickerMode === "opponent-tiles"
