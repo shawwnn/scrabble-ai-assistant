@@ -1,6 +1,6 @@
 # Add Previous and Next buttons for ongoing-game word placements
 
-**Status** — Implementation on hold. The mobile last-play strip layout is selected. The desktop layout is provisional.
+**Status** — Implementation in progress. The mobile last-play strip layout is selected. The desktop layout is provisional.
 
 ## Mobile-first interaction
 
@@ -45,3 +45,8 @@ Keep the existing results flow. Where both fit comfortably, place a compact **Pr
 - On a small phone, select **JOINERS** and tap **Next** three times with the board in view throughout. Each tap moves the pending tiles to the expected coordinates and updates the score and count with no scrolling, reopening results, or network requests from arrow taps.
 - **Previous** moves in the other direction and both arrows wrap. Touch and keyboard controls work, and a word with one placement has no arrows.
 - The arrows keep **JOINERS** selected even when other words are available. Choose **REJOINS** through **Back to results** and verify the arrows now cycle **REJOINS** placements. Picking a placement via **Expand** updates the same pending preview and counter. The turn is saved only when the player explicitly submits it.
+
+## Execution phases
+
+- [ ] Wire the selected word to the existing placement cache and the game's pending-move preview. Keep arrow taps local.
+- [ ] Add the mobile strip and desktop controls, verify rapid cycling and reset behavior, and update the mobile board action map.
