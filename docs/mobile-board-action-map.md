@@ -29,10 +29,12 @@ This is a design and implementation map, not a replacement for automated tests. 
 | Fixture Lab      | Existing responsive controls                                       | No shared action bar yet                             | Below board when a fixture is loaded             |
 
 The Ongoing Game mobile action bar is a single persistent row with a 1:2:2:1
-flex ratio: icon-only `Menu`, labeled `Analyze`/`Back to results`, the green
-primary `Submit` action, and an icon-only `Type tiles` or `Tile Bag` action.
-`Analyze` uses the blue analysis treatment with `Sparkles` or `ArrowLeft`.
-`Submit` uses the green treatment and `Check`.
+flex ratio when all four actions are present: icon-only `Menu`, labeled
+`Analyze`/`Back to results`, the green primary `Submit` action, and an
+icon-only `Type tiles` or `Tile Bag` action. While the user's rack needs
+tiles, the green primary action is `Add N tiles` (`Keyboard`) and the row
+has no trailing action. `Analyze` uses the blue analysis treatment with
+`Sparkles` or `ArrowLeft`. `Submit` uses the green treatment and `Check`.
 
 `Shuffle` and the user's contextual `Type tiles`/`Tile swap` action live under
 the `Rack actions` group inside the hamburger menu. Labels truncate within
@@ -166,7 +168,9 @@ and removes all board tiles.
 
 ## Ongoing Game
 
-The primary mobile action is **Submit** (`Check`).
+The primary mobile action is **Submit** (`Check`) when a play can be
+recorded. When the user's rack needs tiles, **Add N tiles** (`Keyboard`)
+takes its place and opens the typed rack sheet.
 
 During the opponent's turn, `Submit play` first opens an explicit opponent-play
 confirmation. Confirming saves the observed turn and returns control to the user;
@@ -215,7 +219,7 @@ Submit play ✓
 Contextual mobile actions:
 
 ```text
-Menu       Analyze ✨ / Back to results ←   Submit ✓   Type tiles ⌨ (rack needs tiles)
+Menu       Analyze disabled                Add N tiles ⌨ (user rack needs tiles)
 Menu       Analyze ✨ / Back to results ←   Submit ✓   Tile Bag 📦   (rack needs no tiles)
 Menu       Analyze ✨ / Back to results ←   Submit ✓   Type tiles ⌨ (opponent's turn)
 
@@ -237,8 +241,9 @@ Menu → Rack actions:
   analysis on the same tap. Under 768px it uses the same shared bottom
   drawer and compact header spacing as `Tile Bag`. From 768px to 1279px
   it opens the analysis sheet. It is disabled while a turn action is saving,
-  while replenishment is pending, or when the rack is empty. It is hidden on
-  historical or completed turns. Dismiss the drawer or sheet to return to
+  while replenishment is pending, when the rack is empty, or while the user
+  still needs to add available tiles. It is hidden on historical or completed
+  turns. Dismiss the drawer or sheet to return to
   the board.
 - After results exist, the same single-row action is labeled `Back to results`
   (`ArrowLeft`) and reopens the preserved results table. A changed rack
@@ -257,12 +262,16 @@ Menu → Rack actions:
   action on the opponent's turn. It checks unseen tiles as letters are typed.
   **Apply** replaces the temporary rack with matched tiles and clears the board
   draft. **Submit** rechecks the inventory for the tiles actually played.
-- On the user's turn, **Type tiles** (`pick-user-rack`, `Keyboard`) takes
-  the trailing slot while the rack has room and the bag has tiles. It is also
-  available under **Rack actions**. **Apply** saves the matched tiles to the
-  user's rack. A pending move disables user rack entry. Both typed entry
-  actions are unavailable while saving, during replenishment or replay, and
-  once the game ends.
+- On the user's turn, **Add N tiles** (`pick-user-rack`, `Keyboard`) takes
+  the primary slot while the rack has room and the bag has tiles. The count
+  is limited by the smaller of the empty rack slots and available bag tiles.
+  The action bar explains that the rack must be finished before play. The rack
+  is read-only and neither Analyze nor manual placement can stage a move
+  until then. **Type tiles** under **Rack actions** opens the same sheet.
+  **Apply** saves the matched tiles and returns to the board. Partial saves
+  update the count. An empty bag allows play with a short rack. Both typed
+  entry actions are unavailable while saving, during replenishment or replay,
+  and once the game ends.
 - **Type replacement tiles** (`replacement-tiles`, `Keyboard`) opens the
   same sheet while replenishment is pending. **Save play** submits the staged
   move and draws together. **Browse bag** opens the tile grid from any entry
@@ -278,8 +287,8 @@ Menu → Rack actions:
   handle down to collapse to 32%, or up to expand again. At 768px and above it
   opens a right-side sheet. The action is available in the desktop Turn
   actions panel. On the user's turn it is the trailing mobile/tablet action
-  whenever rack entry is unnecessary. While **Type tiles** occupies that slot,
-  **Tile Bag** is under **Tiles & bag**. The inventory is read-only.
+  whenever rack entry is unnecessary. While **Add N tiles** is the primary
+  action, **Tile Bag** is under **Tiles & bag**. The inventory is read-only.
 - `Tile swap` (`tile-swap`) opens the exchange dialog from the mobile/tablet
   `Rack actions` menu during the user's turn; disabled while a move is pending
   or the rack is empty. The desktop Turn actions panel remains unchanged.
@@ -288,7 +297,9 @@ Menu → Rack actions:
   play and advances to the user's turn without replacement-tile selection.
 - These actions return to the board when their sheet or dialog closes.
 - The Ongoing Game mobile/tablet bar remains a single row using the 1:2:2:1
-  flex ratio. Desktop turn actions remain unchanged.
+  flex ratio with four actions and 1:2:2 while the user's rack needs tiles.
+  Desktop keeps **Pick from bag** beside the rack and blocks Analyze and
+  Submit until the required tiles are added.
 
 ### Ongoing Game actions in the board flow
 

@@ -454,6 +454,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     currentPlayer?.role === "user" ? Math.max(0, 7 - knownUserRack.length) : 0;
   const userRackDrawLimit = Math.min(userRackSlots, game?.bag?.length ?? 0);
   const userNeedsRackTiles = userRackDrawLimit > 0;
+  const rackEntryLabel = `Add ${userRackDrawLimit} tile${userRackDrawLimit === 1 ? "" : "s"}`;
+  const rackEntryHint = "Finish your rack before you play.";
   const lastTurnNumber = game?.turns[0]?.turnNumber ?? 0;
   const liveTurnKey = game
     ? `${game.id}:${game.currentPlayerId ?? "none"}:${lastTurnNumber}`
@@ -770,6 +772,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       clearSelectionPreview();
       return;
     }
+    if (userNeedsRackTiles) return;
     if (!rackId) {
       setFeedback("Choose a tile first.");
       return;
@@ -885,7 +888,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       !move ||
       !game ||
       game.status === "completed" ||
-      navigation.isHistorical
+      navigation.isHistorical ||
+      userNeedsRackTiles
     )
       return false;
     const availableRack = [
@@ -988,6 +992,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     row: number,
     col: number,
   ): boolean => {
+    if (userNeedsRackTiles) return false;
     const key = `${row},${col}`;
     if (source.kind === "pending")
       return source.key === key || (!displayedBoard[key] && !pending[key]);
@@ -1263,8 +1268,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       opponentPlayConfirmation
     )
       return setFeedback("Choose a letter for every blank tile first.");
-    if (userNeedsRackTiles)
-      return setFeedback("Add the tiles you drew to your rack first.");
+    if (userNeedsRackTiles) return setFeedback(rackEntryHint);
     if (validation.status !== "valid") return setFeedback(validation.reason);
     const placements = Object.entries(pending).map(([key, tile]) => {
       const [row, col] = key.split(",").map(Number);
@@ -1303,6 +1307,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       return;
     }
 
+    if (userNeedsRackTiles) return;
     if (key === "Enter") {
       if (!actionLoading) submitPlay();
       return;
@@ -1501,25 +1506,18 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     !actionLoading &&
     !opponentPlayConfirmation &&
     !replenishmentAction;
-  const quickRackEntry =
-    currentPlayer?.role === "opponent"
-      ? "opponent-tiles"
-      : userNeedsRackTiles
-        ? "user-rack"
-        : null;
-  const turnPlan =
-    currentPlayer?.role === "opponent"
+  const canPlay = canAct && !userNeedsRackTiles;
+  const canSubmitPlay = canPlay && validation.status === "valid";
+  const turnPlan = userNeedsRackTiles
+    ? rackEntryHint
+    : currentPlayer?.role === "opponent"
       ? game.turns.length === 0
         ? "Opponent opens · Type the observed tiles → play through the center → submit."
         : "Opponent's turn · Enter the tiles you saw → record the move."
       : currentPlayer?.role === "user"
         ? game.turns.length === 0
-          ? userNeedsRackTiles
-            ? "Opening turn · Fill your rack → Analyze → play through the center."
-            : "Opening turn · Analyze your rack → play through the center."
-          : userNeedsRackTiles
-            ? "Reply turn · Fill your rack → Analyze the current board → submit."
-            : "Your turn · Analyze the current board → submit your move."
+          ? "Opening turn · Analyze your rack → play through the center."
+          : "Your turn · Analyze the current board → submit your move."
         : "Choose a turn action to continue.";
 
   const mobileActionGroups: MobileBoardActionGroup[] = [
@@ -1536,7 +1534,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             ? `Selected ${selectedLetter}. Return to the board to place it.`
             : "Choose a rack tile or type a letter without leaving the board.",
           icon: Hand,
-          disabled: !canAct,
+          disabled: !canPlay,
           onSelect: () => setTilePickerOpen(true),
         },
         {
@@ -1578,9 +1576,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             ? "Complete your rack before recording the move."
             : "Choose tiles to exchange from your rack.",
           icon: userNeedsRackTiles ? Keyboard : ArrowLeftRight,
-          disabled: userNeedsRackTiles
-            ? !canAct || Object.keys(pending).length > 0
-            : !canAct || Object.keys(pending).length > 0 || !workingRack.length,
+          disabled:
+            !canAct ||
+            (!userNeedsRackTiles &&
+              (Object.keys(pending).length > 0 || !workingRack.length)),
           onSelect: userNeedsRackTiles
             ? () => openTypedRack("user-rack")
             : () => {
@@ -1638,10 +1637,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           label: "Pick from bag",
           description: "Complete your rack before recording your move.",
           icon: PackageOpen,
-          disabled:
-            !canAct ||
-            !userNeedsRackTiles ||
-            Object.keys(pending).length > 0,
+          disabled: !canAct || !userNeedsRackTiles,
           onSelect: () => openBagPicker("user-rack"),
         },
         {
@@ -1913,17 +1909,20 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               ? "This saved game is ready for turn-by-turn review."
               : `${currentPlayer?.name ?? "The next player"} is next. Choose the observed tiles below, then save exactly one action.`}
         </div>
-        {!isCompleted && !navigation.isHistorical && !usesAnalysisOverlay && (
-          <GameAnalysisPanel
-            board={game.board}
-            rack={analysisRack}
-            turnKey={analysisTurnKey}
-            onMoveSelected={applyAnalysisRecommendation}
-            onMoveChosen={selectAnalysisPlacement}
-            activePlacement={activePlacementPreview ?? undefined}
-            onResultsChange={updateAnalysisResults}
-          />
-        )}
+        {!isCompleted &&
+          !navigation.isHistorical &&
+          !usesAnalysisOverlay &&
+          !userNeedsRackTiles && (
+            <GameAnalysisPanel
+              board={game.board}
+              rack={analysisRack}
+              turnKey={analysisTurnKey}
+              onMoveSelected={applyAnalysisRecommendation}
+              onMoveChosen={selectAnalysisPlacement}
+              activePlacement={activePlacementPreview ?? undefined}
+              onResultsChange={updateAnalysisResults}
+            />
+          )}
       </section>
       {rackCelebration && (
         <section
@@ -2037,26 +2036,29 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {userNeedsRackTiles && Object.keys(pending).length === 0 && (
+              {userNeedsRackTiles && (
                 <Button
                   variant="default"
                   size="sm"
                   className={`hidden shadow-sm xl:inline-flex ${highlightPickFromBag ? "ring-2 ring-primary/40" : ""}`}
                   onClick={() => openBagPicker("user-rack")}
-                  disabled={actionLoading}
+                  disabled={!canAct}
                 >
                   {highlightPickFromBag ? "Pick your tiles" : "Pick from bag"}
                 </Button>
               )}
               <span className="hidden text-xs font-semibold text-primary sm:inline">
-                {validation.status === "valid"
-                  ? `${validation.score} pts`
-                  : "Tap a tile, then tap the board"}
+                {userNeedsRackTiles
+                  ? rackEntryHint
+                  : validation.status === "valid"
+                    ? `${validation.score} pts`
+                    : "Tap a tile, then tap the board"}
               </span>
             </div>
           </div>
           <RackTileRow
             tiles={workingRack}
+            readOnly={userNeedsRackTiles}
             selectedIndex={workingRack.findIndex(
               (tile) => tile.id === selectedRackId,
             )}
@@ -2156,7 +2158,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Button
-            disabled={!canAct || validation.status !== "valid"}
+            disabled={!canSubmitPlay}
             className="h-11"
             onClick={submitPlay}
           >
@@ -2223,43 +2225,48 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                   : "Analyze",
                 icon: hasCurrentAnalysisResults ? ArrowLeft : Sparkles,
                 tone: "analysis",
-                disabled: !canAct || !analysisRack.length,
+                disabled: !canPlay || !analysisRack.length,
                 onClick: () => setAnalysisOpen(true),
               }
             : undefined
         }
-        primary={{
-          label:
-            isCompleted || navigation.isHistorical
-              ? "Read-only board"
-              : "Submit",
-          busy: actionLoading,
-          busyLabel: "Saving…",
-          disabled: !canAct || validation.status !== "valid",
-          icon: Check,
-          onClick: submitPlay,
-        }}
+        primary={
+          userNeedsRackTiles && !isCompleted && !navigation.isHistorical
+            ? {
+                id: "pick-user-rack",
+                label: rackEntryLabel,
+                busy: actionLoading,
+                busyLabel: "Saving…",
+                disabled: !canAct,
+                icon: Keyboard,
+                onClick: () => openTypedRack("user-rack"),
+              }
+            : {
+                label:
+                  isCompleted || navigation.isHistorical
+                    ? "Read-only board"
+                    : "Submit",
+                busy: actionLoading,
+                busyLabel: "Saving…",
+                disabled: !canSubmitPlay,
+                icon: Check,
+                onClick: submitPlay,
+              }
+        }
         trailing={
-          !isCompleted && !navigation.isHistorical && currentPlayer
-            ? quickRackEntry
+          !isCompleted &&
+          !navigation.isHistorical &&
+          currentPlayer &&
+          !userNeedsRackTiles
+            ? currentPlayer.role === "opponent"
               ? {
-                  id:
-                    quickRackEntry === "opponent-tiles"
-                      ? "observed-opponent-tiles"
-                      : "pick-user-rack",
+                  id: "observed-opponent-tiles",
                   label: "Type tiles",
                   icon: Keyboard,
-                  tone:
-                    quickRackEntry === "opponent-tiles" ? "opponent" : "default",
-                  title:
-                    quickRackEntry === "opponent-tiles"
-                      ? "Type opponent tiles"
-                      : "Type tiles for your rack",
-                  disabled:
-                    !canAct ||
-                    (quickRackEntry === "user-rack" &&
-                      Object.keys(pending).length > 0),
-                  onClick: () => openTypedRack(quickRackEntry),
+                  tone: "opponent",
+                  title: "Type opponent tiles",
+                  disabled: !canAct,
+                  onClick: () => openTypedRack("opponent-tiles"),
                 }
               : {
                   id: "tile-bag",
@@ -2401,7 +2408,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </SheetContent>
       </Sheet>
       {isMobile ? (
-        <Drawer open={analysisOpen} onOpenChange={setAnalysisOpen}>
+        <Drawer
+          open={analysisOpen && !userNeedsRackTiles}
+          onOpenChange={setAnalysisOpen}
+        >
           <DrawerContent className="gap-3 overflow-hidden px-4">
             <DrawerHeader className="shrink-0 px-0 pb-0 text-left">
               <DrawerTitle>Analyze this turn</DrawerTitle>
@@ -2419,7 +2429,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </Drawer>
       ) : (
         <Sheet
-          open={usesAnalysisOverlay && analysisOpen}
+          open={usesAnalysisOverlay && analysisOpen && !userNeedsRackTiles}
           onOpenChange={setAnalysisOpen}
         >
           <SheetContent
@@ -2530,7 +2540,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             }
             limit={
               activeTypedRack.mode === "user-rack"
-                ? userRackSlots
+                ? userRackDrawLimit
                 : activeTypedRack.mode === "replacement"
                   ? replacementCount
                   : 7

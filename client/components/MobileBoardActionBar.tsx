@@ -66,6 +66,7 @@ type Props = {
     title?: string;
   };
   primary: {
+    id?: string;
     label: string;
     busyLabel?: string;
     busy?: boolean;
@@ -246,6 +247,7 @@ export default function MobileBoardActionBar({
             <button
               type="button"
               onClick={primary.onClick}
+              data-action-id={primary.id}
               disabled={primary.disabled || primary.busy}
               aria-busy={primary.busy}
               className={cn(
