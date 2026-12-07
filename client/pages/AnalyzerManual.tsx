@@ -644,6 +644,8 @@ export default function AnalyzerManual() {
           </SheetHeader>
           <div className="mt-5">
             <JsonBoardLoader
+              autoFocus
+              alwaysExpanded
               onLoad={(board, rack) => {
                 editor.load(board, rack);
                 setSelectedFixture("");

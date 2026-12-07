@@ -46,52 +46,10 @@ function formatExample(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
-export const ANALYZER_JSON_EXAMPLES = [
-  {
-    label: "Coordinate map",
-    value: formatExample({
-      board: { H8: "A", I8: "T" },
-      rack: "ABCDEFG",
-    }),
-  },
-  {
-    label: "Fixture-style",
-    value: formatExample({
-      occupied_tiles: { H8: "A", I8: "T" },
-      rack: ["A", "B", "C", "D", "E", "F", "G"],
-    }),
-  },
-  {
-    label: "Coordinate list",
-    value: formatExample({
-      board: [
-        { coordinate: "H8", letter: "A" },
-        { coord: "I8", letter: "T" },
-      ],
-      rack: [{ letter: "A" }, { letter: "B" }, "?"],
-    }),
-  },
-  {
-    label: "Engine rows/cols",
-    value: formatExample({
-      board: [
-        { row: 7, col: 7, letter: "A" },
-        { row: 7, col: 8, letter: "T" },
-      ],
-      rack: "ABCDEFG",
-    }),
-  },
-  {
-    label: "One-based rows/cols",
-    value: formatExample({
-      coordinateSystem: "one-based",
-      board: [{ row: 8, col: 8, letter: "A" }],
-      rack: "ABCDEFG",
-    }),
-  },
-] as const;
-
-export const ANALYZER_JSON_EXAMPLE = ANALYZER_JSON_EXAMPLES[0].value;
+export const ANALYZER_JSON_EXAMPLE = formatExample({
+  board: { H8: "A", I8: "T" },
+  rack: "ABCDEFG",
+});
 
 export type ParsedAnalyzerJson = {
   board: Record<string, BoardTile>;
