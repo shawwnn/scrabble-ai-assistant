@@ -1,7 +1,7 @@
 # Mobile Board Action Map
 
 Status: active UI source of truth  
-Last updated: 2026-12-06  
+Last updated: 2026-12-07
 Scope: mobile and tablet board interactions for Manual Board and Ongoing Game, plus the related board pages.
 
 ## Why this document exists
@@ -174,8 +174,10 @@ Submit play ✓
 Contextual mobile actions:
 
 ```text
-Analyze ✨ / Back to results ←      Shuffle 🔀      Tile Bag 📦      Pick Tiles 📦
+Analyze ✨ / Back to results ←      Shuffle 🔀      Tile Bag 📦   (user's turn)
+Analyze ✨ / Back to results ←      Shuffle 🔀      Pick Tiles 📦 (opponent's turn)
 Menu       Pick tiles 📦 / Tile swap ↔       Submit play ✓   (user's turn)
+Menu       Pick Tiles 📦                         Submit play ✓ (opponent's turn)
 ```
 
 - `Analyze` (`analyze-turn`) opens the analysis sheet; disabled when the game
@@ -199,13 +201,14 @@ Menu       Pick tiles 📦 / Tile swap ↔       Submit play ✓   (user's turn)
   the tiles or the analysis query. It is available on the desktop Turn actions
   panel and the mobile/tablet secondary row when at least two rack tiles are
   available; it returns immediately to the board.
-- `Tile Bag` (`tile-bag`, `PackageOpen`) shows the exact remaining `game.bag`
-  inventory returned by the persisted game API. Under 768px it opens an 80%
-  bottom drawer with a scrollable list and 12px of space below the last row,
-  plus the device safe-area inset. Drag the handle down to collapse to 32%,
-  or up to expand again. At 768px and above it opens a right-side sheet. The
-  action is available in the desktop Turn actions panel and the mobile/tablet
-  secondary row while the game is ongoing, and hidden for historical and
+- `Tile Bag` (`tile-bag`, `PackageOpen`) shows the complete known inventory:
+  full-color unseen `game.bag` tiles plus muted board and current-user-rack
+  copies. Under 768px it opens an 80% bottom drawer with a scrollable list and
+  12px of space below the last row, plus the device safe-area inset. Drag the
+  handle down to collapse to 32%, or up to expand again. At 768px and above it
+  opens a right-side sheet. The action is available in the desktop Turn
+  actions panel and the mobile/tablet secondary row only during the user's
+  turn; it is hidden during the opponent's turn, historical review, and
   completed views. The inventory is read-only and has no loading state.
 - `Tile swap` (`tile-swap`) opens the exchange dialog from the primary row
   during the user's turn; disabled while a move is pending or the rack is
@@ -384,3 +387,10 @@ Whenever an action ability is added, edited, moved, renamed, or deleted:
   `game.bag` inventory instead of the prototype's inferred unseen-tile count.
 - Documented that the viewer is server-backed on load/action refresh, but does
   not subscribe to external Supabase realtime updates.
+
+### 2026-12-07 — Seen tile opacity rules
+
+- Documented that the tile bag preserves every known physical copy.
+- Full-color copies are unseen; board and current-user-rack copies are muted.
+- Documented that the direct Tile Bag action is user-turn-only, while the
+  opponent-turn `Pick Tiles` action remains separate.
