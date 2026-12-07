@@ -2026,7 +2026,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               inventory.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(2rem+env(safe-area-inset-bottom))]">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(2rem+12px+env(safe-area-inset-bottom))]">
             <BagTilePicker
               bag={game.bag}
               board={{}}
