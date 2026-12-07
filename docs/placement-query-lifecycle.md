@@ -1,7 +1,7 @@
 # Placement query lifecycle
 
 The Results tables load placement details when a user expands a word. In a
-live game, selecting a word with multiple placements also starts this same
+live game or Manual Board, selecting a word with multiple placements also starts this same
 load for the board preview. The first Results render still uses summary data.
 
 ## What happens on expand
@@ -40,3 +40,22 @@ deterministic; it does not mutate game or analysis data.
 A request shared by the live board can finish after the Results overlay closes.
 The board applies the response only if that preview is still active. The arrows
 stage moves from the loaded list. Returning to a cached word reuses its list.
+
+## Manual Board preview
+
+Manual Analyze now opens results on the same page: a Vaul drawer below `lg`
+and a right sheet on desktop. `useManualAnalysis` owns the original summary,
+its board/rack snapshot, and the active word/dictionary/placement. It uses
+`loadWordPlacements(..., { keepAlive: true })` for a selected word, so closing
+the results surface does not cancel the board's shared request. Expand uses
+the same cache entry. Only selection/Expand can load placements; arrows use
+the loaded list locally.
+
+Each projection is rebuilt from the original analyzed snapshot, replacing
+the previous preview rather than accumulating tiles. The selected move's
+remaining rack is projected with it. Clear preview restores the snapshot.
+Board/rack edits invalidate the session; rack order alone is cosmetic.
+Explicit JSON/fixture loads and Clear board reset it immediately. Response
+identity checks ignore late placement responses after selection, clearing,
+edits, a new analysis, or unmount. Summary responses are also ignored if the
+position changed or was explicitly reset while analysis was running.

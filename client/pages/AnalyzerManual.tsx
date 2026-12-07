@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Clipboard,
   FolderOpen,
@@ -7,6 +7,7 @@ import {
   Palette,
   RotateCcw,
   Sparkles,
+  X,
 } from "lucide-react";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
@@ -16,6 +17,24 @@ import MobileBoardActionBar, {
 } from "@/components/MobileBoardActionBar";
 import MobileTilePicker from "@/components/MobileTilePicker";
 import RackInputTiles from "@/components/RackInputTiles";
+import PlacementCycler from "@/components/PlacementCycler";
+import AnalysisSuggestions, {
+  getAnalysisComparisons,
+  getAnalysisWarnings,
+} from "@/components/analyzer/AnalysisSuggestions";
+import { useManualAnalysis } from "@/hooks/useManualAnalysis";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { loadWordPlacements } from "@/lib/analyzer-analysis";
+import type { BoardTile } from "@/lib/game-data";
+import type { SuggestionSelection } from "@/lib/suggestion-groups";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
@@ -51,6 +70,20 @@ export default function AnalyzerManual() {
   const location = useLocation();
   const navigate = useNavigate();
   const editor = useBoardEditor();
+  const analysis = useManualAnalysis(editor.board, editor.rack, editor.load);
+  const isCompact = useIsMobile(1024);
+  const [analysisOpen, setAnalysisOpen] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const returnToPreview = useRef(false);
+  const { data, preview } = analysis;
+  const analyses = useMemo(
+    () => (data ? getAnalysisComparisons(data) : []),
+    [data],
+  );
+  const dictionaryWarnings = useMemo(
+    () => getAnalysisWarnings(analyses),
+    [analyses],
+  );
   useAnalyzerWarmup(Boolean(normalizeRack(editor.rack)));
   const [error, setError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
@@ -70,6 +103,16 @@ export default function AnalyzerManual() {
   const [jsonOpen, setJsonOpen] = useState(false);
   const [fixtureOpen, setFixtureOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+
+  function loadPosition(board: Record<string, BoardTile>, rack: string) {
+    analysis.reset();
+    setAnalysisOpen(false);
+    editor.load(board, rack);
+  }
+
+  useEffect(() => {
+    if (!data) setAnalysisOpen(false);
+  }, [data]);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,7 +152,7 @@ export default function AnalyzerManual() {
         },
       ]),
     );
-    editor.load(restoredBoard, restore.rack);
+    loadPosition(restoredBoard, restore.rack);
     setAnalysisResult(null);
     setError("");
     setDictionaryOverrideIssues([]);
@@ -136,7 +179,7 @@ export default function AnalyzerManual() {
         setLoadedFixture("");
         return;
       }
-      editor.load(
+      loadPosition(
         fixtureToBoard(fixture.occupied_tiles),
         (fixture.rack ?? []).join(""),
       );
@@ -151,6 +194,11 @@ export default function AnalyzerManual() {
   }
 
   async function analyzeCurrentBoard(allowInvalidBoardWords = false) {
+    if (analyzing) return;
+    if (data) {
+      setAnalysisOpen(true);
+      return;
+    }
     const rack = normalizeRack(editor.rack).split("");
     if (
       Object.values(editor.board).some(
@@ -176,6 +224,8 @@ export default function AnalyzerManual() {
     setError("");
     if (!allowInvalidBoardWords) setDictionaryOverrideIssues([]);
     setAnalyzing(true);
+    analysis.reset();
+    const stillCurrent = analysis.capture();
     try {
       await waitForAnalyzerWarmup().catch(() => undefined);
       const result = await requestAnalysis({
@@ -185,10 +235,12 @@ export default function AnalyzerManual() {
         limitPerWordLength: 5,
         allowInvalidBoardWords,
       });
+      if (!stillCurrent()) return;
       setDictionaryOverrideIssues([]);
-      setAnalysisResult(result);
-      navigate("/analyzer/results");
+      analysis.accept(result);
+      setAnalysisOpen(true);
     } catch (reason) {
+      if (!stillCurrent()) return;
       const isDictionaryMismatch =
         reason instanceof AnalysisRequestError &&
         reason.issues.length > 0 &&
@@ -210,12 +262,64 @@ export default function AnalyzerManual() {
   }
 
   function clearBoard(): void {
+    if (preview && data) editor.setRack(data.rack.join(""));
+    analysis.reset();
+    setAnalysisOpen(false);
     editor.clearBoard();
     setError("");
     setDictionaryOverrideIssues([]);
     setSelectedFixture("");
     setLoadedFixture("");
   }
+
+  const selectPlacement: SuggestionSelection = (
+    move,
+    dictionaryAnalysis,
+    group,
+  ) => {
+    analysis.select(move, dictionaryAnalysis, group);
+    returnToPreview.current = true;
+    setAnalysisOpen(false);
+  };
+
+  function focusPreview(event: Event) {
+    if (!returnToPreview.current) return;
+    event.preventDefault();
+    returnToPreview.current = false;
+    previewRef.current?.focus({ preventScroll: true });
+    previewRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
+  const resultsPanel = data && (
+    <AnalysisSuggestions
+      data={data}
+      viewKey="manual-board"
+      activePlacement={preview ?? undefined}
+      onSelect={selectPlacement}
+      onLoadPlacements={(dictionary, word) => {
+        const dictionaryAnalysis = analyses.find(
+          (item) => item.dictionary === dictionary,
+        );
+        return dictionaryAnalysis
+          ? loadWordPlacements(data, dictionaryAnalysis, word)
+          : Promise.resolve([]);
+      }}
+      onFilterGroups={async (filter) => {
+        const stillCurrent = analysis.capture();
+        const result = await requestAnalysis({
+          board: data.board,
+          rack: data.rack,
+          dictionaries: analyses.map((item) => item.dictionary),
+          limitPerWordLength: 5,
+          allowInvalidBoardWords: dictionaryWarnings.length > 0,
+          filter,
+        });
+        if (!stillCurrent())
+          throw new Error("The position changed. Analyze the board again.");
+        return getAnalysisComparisons(result);
+      }}
+    />
+  );
 
   const mobileActionGroups: MobileBoardActionGroup[] = [
     {
@@ -243,7 +347,7 @@ export default function AnalyzerManual() {
         },
         {
           id: "analyze",
-          label: "Analyze board",
+          label: data ? "Back to results" : "Analyze board",
           description: "Find the best moves for the current rack and board.",
           icon: Sparkles,
           disabled: analyzing,
@@ -298,7 +402,7 @@ export default function AnalyzerManual() {
         <aside className="order-first hidden h-fit space-y-4 rounded-2xl border-2 border-primary/20 bg-card p-4 shadow-sm shadow-primary/5 lg:sticky lg:top-24 lg:block">
           <JsonBoardLoader
             onLoad={(board, rack) => {
-              editor.load(board, rack);
+              loadPosition(board, rack);
               setSelectedFixture("");
               setLoadedFixture("");
               setError("");
@@ -312,7 +416,9 @@ export default function AnalyzerManual() {
               Current rack
             </h2>
             <p className="mt-1 text-sm leading-5 text-muted-foreground">
-              Enter your letters first, then analyze this board position.
+              {preview
+                ? "Remaining rack for this preview. Clear preview to restore your rack."
+                : "Enter your letters first, then analyze this board position."}
             </p>
           </div>
           <form
@@ -331,7 +437,7 @@ export default function AnalyzerManual() {
               />
             </label>
             <AnalyzerActionButtons
-              primaryLabel="Analyze"
+              primaryLabel={data ? "Back to results" : "Analyze"}
               primaryType="submit"
               primaryBusy={analyzing}
               onClear={clearBoard}
@@ -499,9 +605,42 @@ export default function AnalyzerManual() {
                 )}
               </section>
             </div>
+            <div
+              ref={previewRef}
+              tabIndex={-1}
+              className="scroll-mt-3 rounded-xl focus:outline-none"
+              data-manual-preview="true"
+            >
+              <PlacementCycler
+                message={
+                  analyzing
+                    ? "Analyzing board…"
+                    : data
+                      ? "Choose a word from results to preview placements."
+                      : "Analyze board, then choose a word to preview."
+                }
+                preview={
+                  preview
+                    ? {
+                        word: preview.move.word,
+                        score: preview.move.score,
+                        position: preview.index + 1,
+                        total: preview.placements?.length,
+                        failed: preview.failed,
+                        disabled: analyzing,
+                        onCycle: analysis.cycle,
+                      }
+                    : undefined
+                }
+              />
+            </div>
             <div className="w-full min-w-0">
               <ScrabbleBoard
                 board={editor.board}
+                affectedKeys={preview?.move.tiles.map(
+                  (tile) => `${tile.row},${tile.col}`,
+                )}
+                validationStatus={preview ? "valid" : "unchanged"}
                 onCellClick={editor.clickCell}
                 onCellDrop={editor.dropTile}
                 onBoardTileDragStart={editor.setDraggedBoardKey}
@@ -517,7 +656,11 @@ export default function AnalyzerManual() {
                 Current rack
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Enter your rack below the board, then choose tiles from Menu.
+                {preview
+                  ? preview.move.leftoverRack.length
+                    ? "Remaining tiles for this preview. Clear preview to restore your rack."
+                    : "All rack tiles are used in this preview. Clear preview to restore your rack."
+                  : "Enter your rack below the board, then choose tiles from Menu."}
               </p>
               <RackInputTiles
                 value={editor.rack}
@@ -525,13 +668,35 @@ export default function AnalyzerManual() {
                 className="mt-3 h-11 text-base"
               />
             </section>
+            {data && (
+              <div className="flex min-w-0 flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-action-id="manual-results"
+                  onClick={() => setAnalysisOpen(true)}
+                  className="min-h-10 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-primary"
+                >
+                  Back to results
+                </button>
+                {preview && (
+                  <button
+                    type="button"
+                    data-action-id="clear-placement-preview"
+                    onClick={analysis.clearPreview}
+                    className="min-h-10 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-muted-foreground"
+                  >
+                    Clear preview
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
       <MobileBoardActionBar
         mobileBreakpoint="lg"
         primary={{
-          label: "Analyze board",
+          label: data ? "Back to results" : "Analyze board",
           busy: analyzing,
           busyLabel: "Analyzing…",
           disabled: analyzing,
@@ -546,11 +711,59 @@ export default function AnalyzerManual() {
         groups={mobileActionGroups}
         status={
           error ||
+          (preview
+            ? `Previewing ${preview.move.word} · ${preview.move.score} points`
+            : "") ||
           (editor.selectedLetter
             ? `Selected ${editor.selectedLetter} · tap a board square`
             : "Board ready · use Menu for setup and tools")
         }
       />
+      {isCompact ? (
+        <Drawer open={analysisOpen} onOpenChange={setAnalysisOpen}>
+          <DrawerContent
+            onCloseAutoFocus={focusPreview}
+            className="gap-3 overflow-hidden px-4"
+          >
+            <DrawerHeader className="relative shrink-0 px-0 pb-0 pr-10 text-left">
+              <DrawerTitle>Manual board results</DrawerTitle>
+              <DrawerDescription>
+                Choose a word to preview its placements on your board.
+              </DrawerDescription>
+              <DrawerClose
+                aria-label="Close results"
+                className="absolute right-0 top-2 grid size-9 place-items-center rounded-lg border border-border"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </DrawerClose>
+            </DrawerHeader>
+            <div
+              data-vaul-no-drag=""
+              className="min-h-0 min-w-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain pb-[calc(12px+env(safe-area-inset-bottom))]"
+            >
+              {resultsPanel}
+            </div>
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <Sheet open={analysisOpen} onOpenChange={setAnalysisOpen}>
+          <SheetContent
+            side="right"
+            onCloseAutoFocus={focusPreview}
+            className="flex w-[min(92vw,64rem)] flex-col sm:max-w-none"
+          >
+            <SheetHeader className="pr-10 text-left">
+              <SheetTitle>Manual board results</SheetTitle>
+              <SheetDescription>
+                Choose a word to preview its placements on your board.
+              </SheetDescription>
+            </SheetHeader>
+            <div className="mt-5 min-h-0 min-w-0 flex-1 overflow-y-auto">
+              {resultsPanel}
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
       <Sheet open={tilePickerOpen} onOpenChange={setTilePickerOpen}>
         <SheetContent
           side="bottom"
@@ -647,7 +860,7 @@ export default function AnalyzerManual() {
               autoFocus
               alwaysExpanded
               onLoad={(board, rack) => {
-                editor.load(board, rack);
+                loadPosition(board, rack);
                 setSelectedFixture("");
                 setLoadedFixture("");
                 setError("");

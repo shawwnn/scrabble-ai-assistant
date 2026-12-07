@@ -22,7 +22,7 @@ This is a design and implementation map, not a replacement for automated tests. 
 
 | Page | Mobile action bar | Desktop behavior | Rack position |
 | --- | --- | --- | --- |
-| Manual Board | Shown below `lg` (`< 1024px`) | Existing sidebar controls remain | Below board on mobile/tablet; sidebar on desktop |
+| Manual Board | Shown below `lg` (`< 1024px`); Analyze opens a Vaul results drawer | Sidebar controls; results open in a wide right sheet | Below board on mobile/tablet; sidebar on desktop |
 | Ongoing Game | Shown below `xl` (`< 1280px`) | Existing desktop turn-actions panel remains | Below board in the board flow |
 | Reference Games | Existing responsive controls | No shared action bar yet | Below board |
 | Analysis Results | Existing responsive controls | No shared action bar yet | Below board |
@@ -74,7 +74,9 @@ Icons are rendered as SVGs through `lucide-react`. The icon should communicate t
 
 ## Manual Board
 
-Primary action: `Analyze board` (`Sparkles`).
+Primary action: `Analyze board` (`Sparkles`), changing to `Back to results`
+while valid results exist for the current position. Reopening results uses the
+cached summary; it does not run another analysis.
 
 ```text
 Analyze board ✨
@@ -103,19 +105,54 @@ Analyze board ✨
             └── Choose A–Z or ?
 ```
 
-The fixed mobile action bar places `Load JSON` (`Clipboard`) directly between
-`Menu` and `Analyze board`. It opens the JSON sheet without entering the
+The mobile action bar places `Load JSON` (`Clipboard`) directly between
+`Menu` and `Analyze board` / `Back to results`. It opens the JSON sheet without entering the
 hamburger menu.
 
 ### Manual Board layout
 
 ```text
+Manual board title
+↓
+Placement preview strip (idle hint → word, score, previous/count/next)
+↓
 Board
 ↓
 Current rack input
 ↓
-Fixed Menu / Load JSON / Analyze bar
+Back to results / Clear preview (when available)
+↓
+Menu / Load JSON / Analyze or Back to results bar
 ```
+
+The preview strip sits directly above the board at the board's width on all
+screen sizes. On mobile/tablet it is immediately after the page title. It
+reserves a 44px row while idle, loading, cycling, or displaying an error, so
+cycling never shifts the board. Desktop keyboard, palette, and fixture controls
+stay above this strip in the board column.
+
+Analyze must succeed before a word can be selected. Selecting a word or an
+expanded placement closes results, returns focus/scroll to the preview strip,
+and updates board tiles, score, and remaining rack together. Previous and Next
+cycle only that word and dictionary, wrap in both directions, and make no
+network requests. A single placement shows `Only placement` without arrows.
+Loading shows `Loading placements…`; failure shows `Placements unavailable`
+while retaining the selected board preview. Reselecting the word retries.
+
+`Back to results` reopens the same results view, including filters and expanded
+rows. `Clear preview` restores the original analyzed board and full rack while
+retaining results. Editing board tiles or rack contents ends the analysis
+session and restores the Analyze action; rack reordering alone does not.
+JSON/fixture loads and Clear board invalidate the session even if a replacement
+position is identical. Clear board during a preview restores the original rack
+and removes all board tiles.
+
+| Action ID | Icon / surface | Availability and return |
+| --- | --- | --- |
+| `analyze` | `Sparkles`, Menu → Build this position; primary action bar/sidebar | Disabled with spinner while analyzing; success → results drawer below `lg`, right sheet at `lg` and above; errors → board |
+| `manual-results` | Text button below rack (desktop: below board); primary action also reads Back to results | Only with valid results; reopens cached results; close → current board |
+| `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, preview strip | Only after multiple placements load; disabled while analyzing; selection → same board with updated score/count/rack |
+| `clear-placement-preview` | Text button beside Back to results | Only with a selected preview, including loading/error/single states; → original board and rack |
 
 ### Manual Board dialogs and return paths
 
@@ -128,6 +165,7 @@ Fixed Menu / Load JSON / Analyze bar
 | Letter palette sheet | Choose A–Z or ? | Selection closes sheet → board |
 | Blank tile dialog | Choose the blank tile's letter | Selection closes dialog → board |
 | Dictionary warning | Analyze anyway or cancel | Continue → analysis; cancel → board |
+| Analyze results | Dictionary results, filters, Expand, word/placement selection | Select → preview strip and board; dismiss → existing board; Back to results reopens cached view |
 
 ## Ongoing Game
 

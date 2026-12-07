@@ -1,16 +1,10 @@
-import { ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
+import { Clock3 } from "lucide-react";
+import {
+  PlacementControls,
+  type PlacementPreview,
+} from "@/components/PlacementCycler";
 import type { GameStatusMessage } from "@/lib/game-status";
 import { cn } from "@/lib/utils";
-
-type PlacementPreview = {
-  word: string;
-  score: number;
-  position: number;
-  total?: number;
-  failed?: boolean;
-  disabled: boolean;
-  onCycle: (step: -1 | 1) => void;
-};
 
 type LastMoveIndicatorProps = {
   status: GameStatusMessage;
@@ -54,55 +48,5 @@ export default function LastMoveIndicator({
         </>
       )}
     </section>
-  );
-}
-
-function PlacementControls({ preview }: { preview: PlacementPreview }) {
-  const buttonClass =
-    "grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-background text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50";
-
-  return (
-    <>
-      <p className="min-w-0 truncate font-semibold">
-        <span className="mr-2 hidden text-muted-foreground xl:inline">
-          Preview
-        </span>
-        {preview.word} · {preview.score} pts
-      </p>
-      {preview.total ? (
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            className={buttonClass}
-            id="previous-placement"
-            aria-label="Previous placement"
-            disabled={preview.disabled}
-            onClick={() => preview.onCycle(-1)}
-          >
-            <ChevronLeft className="size-5" aria-hidden="true" />
-          </button>
-          <span
-            className="min-w-14 text-center tabular-nums"
-            aria-live="polite"
-          >
-            {preview.position} of {preview.total}
-          </span>
-          <button
-            type="button"
-            className={buttonClass}
-            id="next-placement"
-            aria-label="Next placement"
-            disabled={preview.disabled}
-            onClick={() => preview.onCycle(1)}
-          >
-            <ChevronRight className="size-5" aria-hidden="true" />
-          </button>
-        </div>
-      ) : (
-        <span role="status" className="shrink-0 text-muted-foreground">
-          {preview.failed ? "Placements unavailable" : "Loading placements…"}
-        </span>
-      )}
-    </>
   );
 }
