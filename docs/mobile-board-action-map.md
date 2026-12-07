@@ -132,6 +132,10 @@ Fixed Menu / Load JSON / Analyze bar
 
 Primary action: `Submit play` (`Check`).
 
+During the opponent's turn, `Submit play` first opens an explicit opponent-play
+confirmation. Confirming saves the observed turn and returns control to the user;
+it never opens replenishment.
+
 ```text
 Submit play ✓
 └── Menu
@@ -215,6 +219,9 @@ Menu       Pick Tiles 📦                         Submit play ✓ (opponent's t
 - `Tile swap` (`tile-swap`) opens the exchange dialog from the primary row
   during the user's turn; disabled while a move is pending or the rack is
   empty. It is intentionally not repeated in the hamburger menu.
+- `Submit play` on the opponent's turn opens `Submit opponent play?` with
+  `Keep editing` and `Submit play`. The confirmed action records the observed
+  play and advances to the user's turn without replacement-tile selection.
 - These actions return to the board when their sheet or dialog closes.
 - The mobile secondary row renders at most four actions. Additional future
   contextual actions automatically render in a third-level overflow row; the
@@ -245,10 +252,11 @@ These actions are part of the board/rack interaction rather than the grouped men
 | Tile picker sheet | Type, choose A–Z/?, undo, clear | Close sheet → board |
 | Analysis sheet | Analyze, `Reanalyze`, select move, load placements, filters, `Back to results` | Close sheet → board; `Back to results` returns from placement details without rerunning analysis |
 | Exchange dialog | Select rack tiles, exchange | Confirm or close → board |
+| Opponent play confirmation | Keep editing or submit the observed play | Submit → saved turn and user's turn; keep editing → board |
 | Bag picker | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow | Confirm or close → board |
 | Tile bag viewer | Scroll read-only inventory. On mobile, drag the handle to resize. | Dismiss the drawer or close the right-side sheet → board |
 | Replenishment sheet | Select replacement tiles, retry picking, or confirm & save. Tile selection and both actions are disabled while saving. Confirm requires the full replacement count. | Confirm & save returns to the board. Tap outside the mobile sheet or press Escape to return with replenishment still pending. |
-| Dictionary warning | Continue to replenishment or cancel | Continue → replacement flow; cancel → board |
+| Dictionary warning | Submit observed play / continue to replenishment, or cancel | Opponent continue → saved turn and user's turn; user continue → replacement flow; cancel → board |
 | Pass warning | Keep editing or continue/end game | Choice → board/game state |
 | Resign confirmation | Keep playing or resign | Choice → board/game state |
 | Saved turns dialog | Tap a saved turn | Selected turn → board review |

@@ -359,10 +359,17 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     successMessage: string;
     replacementCount: number;
   } | null>(null);
+  const [opponentPlayConfirmation, setOpponentPlayConfirmation] = useState<{
+    input: PersistedAction;
+    successMessage: string;
+    playerName: string;
+    score: number;
+  } | null>(null);
   const [dictionaryWarning, setDictionaryWarning] = useState<{
     input: PersistedAction;
     successMessage: string;
     words: string[];
+    isOpponentPlay: boolean;
   } | null>(null);
   const [keyboardHotkeysEnabled, setKeyboardHotkeysEnabled] = useState(true);
   const [keyboardBoardArmed, setKeyboardBoardArmed] = useState(false);
@@ -500,6 +507,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         !deleteOpen &&
         !dictionaryWarning &&
         !replenishmentAction &&
+        !opponentPlayConfirmation &&
         !wildcardKey,
     ),
     onKey: handleGameTileHotkey,
@@ -524,6 +532,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setBagSelection([]);
     setHighlightPickFromBag(false);
     setKeyboardBoardArmed(game.status === "ongoing");
+    setOpponentPlayConfirmation(null);
     setAnalysisOpen(false);
     setAnalysisHasResults(false);
     setAnalysisQueryRackSignature("");
@@ -1039,6 +1048,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           input,
           successMessage,
           words: actionError.invalidWords ?? [],
+          isOpponentPlay: input.type === "play" && input.manualRack !== true,
         });
         setExchangeOpen(false);
       } else if (actionError.code === "replenishment_required") {
@@ -1061,7 +1071,13 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   };
 
   const submitPlay = () => {
-    if (!game || !currentPlayer || navigation.isHistorical || wildcardKey)
+    if (
+      !game ||
+      !currentPlayer ||
+      navigation.isHistorical ||
+      wildcardKey ||
+      opponentPlayConfirmation
+    )
       return setFeedback("Choose a letter for every blank tile first.");
     if (currentPlayer.role === "user" && (currentPlayer.rack?.length ?? 0) < 7)
       return setFeedback("Choose your full rack from the tile bag first.");
@@ -1076,17 +1092,25 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         ...(tile.wildcard ? { wildcard: true } : {}),
       };
     });
-    void runAction(
-      {
-        type: "play",
-        playerId: currentPlayer.id,
-        placements,
-        observedRackEmpty:
-          currentPlayer.role === "opponent" && observedRackEmpty,
-        manualRack: currentPlayer.role === "user",
-      },
-      `Saved ${validation.score} points for ${currentPlayer.name}.`,
-    );
+    const input: PersistedAction = {
+      type: "play",
+      playerId: currentPlayer.id,
+      placements,
+      observedRackEmpty:
+        currentPlayer.role === "opponent" && observedRackEmpty,
+      manualRack: currentPlayer.role === "user",
+    };
+    const successMessage = `Saved ${validation.score} points for ${currentPlayer.name}.`;
+    if (currentPlayer.role === "opponent") {
+      setOpponentPlayConfirmation({
+        input,
+        successMessage,
+        playerName: currentPlayer.name,
+        score: validation.score,
+      });
+      return;
+    }
+    void runAction(input, successMessage);
   };
 
   function handleGameTileHotkey(key: TileHotkey): void {
@@ -1292,6 +1316,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     !isCompleted &&
     !navigation.isHistorical &&
     !actionLoading &&
+    !opponentPlayConfirmation &&
     !replenishmentAction;
   const userNeedsRackTiles =
     currentPlayer?.role === "user" && (currentPlayer.rack?.length ?? 0) < 7;
@@ -2380,12 +2405,52 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AlertDialog
+        open={Boolean(opponentPlayConfirmation)}
+        onOpenChange={(open) => {
+          if (!open) setOpponentPlayConfirmation(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Submit opponent play?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Save {opponentPlayConfirmation?.playerName ?? "the opponent"}'s
+              observed play for {opponentPlayConfirmation?.score ?? 0} points?
+              Confirming will end the opponent's turn and return the game to
+              your turn.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={actionLoading || !opponentPlayConfirmation}
+              onClick={() => {
+                if (!opponentPlayConfirmation) return;
+                const confirmation = opponentPlayConfirmation;
+                setOpponentPlayConfirmation(null);
+                void runAction(confirmation.input, confirmation.successMessage);
+              }}
+            >
+              Submit play
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <DictionaryWarningDialog
         open={Boolean(dictionaryWarning)}
         issues={dictionaryWarning?.words ?? []}
         title="Word list warning"
-        description="These formed words were not found in either NWL or CSW. You can still continue this reviewer turn, then choose the replacement tiles."
-        continueLabel="Continue to replenishment"
+        description={
+          dictionaryWarning?.isOpponentPlay
+            ? "These formed words were not found in either NWL or CSW. You can still submit this observed play."
+            : "These formed words were not found in either NWL or CSW. You can still continue this reviewer turn, then choose the replacement tiles."
+        }
+        continueLabel={
+          dictionaryWarning?.isOpponentPlay
+            ? "Submit observed play"
+            : "Continue to replenishment"
+        }
         onOpenChange={(open) => {
           if (!open) setDictionaryWarning(null);
         }}

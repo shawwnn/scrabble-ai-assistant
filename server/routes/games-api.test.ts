@@ -622,6 +622,31 @@ describe("private annotated game routes", () => {
     });
   });
 
+  it("treats opponent plays as observed even when a stale rack is persisted", async () => {
+    state.games[0].current_player_id = opponentPlayerId;
+    state.games[0].board = {
+      "7,8": { letter: "N", points: 1 },
+    };
+    state.games[0].bag = [{ id: "bag-i", letter: "I", points: 1 }];
+    state.gamePlayers[1].rack = [
+      { id: "stale-rack-n", letter: "N", points: 1 },
+    ];
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: opponentPlayerId,
+      placements: [{ row: 7, col: 7, tileId: "bag-i", letter: "I" }],
+      manualRack: true,
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.games[0].bag).toHaveLength(0);
+    expect(state.games[0].current_player_id).toBe(userPlayerId);
+    expect(state.gamePlayers[1].rack).toEqual([
+      { id: "stale-rack-n", letter: "N", points: 1 },
+    ]);
+  });
+
   it("replenishes a manually exchanged rack before ending the turn", async () => {
     state.games[0].bag = Array.from({ length: 7 }, (_, index) => ({
       id: `bag-${index}`,

@@ -698,6 +698,12 @@ router.post("/:gameId/actions", async (req, res) => {
     );
     if (!player)
       return res.status(403).json({ error: "Player is not in this game." });
+    const hasKnownRack = player.role === "user";
+    const knownRack = hasKnownRack
+      ? Array.isArray(player.rack)
+        ? player.rack
+        : []
+      : null;
 
     const { data: gameState, error: gameStateError } = await getSupabase()
       .from("games")
@@ -761,8 +767,8 @@ router.post("/:gameId/actions", async (req, res) => {
         score: 0,
         boardAfter: game.board,
         bagAfter: bag,
-        rackAfter: player.rack,
-        updateRack: player.rack !== null,
+        rackAfter: knownRack,
+        updateRack: hasKnownRack,
         passStreak,
         nextPlayerId: nextPlayer.id,
         endedReason: endsGame ? "pass_deadlock" : null,
@@ -776,7 +782,7 @@ router.post("/:gameId/actions", async (req, res) => {
       const letters = Array.isArray(input.letters)
         ? input.letters.map((letter) => String(letter).toUpperCase())
         : [];
-      const selectedCount = player.rack ? tileIds.length : letters.length;
+      const selectedCount = hasKnownRack ? tileIds.length : letters.length;
       if (!selectedCount || selectedCount > 7)
         return res
           .status(422)
@@ -786,16 +792,16 @@ router.post("/:gameId/actions", async (req, res) => {
           error: "There must be at least seven tiles in the bag to exchange.",
         });
 
-      const manualRack = input.manualRack === true;
+      const manualRack = hasKnownRack && input.manualRack === true;
       const replacementTileIds = Array.isArray(input.replacementTileIds)
         ? input.replacementTileIds.map(String)
         : [];
       let rackAfter: RackTile[] | null = null;
       let bagAfter = bag;
       let move: unknown = { letters };
-      if (player.rack) {
+      if (knownRack) {
         const selected = tileIds.map((tileId) =>
-          player.rack?.find((tile) => tile.id === tileId),
+          knownRack.find((tile) => tile.id === tileId),
         );
         if (
           selected.some((tile) => !tile) ||
@@ -829,7 +835,7 @@ router.post("/:gameId/actions", async (req, res) => {
             bag.find((tile) => tile.id === tileId),
           ) as RackTile[];
           rackAfter = [
-            ...player.rack.filter((tile) => !tileIds.includes(tile.id)),
+            ...knownRack.filter((tile) => !tileIds.includes(tile.id)),
             ...replacements,
           ];
           bagAfter = shuffleTiles([
@@ -840,7 +846,7 @@ router.post("/:gameId/actions", async (req, res) => {
           const exchangedBag = shuffleTiles([...bag, ...returned]);
           const draw = drawTiles(exchangedBag, returned.length);
           rackAfter = [
-            ...player.rack.filter((tile) => !tileIds.includes(tile.id)),
+            ...knownRack.filter((tile) => !tileIds.includes(tile.id)),
             ...draw.drawn,
           ];
           bagAfter = draw.remaining;
@@ -879,7 +885,7 @@ router.post("/:gameId/actions", async (req, res) => {
         boardAfter: game.board,
         bagAfter,
         rackAfter,
-        updateRack: player.rack !== null,
+        updateRack: hasKnownRack,
         passStreak: 0,
         nextPlayerId: nextPlayer.id,
         endedReason: null,
@@ -921,14 +927,14 @@ router.post("/:gameId/actions", async (req, res) => {
         return res
           .status(422)
           .json({ error: "A submitted tile letter is invalid." });
-      const rackTile = player.rack?.find(
+      const rackTile = knownRack?.find(
         (tile) => tile.id === placement.tileId,
       );
       const bagTile =
-        !player.rack && placement.tileId
+        !knownRack && placement.tileId
           ? bag.find((tile) => tile.id === placement.tileId)
           : undefined;
-      if (player.rack) {
+      if (knownRack) {
         if (!rackTile || usedTileIds.has(rackTile.id))
           return res.status(422).json({
             error: "A submitted tile is not available in the player's rack.",
@@ -988,13 +994,13 @@ router.post("/:gameId/actions", async (req, res) => {
       normalizedPlacements,
       validation.words,
     );
-    const manualRack = input.manualRack === true;
+    const manualRack = hasKnownRack && input.manualRack === true;
     const replacementTileIds = Array.isArray(input.replacementTileIds)
       ? input.replacementTileIds.map(String)
       : [];
     let bagAfter = bag;
     let rackAfter: RackTile[] | null = null;
-    if (player.rack) {
+    if (knownRack) {
       if (manualRack) {
         const replacementCount = Math.min(usedTileIds.size, bag.length);
         if (replacementTileIds.length !== replacementCount)
@@ -1016,14 +1022,14 @@ router.post("/:gameId/actions", async (req, res) => {
           bag.find((tile) => tile.id === tileId),
         ) as RackTile[];
         rackAfter = [
-          ...player.rack.filter((tile) => !usedTileIds.has(tile.id)),
+          ...knownRack.filter((tile) => !usedTileIds.has(tile.id)),
           ...replacements,
         ];
         bagAfter = bag.filter((tile) => !replacementTileIds.includes(tile.id));
       } else {
         const draw = drawTiles(bag, usedTileIds.size);
         rackAfter = [
-          ...player.rack.filter((tile) => !usedTileIds.has(tile.id)),
+          ...knownRack.filter((tile) => !usedTileIds.has(tile.id)),
           ...draw.drawn,
         ];
         bagAfter = draw.remaining;
@@ -1049,7 +1055,7 @@ router.post("/:gameId/actions", async (req, res) => {
       boardAfter,
       bagAfter,
       rackAfter,
-      updateRack: player.rack !== null,
+      updateRack: hasKnownRack,
       passStreak: 0,
       nextPlayerId: nextPlayer.id,
       endedReason: endsGame ? "empty_bag_and_rack" : null,
