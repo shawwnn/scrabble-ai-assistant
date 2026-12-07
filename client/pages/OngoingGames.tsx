@@ -144,7 +144,15 @@ export default function OngoingGames() {
                         <h2 className="truncate text-sm font-bold sm:text-base">
                           {game.opponentName}
                         </h2>
-                        <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            game.currentPlayerRole === "user"
+                              ? "bg-[#DDF7EE] text-[#087F5B]"
+                              : game.currentPlayerRole === "opponent"
+                                ? "bg-[#E8EEFF] text-[#3157A6]"
+                                : "bg-muted text-muted-foreground"
+                          }`}
+                        >
                           {game.currentPlayerRole === "user"
                             ? "Your turn"
                             : game.currentPlayerRole === "opponent"
