@@ -61,6 +61,10 @@ export function loadDictionary(name: DictionaryName): Dictionary {
   return dictionary;
 }
 
+export function preloadDictionaries(names: readonly DictionaryName[]): void {
+  for (const name of names) loadDictionary(name);
+}
+
 export function checkWords(
   name: DictionaryName,
   words: string[],

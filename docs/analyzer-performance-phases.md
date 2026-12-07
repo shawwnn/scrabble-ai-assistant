@@ -61,6 +61,50 @@ Status: implemented 2026-11-30.
 - Full localhost and Vercel warm/cold comparison remains pending because the
   production URL and deployment telemetry are not available in this context.
 
+## Phase 2B — Analyze-capable dictionary warm-up
+
+Status: implemented 2026-12-07 on `codex/analyzer-dictionary-warmup`.
+
+### Problem addressed
+
+The first Analyze request can pay the cost of reading and parsing one or both
+dictionary files. On a mobile board page, that startup work is visible as part
+of the request that eventually displays analysis results.
+
+### Changes
+
+- Added `GET /api/analyzer/warm` to load complete configured dictionaries
+  without running move generation or sending dictionary contents to the client.
+- Reused the existing server-side `loadDictionary` cache.
+- Added a small client warm-up request cache and `useAnalyzerWarmup` hook.
+- Enabled warm-up only on Game Analysis, Manual Analyzer, and Results
+  Reanalyze surfaces where an Analyze action is available and a rack exists.
+- Made the Analyze request wait for an in-flight warm-up, while falling back to
+  normal analysis if warm-up fails.
+- Added `Server-Timing` coverage and route tests for readiness and invalid input.
+
+### Observed production timing
+
+A 2026-12-07 production spot check for a small board position reported:
+
+- cold `CSW2024` dictionary load: about 1.78 seconds;
+- `CSW2024` move generation: about 0.55 seconds;
+- cold request server total: about 2.33 seconds;
+- a later two-dictionary request reused `CSW2024` and loaded `NWL2023` in about
+  0.92 seconds.
+
+These measurements show that warm-up is a targeted latency optimization, not
+proof that every `Load failed` event is caused by dictionary loading. Serverless
+instance replacement and mobile/network failures remain possible.
+
+### Constraints
+
+- The cache is per warm Node/Vercel instance and is not guaranteed across cold
+  starts, deployments, or scale-out.
+- The browser service worker does not cache `/api/` requests.
+- A future persistent worker or precompiled trie phase is required if the
+  product needs guaranteed cross-request warm state.
+
 ## Phase 3 — Vercel cold-start reduction
 
 Status: planned, pending Phase 2 measurements.

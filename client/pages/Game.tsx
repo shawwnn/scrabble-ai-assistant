@@ -77,6 +77,7 @@ import ReplayStateBanner from "@/components/game/ReplayStateBanner";
 import TurnPager from "@/components/game/TurnPager";
 import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useAnalyzerWarmup } from "@/hooks/useAnalyzerWarmup";
 import { useTileHotkeys, type TileHotkey } from "@/hooks/useTileHotkeys";
 import { useTileSelectionPreview } from "@/hooks/useTileSelectionPreview";
 import { useTurnNavigation } from "@/hooks/useTurnNavigation";
@@ -482,6 +483,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     () => getAnalysisRackLetters(workingRack, pending),
     [workingRack, pending],
   );
+  useAnalyzerWarmup(Boolean(analysisRack));
   const currentAnalysisRackSignature = rackSignature(analysisRack);
   const hasCurrentAnalysisResults =
     analysisHasResults &&

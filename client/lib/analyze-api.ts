@@ -2,6 +2,8 @@ import type {
   AnalyzeErrorResponse,
   AnalyzeRequest,
   AnalyzeResponse,
+  AnalyzerWarmupResponse,
+  DictionaryName,
   PlacementAnalysisRequest,
   PlacementAnalysisResponse,
 } from "@shared/api";
@@ -11,6 +13,32 @@ export class AnalysisRequestError extends Error {
   constructor(message: string, readonly issues: string[] = []) {
     super(message);
     this.name = "AnalysisRequestError";
+  }
+}
+
+export async function requestAnalyzerWarmup(
+  dictionaries: readonly DictionaryName[],
+): Promise<AnalyzerWarmupResponse> {
+  const query = new URLSearchParams({ dictionaries: dictionaries.join(",") });
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 10_000);
+  try {
+    const response = await fetch(`/api/analyzer/warm?${query.toString()}`, {
+      signal: controller.signal,
+    });
+    const body = (await response.json()) as
+      | AnalyzerWarmupResponse
+      | AnalyzeErrorResponse;
+    if (!response.ok) {
+      const message = "error" in body ? body.error : "Analyzer warm-up failed.";
+      throw new AnalysisRequestError(
+        message,
+        "issues" in body ? body.issues ?? [] : [],
+      );
+    }
+    return body as AnalyzerWarmupResponse;
+  } finally {
+    window.clearTimeout(timeout);
   }
 }
 
