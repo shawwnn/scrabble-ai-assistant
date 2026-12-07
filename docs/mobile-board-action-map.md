@@ -1,7 +1,7 @@
 # Mobile Board Action Map
 
 Status: active UI source of truth  
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 Scope: mobile and tablet board interactions for Manual Board and Ongoing Game, plus the related board pages.
 
 ## Why this document exists
@@ -20,57 +20,54 @@ This is a design and implementation map, not a replacement for automated tests. 
 
 ## Responsive rules
 
-| Page | Mobile action bar | Desktop behavior | Rack position |
-| --- | --- | --- | --- |
-| Manual Board | Shown below `lg` (`< 1024px`); Analyze opens a Vaul results drawer | Sidebar controls; results open in a wide right sheet | Below board on mobile/tablet; sidebar on desktop |
-| Ongoing Game | Shown below `xl` (`< 1280px`) | Existing desktop turn-actions panel remains | Below board in the board flow |
-| Reference Games | Existing responsive controls | No shared action bar yet | Below board |
-| Analysis Results | Existing responsive controls | No shared action bar yet | Below board |
-| Fixture Lab | Existing responsive controls | No shared action bar yet | Below board when a fixture is loaded |
+| Page             | Mobile action bar                                                  | Desktop behavior                                     | Rack position                                    |
+| ---------------- | ------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------ |
+| Manual Board     | Shown below `lg` (`< 1024px`); Analyze opens a Vaul results drawer | Sidebar controls; results open in a wide right sheet | Below board on mobile/tablet; sidebar on desktop |
+| Ongoing Game     | Shown below `xl` (`< 1280px`)                                      | Existing desktop turn-actions panel remains          | Below board in the board flow                    |
+| Reference Games  | Existing responsive controls                                       | No shared action bar yet                             | Below board                                      |
+| Analysis Results | Existing responsive controls                                       | No shared action bar yet                             | Below board                                      |
+| Fixture Lab      | Existing responsive controls                                       | No shared action bar yet                             | Below board when a fixture is loaded             |
 
-The mobile action bar has two persistent rows by default:
+The Ongoing Game mobile action bar is a single persistent row with a 1:2:2:1
+flex ratio: icon-only `Menu`, labeled `Analyze`/`Back to results`, the green
+primary `Submit` action, and icon-only `Tile Bag` (or `Pick Tiles` during the
+opponent's turn). `Analyze` uses the blue analysis treatment and `Sparkles` or
+`ArrowLeft`; `Submit` uses the existing green treatment and `Check`.
 
-1. A secondary row for important contextual actions such as `Analyze`,
-   `Shuffle`, and `Pick Tiles`.
-2. A primary row with `Menu`, the contextual `Tile swap` quick action during
-   the user's turn, and the page's primary action (`Analyze board` or
-   `Submit play`).
-
-During the opponent's turn, the secondary row replaces the swap action with
-`Pick Tiles` (`PackageOpen`), styled as an amber action with a visible
-label. It opens the opponent observed-tiles bag picker. Tile swap is not
-duplicated in the action sheet.
+`Shuffle` and the user's contextual `Pick tiles`/`Tile swap` action live under
+the `Rack actions` group inside the hamburger menu. Labels truncate within
+their flex slots so the row does not overflow on narrow screens.
 
 The Board actions menu always provides `Return to board`. Nested drawers,
 sheets, and dialogs close back to the board context.
 
-Every fixed-bar action renders a visible text label alongside its icon so the
-action is understandable without relying on the SVG alone.
+The fixed bar uses visible text labels for primary actions and accessible
+labels/titles for icon-only actions.
 
 ## Icon language
 
 Icons are rendered as SVGs through `lucide-react`. The icon should communicate the action without replacing the text label.
 
-| Icon | Meaning |
-| --- | --- |
-| `Menu` | Open grouped board actions |
-| `Sparkles` | Analyze or request a recommendation |
-| `Check` | Submit or confirm a completed move |
-| `Hand` | Pick or place a tile |
-| `RotateCcw` | Undo, clear, or pass |
-| `Shuffle` | Reorder the current rack |
-| `ArrowLeftRight` | Exchange tiles |
-| `PackageOpen` | Open the tile bag or pick tiles |
-| `FolderOpen` | Load a fixture or saved position |
-| `Clipboard` | Paste or load JSON |
-| `Keyboard` | Keyboard and hotkey controls |
-| `Palette` | Letter palette |
-| `Clock3` | Saved turns or history |
-| `BookOpen` | Review a previous or next turn |
-| `Eye` | Return to the current/latest board |
-| `Trash2` | Resign or delete |
-| `ArrowLeft` | Return from a nested action group |
-| `ChevronRight` | Enter a nested action group |
+| Icon             | Meaning                             |
+| ---------------- | ----------------------------------- |
+| `Menu`           | Open grouped board actions          |
+| `Sparkles`       | Analyze or request a recommendation |
+| `Check`          | Submit or confirm a completed move  |
+| `Hand`           | Pick or place a tile                |
+| `RotateCcw`      | Undo, clear, or pass                |
+| `Shuffle`        | Reorder the current rack            |
+| `ArrowLeftRight` | Exchange tiles                      |
+| `PackageOpen`    | Open the tile bag or pick tiles     |
+| `FolderOpen`     | Load a fixture or saved position    |
+| `Clipboard`      | Paste or load JSON                  |
+| `Keyboard`       | Keyboard and hotkey controls        |
+| `Palette`        | Letter palette                      |
+| `Clock3`         | Saved turns or history              |
+| `BookOpen`       | Review a previous or next turn      |
+| `Eye`            | Return to the current/latest board  |
+| `Trash2`         | Resign or delete                    |
+| `ArrowLeft`      | Return from a nested action group   |
+| `ChevronRight`   | Enter a nested action group         |
 
 ## Manual Board
 
@@ -147,25 +144,25 @@ JSON/fixture loads and Clear board invalidate the session even if a replacement
 position is identical. Clear board during a preview restores the original rack
 and removes all board tiles.
 
-| Action ID | Icon / surface | Availability and return |
-| --- | --- | --- |
-| `analyze` | `Sparkles`, Menu → Build this position; primary action bar/sidebar | Disabled with spinner while analyzing; success → results drawer below `lg`, right sheet at `lg` and above; errors → board |
-| `manual-results` | Text button below rack (desktop: below board); primary action also reads Back to results | Only with valid results; reopens cached results; close → current board |
-| `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, preview strip | Only after multiple placements load; disabled while analyzing; selection → same board with updated score/count/rack |
-| `clear-placement-preview` | Text button beside Back to results | Only with a selected preview, including loading/error/single states; → original board and rack |
+| Action ID                              | Icon / surface                                                                           | Availability and return                                                                                                   |
+| -------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `analyze`                              | `Sparkles`, Menu → Build this position; primary action bar/sidebar                       | Disabled with spinner while analyzing; success → results drawer below `lg`, right sheet at `lg` and above; errors → board |
+| `manual-results`                       | Text button below rack (desktop: below board); primary action also reads Back to results | Only with valid results; reopens cached results; close → current board                                                    |
+| `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, preview strip                                             | Only after multiple placements load; disabled while analyzing; selection → same board with updated score/count/rack       |
+| `clear-placement-preview`              | Text button beside Back to results                                                       | Only with a selected preview, including loading/error/single states; → original board and rack                            |
 
 ### Manual Board dialogs and return paths
 
-| Flow | Nested actions | Return path |
-| --- | --- | --- |
-| Tile picker sheet | Type, choose A–Z/?, undo, clear | Close sheet → board |
-| JSON sheet | Preview, load JSON, choose example format | Load or close → board |
-| Fixture sheet | Choose fixture, load fixture, open Fixture Lab | Load or close → board |
-| Keyboard sheet | Turn hotkeys on/off, read instructions | Close sheet → board |
-| Letter palette sheet | Choose A–Z or ? | Selection closes sheet → board |
-| Blank tile dialog | Choose the blank tile's letter | Selection closes dialog → board |
-| Dictionary warning | Analyze anyway or cancel | Continue → analysis; cancel → board |
-| Analyze results | Dictionary results, filters, Expand, word/placement selection | Select → preview strip and board; dismiss → existing board; Back to results reopens cached view |
+| Flow                 | Nested actions                                                | Return path                                                                                     |
+| -------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Tile picker sheet    | Type, choose A–Z/?, undo, clear                               | Close sheet → board                                                                             |
+| JSON sheet           | Preview, load JSON, choose example format                     | Load or close → board                                                                           |
+| Fixture sheet        | Choose fixture, load fixture, open Fixture Lab                | Load or close → board                                                                           |
+| Keyboard sheet       | Turn hotkeys on/off, read instructions                        | Close sheet → board                                                                             |
+| Letter palette sheet | Choose A–Z or ?                                               | Selection closes sheet → board                                                                  |
+| Blank tile dialog    | Choose the blank tile's letter                                | Selection closes dialog → board                                                                 |
+| Dictionary warning   | Analyze anyway or cancel                                      | Continue → analysis; cancel → board                                                             |
+| Analyze results      | Dictionary results, filters, Expand, word/placement selection | Select → preview strip and board; dismiss → existing board; Back to results reopens cached view |
 
 ## Ongoing Game
 
@@ -217,27 +214,31 @@ Submit play ✓
 Contextual mobile actions:
 
 ```text
-Analyze ✨ / Back to results ←      Shuffle 🔀      Tile Bag 📦   (user's turn)
-Analyze ✨ / Back to results ←      Shuffle 🔀      Pick Tiles 📦 (opponent's turn)
-Menu       Pick tiles 📦 / Tile swap ↔       Submit play ✓   (user's turn)
-Menu       Pick Tiles 📦                         Submit play ✓ (opponent's turn)
+Menu       Analyze ✨ / Back to results ←   Submit ✓   Tile Bag 📦   (user's turn)
+Menu       Analyze ✨ / Back to results ←   Submit ✓   Pick Tiles 📦 (opponent's turn)
+
+Menu → Rack actions:
+  Shuffle 🔀
+  Pick tiles 📦 / Tile swap ↔
 ```
 
-- `Menu` (`Menu` icon) opens the grouped Board actions. Under 768px it
+- `Menu` (`Menu` icon) is an icon-only leading action that opens the grouped
+  Board actions. Under 768px it
   uses the shared bottom drawer with a drag handle. From 768px to 1279px it
   opens the sheet with its green close button. The desktop turn-actions panel
   is available from 1280px. The menu stays available in read-only views, and
   each grouped action uses its own availability rules. Select an enabled
   action to continue to its existing flow, or use `Return to board` to close
   the menu.
-- `Analyze` (`analyze-turn`, `Sparkles`) opens `Analyze this turn` and starts
+- `Analyze` (`analyze-turn`, `Sparkles`) is the blue labeled action beside the
+  menu. It opens `Analyze this turn` and starts
   analysis on the same tap. Under 768px it uses the same shared bottom
   drawer and compact header spacing as `Tile Bag`. From 768px to 1279px
   it opens the analysis sheet. It is disabled while a turn action is saving,
   while replenishment is pending, or when the rack is empty. It is hidden on
   historical or completed turns. Dismiss the drawer or sheet to return to
   the board.
-- After results exist, the same second-row action is labeled `Back to results`
+- After results exist, the same single-row action is labeled `Back to results`
   (`ArrowLeft`) and reopens the preserved results table. A changed rack
   invalidates the previous query immediately and changes the action back to
   `Analyze`.
@@ -255,35 +256,34 @@ Menu       Pick Tiles 📦                         Submit play ✓ (opponent's t
   observed rack, including when that rack already has seven tiles; opening the
   picker clears an unsubmitted analysis preview, and the action is disabled
   only while the game is inactive or an action is loading. It is an amber
-  labeled secondary-row action.
+  icon-only trailing action.
 - When it is the user's turn and the saved rack has fewer than seven tiles,
-  the primary-row contextual action becomes `Pick tiles` (`pick-user-rack`)
-  with `PackageOpen`. It opens the user's bag picker directly and replaces the
-  standalone mobile rack button; after the rack is full, the same slot returns
-  to `Tile swap` (`tile-swap`). The desktop rack button remains available.
+  the `Rack actions` menu entry becomes `Pick tiles` (`pick-user-rack`) with
+  `PackageOpen`. It opens the user's bag picker directly; after the rack is
+  full, the same menu action returns to `Tile swap` (`tile-swap`). The desktop
+  rack button remains available.
 - `Shuffle` (`shuffle-rack`) randomizes the working rack order without changing
   the tiles or the analysis query. It is available on the desktop Turn actions
-  panel and the mobile/tablet secondary row when at least two rack tiles are
-  available; it returns immediately to the board.
+  panel and under the mobile/tablet `Rack actions` menu when at least two rack
+  tiles are available; it returns immediately to the board.
 - `Tile Bag` (`tile-bag`, `PackageOpen`) shows the complete known inventory:
   full-color unseen `game.bag` tiles plus muted board and current-user-rack
   copies. Under 768px it opens a 96% bottom drawer with a scrollable list and
   12px of space below the last row, plus the device safe-area inset. Drag the
   handle down to collapse to 32%, or up to expand again. At 768px and above it
   opens a right-side sheet. The action is available in the desktop Turn
-  actions panel and the mobile/tablet secondary row only during the user's
-  turn; it is hidden during the opponent's turn, historical review, and
-  completed views. The inventory is read-only and has no loading state.
-- `Tile swap` (`tile-swap`) opens the exchange dialog from the primary row
-  during the user's turn; disabled while a move is pending or the rack is
-  empty. It is intentionally not repeated in the hamburger menu.
+  actions panel and as the icon-only trailing mobile/tablet action only during
+  the user's turn; it is hidden during the opponent's turn, historical review,
+  and completed views. The inventory is read-only and has no loading state.
+- `Tile swap` (`tile-swap`) opens the exchange dialog from the mobile/tablet
+  `Rack actions` menu during the user's turn; disabled while a move is pending
+  or the rack is empty. The desktop Turn actions panel remains unchanged.
 - `Submit play` on the opponent's turn opens `Submit opponent play?` with
   `Keep editing` and `Submit play`. The confirmed action records the observed
   play and advances to the user's turn without replacement-tile selection.
 - These actions return to the board when their sheet or dialog closes.
-- The mobile secondary row renders at most four actions. Additional future
-  contextual actions automatically render in a third-level overflow row; the
-  third level is currently empty.
+- The Ongoing Game mobile/tablet bar remains a single row using the 1:2:2:1
+  flex ratio. Desktop turn actions remain unchanged.
 
 ### Ongoing Game actions in the board flow
 
@@ -305,22 +305,22 @@ These actions are part of the board/rack interaction rather than the grouped men
 
 ### Ongoing Game dialogs and return paths
 
-| Flow | Nested actions | Return path |
-| --- | --- | --- |
-| Tile picker sheet | Type, choose A–Z/?, undo, clear | Close sheet → board |
-| Board actions drawer or sheet | Choose a group, open an enabled action, or use `Return to board` | Group back arrow → all Board actions; dismiss or `Return to board` → board |
-| Analysis drawer or sheet | Analyze, `Reanalyze`, select move, load placements, filters, `Back to results` | Dismiss → board; `Back to results` reopens saved results without rerunning analysis |
-| Exchange dialog | Select rack tiles, exchange | Confirm or close → board |
-| Opponent play confirmation | Keep editing or submit the observed play | Submit → saved turn and user's turn; keep editing → board |
-| Bag picker | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow | Confirm or close → board |
-| Tile bag viewer | Scroll read-only inventory. On mobile, drag the handle to resize. | Dismiss the drawer or close the right-side sheet → board |
-| Replenishment sheet | Select replacement tiles, retry picking, or confirm & save. Tile selection and both actions are disabled while saving. Confirm requires the full replacement count. | Confirm & save returns to the board. Tap outside the mobile sheet or press Escape to return with replenishment still pending. |
-| Dictionary warning | Submit observed play / continue to replenishment, or cancel | Opponent continue → saved turn and user's turn; user continue → replacement flow; cancel → board |
-| Pass warning | Keep editing or continue/end game | Choice → board/game state |
-| Resign confirmation | Keep playing or resign | Choice → board/game state |
-| Saved turns dialog | Tap a saved turn | Selected turn → board review |
-| Delete confirmation | Cancel or confirm delete | Cancel → game; confirm → games/history list |
-| Blank tile dialog | Choose the blank tile's letter | Selection closes dialog → board |
+| Flow                          | Nested actions                                                                                                                                                      | Return path                                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Tile picker sheet             | Type, choose A–Z/?, undo, clear                                                                                                                                     | Close sheet → board                                                                                                           |
+| Board actions drawer or sheet | Choose a group, open an enabled action, or use `Return to board`                                                                                                    | Group back arrow → all Board actions; dismiss or `Return to board` → board                                                    |
+| Analysis drawer or sheet      | Analyze, `Reanalyze`, select move, load placements, filters, `Back to results`                                                                                      | Dismiss → board; `Back to results` reopens saved results without rerunning analysis                                           |
+| Exchange dialog               | Select rack tiles, exchange                                                                                                                                         | Confirm or close → board                                                                                                      |
+| Opponent play confirmation    | Keep editing or submit the observed play                                                                                                                            | Submit → saved turn and user's turn; keep editing → board                                                                     |
+| Bag picker                    | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow                                                | Confirm or close → board                                                                                                      |
+| Tile bag viewer               | Scroll read-only inventory. On mobile, drag the handle to resize.                                                                                                   | Dismiss the drawer or close the right-side sheet → board                                                                      |
+| Replenishment sheet           | Select replacement tiles, retry picking, or confirm & save. Tile selection and both actions are disabled while saving. Confirm requires the full replacement count. | Confirm & save returns to the board. Tap outside the mobile sheet or press Escape to return with replenishment still pending. |
+| Dictionary warning            | Submit observed play / continue to replenishment, or cancel                                                                                                         | Opponent continue → saved turn and user's turn; user continue → replacement flow; cancel → board                              |
+| Pass warning                  | Keep editing or continue/end game                                                                                                                                   | Choice → board/game state                                                                                                     |
+| Resign confirmation           | Keep playing or resign                                                                                                                                              | Choice → board/game state                                                                                                     |
+| Saved turns dialog            | Tap a saved turn                                                                                                                                                    | Selected turn → board review                                                                                                  |
+| Delete confirmation           | Cancel or confirm delete                                                                                                                                            | Cancel → game; confirm → games/history list                                                                                   |
+| Blank tile dialog             | Choose the blank tile's letter                                                                                                                                      | Selection closes dialog → board                                                                                               |
 
 ## Other Board Pages
 

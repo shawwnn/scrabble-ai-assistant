@@ -655,13 +655,6 @@ export default function AnalyzerManual() {
               <p className="text-xs font-semibold uppercase tracking-wider text-primary">
                 Current rack
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {preview
-                  ? preview.move.leftoverRack.length
-                    ? "Remaining tiles for this preview. Clear preview to restore your rack."
-                    : "All rack tiles are used in this preview. Clear preview to restore your rack."
-                  : "Enter your rack below the board, then choose tiles from Menu."}
-              </p>
               <RackInputTiles
                 value={editor.rack}
                 onChange={editor.setRack}
@@ -674,7 +667,7 @@ export default function AnalyzerManual() {
                   type="button"
                   data-action-id="manual-results"
                   onClick={() => setAnalysisOpen(true)}
-                  className="min-h-10 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-primary"
+                  className="hidden min-h-10 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-primary lg:inline-flex"
                 >
                   Back to results
                 </button>

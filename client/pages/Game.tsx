@@ -1184,8 +1184,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       type: "play",
       playerId: currentPlayer.id,
       placements,
-      observedRackEmpty:
-        currentPlayer.role === "opponent" && observedRackEmpty,
+      observedRackEmpty: currentPlayer.role === "opponent" && observedRackEmpty,
       manualRack: currentPlayer.role === "user",
     };
     const successMessage = `Saved ${validation.score} points for ${currentPlayer.name}.`;
@@ -1455,6 +1454,39 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           icon: RotateCcw,
           disabled: !Object.keys(pending).length,
           onSelect: clearPendingMove,
+        },
+      ],
+    },
+    {
+      id: "rack-actions",
+      label: "Rack actions",
+      description: "Reorder your rack or swap tiles before submitting.",
+      icon: Shuffle,
+      actions: [
+        {
+          id: "shuffle-rack",
+          label: "Shuffle",
+          description: "Randomize the working rack without changing its tiles.",
+          icon: Shuffle,
+          disabled: !canAct || workingRack.length < 2,
+          onSelect: shuffleWorkingRack,
+        },
+        {
+          id: userNeedsRackTiles ? "pick-user-rack" : "tile-swap",
+          label: userNeedsRackTiles ? "Pick tiles" : "Tile swap",
+          description: userNeedsRackTiles
+            ? "Complete your rack before recording the move."
+            : "Choose tiles to exchange from your rack.",
+          icon: userNeedsRackTiles ? PackageOpen : ArrowLeftRight,
+          disabled: userNeedsRackTiles
+            ? !canAct || Object.keys(pending).length > 0
+            : !canAct || Object.keys(pending).length > 0 || !workingRack.length,
+          onSelect: userNeedsRackTiles
+            ? () => openBagPicker("user-rack")
+            : () => {
+                setExchangeSelection([]);
+                setExchangeOpen(true);
+              },
         },
       ],
     },
@@ -2071,80 +2103,18 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       <MobileBoardActionBar
         mobileBreakpoint="xl"
         menuAsDrawer={isMobile}
-        secondaryActions={
-          !isCompleted && !navigation.isHistorical
-            ? [
-                {
-                  id: "analyze-turn",
-                  label: hasCurrentAnalysisResults
-                    ? "Back to results"
-                    : "Analyze",
-                  icon: hasCurrentAnalysisResults ? ArrowLeft : Sparkles,
-                  disabled: !canAct || !analysisRack.length,
-                  onClick: () => setAnalysisOpen(true),
-                },
-                {
-                  id: "shuffle-rack",
-                  label: "Shuffle",
-                  icon: Shuffle,
-                  title: "Shuffle rack",
-                  disabled: !canAct || workingRack.length < 2,
-                  onClick: shuffleWorkingRack,
-                },
-                ...(currentPlayer?.role === "user"
-                  ? [
-                      {
-                        id: "tile-bag",
-                        label: "Tile Bag",
-                        icon: PackageOpen,
-                        title: "Tile bag",
-                        onClick: () => {
-                          setTileBagSnapPoint(null);
-                          setTileBagOpen(true);
-                        },
-                      },
-                    ]
-                  : []),
-                ...(currentPlayer?.role === "opponent"
-                  ? [
-                      {
-                        id: "observed-opponent-tiles",
-                        label: "Pick Tiles",
-                        icon: PackageOpen,
-                        tone: "opponent" as const,
-                        title: "Pick tiles",
-                        disabled: !canAct || actionLoading,
-                        onClick: () => {
-                          openBagPicker("opponent-tiles");
-                        },
-                      },
-                    ]
-                  : []),
-              ]
-            : []
-        }
+        mobileLayout="single-row"
         secondary={
-          !isCompleted &&
-          !navigation.isHistorical &&
-          currentPlayer?.role === "user"
+          !isCompleted && !navigation.isHistorical && currentPlayer
             ? {
-                id: userNeedsRackTiles ? "pick-user-rack" : "tile-swap",
-                label: userNeedsRackTiles ? "Pick tiles" : "Tile swap",
-                icon: userNeedsRackTiles ? PackageOpen : ArrowLeftRight,
-                title: userNeedsRackTiles
-                  ? "Pick 7 tiles from the bag"
-                  : "Swap tiles",
-                disabled: userNeedsRackTiles
-                  ? !canAct || Object.keys(pending).length > 0
-                  : !canAct ||
-                    Object.keys(pending).length > 0 ||
-                    !workingRack.length,
-                onClick: userNeedsRackTiles
-                  ? () => openBagPicker("user-rack")
-                  : () => {
-                      setExchangeSelection([]);
-                      setExchangeOpen(true);
-                    },
+                id: "analyze-turn",
+                label: hasCurrentAnalysisResults
+                  ? "Back to results"
+                  : "Analyze",
+                icon: hasCurrentAnalysisResults ? ArrowLeft : Sparkles,
+                tone: "analysis",
+                disabled: !canAct || !analysisRack.length,
+                onClick: () => setAnalysisOpen(true),
               }
             : undefined
         }
@@ -2152,13 +2122,39 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           label:
             isCompleted || navigation.isHistorical
               ? "Read-only board"
-              : "Submit play",
+              : "Submit",
           busy: actionLoading,
           busyLabel: "Saving…",
           disabled: !canAct || validation.status !== "valid",
           icon: Check,
           onClick: submitPlay,
         }}
+        trailing={
+          !isCompleted && !navigation.isHistorical && currentPlayer
+            ? currentPlayer.role === "user"
+              ? {
+                  id: "tile-bag",
+                  label: "Tile Bag",
+                  icon: PackageOpen,
+                  title: "Tile bag",
+                  onClick: () => {
+                    setTileBagSnapPoint(null);
+                    setTileBagOpen(true);
+                  },
+                }
+              : {
+                  id: "observed-opponent-tiles",
+                  label: "Pick Tiles",
+                  icon: PackageOpen,
+                  tone: "opponent" as const,
+                  title: "Pick tiles",
+                  disabled: !canAct || actionLoading,
+                  onClick: () => {
+                    openBagPicker("opponent-tiles");
+                  },
+                }
+            : undefined
+        }
         groups={mobileActionGroups}
         status={!isCompleted && !navigation.isHistorical ? turnPlan : undefined}
       />

@@ -37,6 +37,7 @@ export type MobileBoardActionGroup = {
 type Props = {
   mobileBreakpoint?: "md" | "lg" | "xl";
   menuAsDrawer?: boolean;
+  mobileLayout?: "stacked" | "single-row";
   secondaryActions?: Array<{
     id: string;
     label: string;
@@ -48,6 +49,15 @@ type Props = {
   }>;
   secondary?: {
     id?: string;
+    label: string;
+    icon: LucideIcon;
+    onClick: () => void;
+    disabled?: boolean;
+    tone?: "default" | "opponent" | "analysis";
+    title?: string;
+  };
+  trailing?: {
+    id: string;
     label: string;
     icon: LucideIcon;
     onClick: () => void;
@@ -76,8 +86,10 @@ type MenuLevel = {
 export default function MobileBoardActionBar({
   mobileBreakpoint = "md",
   menuAsDrawer = false,
+  mobileLayout = "stacked",
   secondaryActions = [],
   secondary,
+  trailing,
   primary,
   groups,
   status,
@@ -91,6 +103,7 @@ export default function MobileBoardActionBar({
   const MenuHeader = menuAsDrawer ? DrawerHeader : SheetHeader;
   const MenuTitle = menuAsDrawer ? DrawerTitle : SheetTitle;
   const MenuDescription = menuAsDrawer ? DrawerDescription : SheetDescription;
+  const isSingleRow = mobileLayout === "single-row";
   const mobileOnlyClass =
     mobileBreakpoint === "xl"
       ? "xl:hidden"
@@ -127,6 +140,33 @@ export default function MobileBoardActionBar({
     );
   }
 
+  function renderTrailingAction() {
+    if (!trailing) return null;
+    const TrailingIcon = trailing.icon;
+    return (
+      <button
+        type="button"
+        onClick={trailing.onClick}
+        disabled={trailing.disabled}
+        data-action-id={trailing.id}
+        aria-label={trailing.label}
+        title={trailing.title ?? trailing.label}
+        className={cn(
+          "inline-flex h-12 items-center justify-center rounded-xl border px-1 text-[11px] font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+          isSingleRow ? "min-w-0 basis-0 flex-[1]" : "shrink-0",
+          trailing.tone === "opponent"
+            ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
+            : "border-border bg-background text-foreground hover:bg-muted",
+        )}
+      >
+        <TrailingIcon className="h-5 w-5" aria-hidden="true" />
+        {!isSingleRow && (
+          <span className="min-w-0 truncate">{trailing.label}</span>
+        )}
+      </button>
+    );
+  }
+
   function selectAction(action: MobileBoardAction): void {
     if (action.disabled) return;
     setMenuOpen(false);
@@ -155,15 +195,26 @@ export default function MobileBoardActionBar({
               {thirdLevelActions.map(renderSecondaryAction)}
             </div>
           )}
-          <div className="flex items-center gap-2">
+          <div
+            className={cn(
+              "flex items-center gap-2",
+              isSingleRow && "min-w-0 overflow-hidden",
+            )}
+          >
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="inline-flex h-12 min-w-[5.25rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-background px-3 text-[11px] font-bold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 max-[360px]:min-w-16 max-[360px]:px-1"
+              className={cn(
+                "inline-flex h-12 items-center justify-center rounded-xl border border-border bg-background text-[11px] font-bold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                isSingleRow
+                  ? "min-w-0 basis-0 flex-[1] px-1"
+                  : "min-w-[5.25rem] shrink-0 flex-col gap-0.5 px-3 max-[360px]:min-w-16 max-[360px]:px-1",
+              )}
               aria-label="Open board actions"
+              title="Open board actions"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
-              <span>Menu</span>
+              {!isSingleRow && <span>Menu</span>}
             </button>
             {secondary && SecondaryIcon && (
               <button
@@ -174,14 +225,22 @@ export default function MobileBoardActionBar({
                 aria-label={secondary.label}
                 title={secondary.title ?? secondary.label}
                 className={cn(
-                  "inline-flex h-12 shrink-0 items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-bold whitespace-nowrap shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                  "inline-flex h-12 items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-bold whitespace-nowrap shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                  isSingleRow
+                    ? "min-w-0 basis-0 flex-[2] overflow-hidden"
+                    : "shrink-0",
                   secondary.tone === "opponent"
                     ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
-                    : "border-border bg-background text-foreground hover:bg-muted",
+                    : secondary.tone === "analysis"
+                      ? "border-premium-tl bg-premium-tl text-white hover:bg-premium-dl"
+                      : "border-border bg-background text-foreground hover:bg-muted",
                 )}
               >
-                <SecondaryIcon className="h-4 w-4" aria-hidden="true" />
-                <span>{secondary.label}</span>
+                <SecondaryIcon
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 truncate">{secondary.label}</span>
               </button>
             )}
             <button
@@ -189,7 +248,10 @@ export default function MobileBoardActionBar({
               onClick={primary.onClick}
               disabled={primary.disabled || primary.busy}
               aria-busy={primary.busy}
-              className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 max-[360px]:gap-1 max-[360px]:px-2 max-[360px]:text-xs"
+              className={cn(
+                "inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 max-[360px]:gap-1 max-[360px]:px-2 max-[360px]:text-xs",
+                isSingleRow && "basis-0 flex-[2] overflow-hidden",
+              )}
             >
               {primary.busy ? (
                 <span
@@ -202,12 +264,13 @@ export default function MobileBoardActionBar({
                   aria-hidden="true"
                 />
               )}
-              <span className="whitespace-nowrap">
+              <span className="min-w-0 truncate whitespace-nowrap">
                 {primary.busy
                   ? (primary.busyLabel ?? "Working…")
                   : primary.label}
               </span>
             </button>
+            {renderTrailingAction()}
           </div>
         </div>
         {status && (
@@ -240,7 +303,10 @@ export default function MobileBoardActionBar({
             )}
           >
             <MenuTitle
-              className={cn("flex items-center gap-2", !menuAsDrawer && "text-xl")}
+              className={cn(
+                "flex items-center gap-2",
+                !menuAsDrawer && "text-xl",
+              )}
             >
               {menuLevel && (
                 <button
