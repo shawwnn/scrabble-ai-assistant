@@ -14,6 +14,8 @@ import {
   groupKey,
   moveKey,
   sortWordGroups,
+  type ActiveSuggestionPlacement,
+  type SuggestionSelection,
 } from "@/lib/suggestion-groups";
 import {
   nextSuggestionSortState,
@@ -34,7 +36,8 @@ import { ArrowLeft, ChevronDown } from "lucide-react";
 type Props = {
   analyses: DictionaryAnalysis[];
   viewKey?: string;
-  onSelect?: (move: Move) => void;
+  onSelect?: SuggestionSelection;
+  activePlacement?: ActiveSuggestionPlacement;
   onLoadPlacements?: (
     dictionary: DictionaryName,
     word: string,
@@ -111,6 +114,7 @@ export default function SuggestionList({
   analyses,
   viewKey,
   onSelect,
+  activePlacement,
   onLoadPlacements,
   onFilterGroups,
   onFilterCleared,
@@ -489,28 +493,21 @@ export default function SuggestionList({
     }
   }
 
-  function selectParentMove(move: Move): void {
+  const selectParentMove: SuggestionSelection = (move, analysis, group) => {
     // A new top-level selection replaces the context of the open detail table.
     // Keeping the old placements expanded makes the preview and result context
     // look like they belong to different moves.
     setExpandedKey(null);
     setDetailError("");
-    const selectedGroup = preparedAnalyses
-      .flatMap(({ analysis, groups }) =>
-        groups.map((group) => ({ analysis, group })),
-      )
-      .find(({ group }) => moveKey(group.bestMove) === moveKey(move));
-    const selectedParentKey = selectedGroup
-      ? groupKey(selectedGroup.analysis.dictionary, selectedGroup.group)
-      : null;
+    const selectedParentKey = groupKey(analysis.dictionary, group);
     setSelectedRowKey(selectedParentKey);
     writeViewCache({
       expandedKey: null,
       detailError: "",
       selectedRowKey: selectedParentKey,
     });
-    onSelect?.(move);
-  }
+    onSelect?.(move, analysis, group);
+  };
 
   const containsInput =
     activeLevel === "placements" ? childContainsInput : parentContainsInput;
@@ -670,19 +667,25 @@ export default function SuggestionList({
         loadingKey={loadingKey}
         detailError={detailError}
         wordDictionaries={wordDictionaries}
-        selectedRowKey={selectedRowKey}
-        onSelect={(move) => {
+        selectedRowKey={
+          activePlacement
+            ? expandedKey === activePlacement.groupKey
+              ? `${activePlacement.groupKey}:${moveKey(activePlacement.move)}`
+              : activePlacement.groupKey
+            : selectedRowKey
+        }
+        onSelect={(move, analysis, group) => {
           markAnalyzer("move-selected");
           const selectedChildKey = expandedKey
             ? `${expandedKey}:${moveKey(move)}`
             : moveKey(move);
           setSelectedRowKey(selectedChildKey);
           writeViewCache({ selectedRowKey: selectedChildKey });
-          onSelect?.(move);
+          onSelect?.(move, analysis, group);
         }}
-        onSelectParent={(move) => {
+        onSelectParent={(move, analysis, group) => {
           markAnalyzer("move-selected");
-          selectParentMove(move);
+          selectParentMove(move, analysis, group);
         }}
         onToggleGroup={(analysis, group) => void toggleGroup(analysis, group)}
       />

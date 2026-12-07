@@ -15,6 +15,8 @@ type QueueItem = {
 const completed = new Map<string, Move[]>();
 const pending = new Map<string, Promise<Move[]>>();
 const queued = new Map<string, QueueItem>();
+// The board may keep a shared request running after the results overlay closes.
+const keptAlive = new Set<string>();
 const activeControllers = new Map<
   string,
   { controller: AbortController; id: number }
@@ -88,7 +90,10 @@ function drainQueue(): void {
         if (activeControllers.get(key)?.id === item.id) {
           activeControllers.delete(key);
         }
-        if (pending.get(key) === sharedPromise) pending.delete(key);
+        if (pending.get(key) === sharedPromise) {
+          pending.delete(key);
+          keptAlive.delete(key);
+        }
         drainQueue();
       });
   }
@@ -96,11 +101,13 @@ function drainQueue(): void {
 
 export function loadCachedWordPlacements(
   request: PlacementAnalysisRequest,
+  { keepAlive = false }: { keepAlive?: boolean } = {},
 ): Promise<Move[]> {
   const key = requestKey(request);
   const cached = completed.get(key);
   if (cached) return Promise.resolve(touch(key, cached));
 
+  if (keepAlive) keptAlive.add(key);
   const existing = pending.get(key);
   if (existing) return existing;
 
@@ -120,11 +127,13 @@ export function loadCachedWordPlacements(
 
 export function cancelPendingPlacementQueries(): void {
   for (const [key, item] of queued) {
+    if (keptAlive.has(key)) continue;
     queued.delete(key);
     pending.delete(key);
     item.reject(createAbortError());
   }
   for (const [key, active] of activeControllers) {
+    if (keptAlive.has(key)) continue;
     pending.delete(key);
     active.controller.abort();
   }

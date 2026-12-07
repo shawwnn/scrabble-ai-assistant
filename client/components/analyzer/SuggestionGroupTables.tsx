@@ -1,3 +1,4 @@
+import type { SuggestionSelection } from "@/lib/suggestion-groups";
 import { Fragment } from "react";
 import type { DictionaryAnalysis, Move, WordGroupSummary } from "@shared/api";
 import { formatCoordinate } from "@shared/coordinates";
@@ -32,8 +33,8 @@ type Props = {
   detailError: string;
   wordDictionaries: Map<string, number>;
   selectedRowKey: string | null;
-  onSelect?: (move: Move) => void;
-  onSelectParent?: (move: Move) => void;
+  onSelect?: SuggestionSelection;
+  onSelectParent?: SuggestionSelection;
   onToggleGroup: (
     analysis: DictionaryAnalysis,
     group: WordGroupSummary,
@@ -194,7 +195,11 @@ export default function SuggestionGroupTables({
                           <Fragment key={key}>
                             <tr
                               onClick={() =>
-                                (onSelectParent ?? onSelect)?.(group.bestMove)
+                                (onSelectParent ?? onSelect)?.(
+                                  group.bestMove,
+                                  analysis,
+                                  group,
+                                )
                               }
                               data-analysis-selected={
                                 isSelected ? "true" : undefined
@@ -334,7 +339,13 @@ export default function SuggestionGroupTables({
                                                   ? "true"
                                                   : undefined
                                               }
-                                              onClick={() => onSelect?.(move)}
+                                              onClick={() =>
+                                                onSelect?.(
+                                                  move,
+                                                  analysis,
+                                                  group,
+                                                )
+                                              }
                                               className={`cursor-pointer border-t border-border hover:bg-primary/5 ${selectedRowKey === `${key}:${moveKey(move)}` ? "ring-2 ring-inset ring-primary" : ""}`}
                                             >
                                               <td className="px-2 py-2 font-bold text-primary">

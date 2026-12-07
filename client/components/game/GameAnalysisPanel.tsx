@@ -14,6 +14,11 @@ import { AnalysisRequestError, requestAnalysis } from "@/lib/analyze-api";
 import { waitForAnalyzerWarmup } from "@/lib/analyzer-warmup";
 import { loadWordPlacements } from "@/lib/analyzer-analysis";
 import { normalizeRack } from "@/lib/rack";
+import {
+  groupKey,
+  type ActiveSuggestionPlacement,
+  type SuggestionSelection,
+} from "@/lib/suggestion-groups";
 import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
 import type { BoardTile } from "@/lib/game-data";
 
@@ -22,7 +27,11 @@ type Props = {
   rack: string;
   turnKey: string;
   onMoveSelected?: (move: Move | null) => void;
-  onMoveChosen?: (move: Move) => void;
+  onMoveChosen: (
+    selection: ActiveSuggestionPlacement,
+    loadPlacements?: () => Promise<Move[]>,
+  ) => boolean;
+  activePlacement?: ActiveSuggestionPlacement;
   autoAnalyze?: boolean;
   onResultsChange?: (hasResults: boolean, rackSignature?: string) => void;
 };
@@ -72,6 +81,7 @@ export default function GameAnalysisPanel({
   autoAnalyze = false,
   onMoveSelected,
   onMoveChosen,
+  activePlacement,
   onResultsChange,
 }: Props) {
   const currentRackLetters = normalizeRack(rack);
@@ -187,6 +197,7 @@ export default function GameAnalysisPanel({
           error: "",
           dictionaryIssues: [],
         });
+        onMoveSelectedRef.current?.(nextRecommendation);
       } catch (reason) {
         if (currentRequestId !== requestId.current) return;
         const issues =
@@ -237,23 +248,37 @@ export default function GameAnalysisPanel({
     runAnalysis,
   ]);
 
-  useEffect(() => {
-    if (data)
-      onMoveSelectedRef.current?.(selected ?? data.recommendation ?? null);
-  }, [data, selected]);
-
   const displayedRecommendation =
     filteredRecommendation === undefined
       ? (data?.recommendation ?? null)
       : filteredRecommendation;
 
-  function selectMove(move: Move): void {
+  const selectMove: SuggestionSelection = (move, analysis, group) => {
+    if (!data) return;
+    const placementCount =
+      analyses
+        .find((item) => item.dictionary === analysis.dictionary)
+        ?.groups.find((item) => item.word === group.word)?.placementCount ??
+      group.placementCount;
+    const loadPlacements =
+      placementCount > 1
+        ? () =>
+            loadWordPlacements(data, analysis, group.word, { keepAlive: true })
+        : undefined;
+
+    if (
+      !onMoveChosen(
+        { groupKey: groupKey(analysis.dictionary, group), move },
+        loadPlacements,
+      )
+    )
+      return;
+
     setSelected(move);
     updateCache({ selected: move });
-    onMoveSelectedRef.current?.(move);
-    onMoveChosen?.(move);
-  }
+  };
 
+  const previewedMove = activePlacement?.move ?? selected;
   const analyzedRackSignature = data ? rackSignature(data.rack.join("")) : "";
   const rackChangedSinceAnalysis =
     Boolean(data) && analyzedRackSignature !== currentRackSignature;
@@ -332,11 +357,12 @@ export default function GameAnalysisPanel({
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
             {displayedRecommendation.explanation}
           </p>
-          {selected && selected.word !== displayedRecommendation.word && (
-            <p className="mt-2 text-xs font-semibold text-primary">
-              Previewing {selected.word} on the board.
-            </p>
-          )}
+          {previewedMove &&
+            previewedMove.word !== displayedRecommendation.word && (
+              <p className="mt-2 text-xs font-semibold text-primary">
+                Previewing {previewedMove.word} on the board.
+              </p>
+            )}
         </div>
       )}
 
@@ -346,6 +372,7 @@ export default function GameAnalysisPanel({
             data={data}
             viewKey={cacheKey}
             onSelect={selectMove}
+            activePlacement={activePlacement}
             onLoadPlacements={(dictionary, word) => {
               const analysis = analyses.find(
                 (item) => item.dictionary === dictionary,

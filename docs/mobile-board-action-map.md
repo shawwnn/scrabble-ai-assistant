@@ -203,6 +203,15 @@ Menu       Pick Tiles 📦                         Submit play ✓ (opponent's t
   (`ArrowLeft`) and reopens the preserved results table. A changed rack
   invalidates the previous query immediately and changes the action back to
   `Analyze`.
+- **Previous placement** (`previous-placement`, `ChevronLeft`) and **Next
+  placement** (`next-placement`, `ChevronRight`) use the last-play strip above
+  the player scores on phones and tablets. On desktop they sit beside the
+  last-play strip. Selecting a word with multiple placements returns from
+  Analyze to the board and shows its score and placement count. The strip shows
+  loading or unavailable status until the list is ready. The controls cycle
+  only placements of that word and are disabled while a turn action is
+  blocked. Clearing or editing the preview, advancing the turn, or entering
+  replay restores the last-play strip. Use **Back to results** to switch words.
 - `Pick Tiles` (`observed-opponent-tiles`) opens the bag picker during
   the opponent's turn. A confirmed selection replaces the previous temporary
   observed rack, including when that rack already has seven tiles; opening the

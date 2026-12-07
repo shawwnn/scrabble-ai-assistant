@@ -75,6 +75,10 @@ import ScrabbleBoard from "@/components/ScrabbleBoard";
 import RackTileRow from "@/components/RackTileRow";
 import GameAnalysisPanel from "@/components/game/GameAnalysisPanel";
 import LastMoveIndicator from "@/components/game/LastMoveIndicator";
+import {
+  moveKey,
+  type ActiveSuggestionPlacement,
+} from "@/lib/suggestion-groups";
 import ReplayStateBanner from "@/components/game/ReplayStateBanner";
 import TurnPager from "@/components/game/TurnPager";
 import { usePointerDragDrop } from "@/hooks/usePointerDragDrop";
@@ -310,6 +314,12 @@ function PersistedGameShell({ gameId }: { gameId: string }) {
   );
 }
 
+type GamePlacementPreview = ActiveSuggestionPlacement & {
+  placements: Move[] | null;
+  index: number;
+  failed?: boolean;
+};
+
 function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -350,6 +360,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const [tilePickerOpen, setTilePickerOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [analysisOpen, setAnalysisOpen] = useState(false);
+  const [placementPreview, setPlacementPreview] =
+    useState<GamePlacementPreview | null>(null);
   const [analysisHasResults, setAnalysisHasResults] = useState(false);
   const [analysisQueryRackSignature, setAnalysisQueryRackSignature] =
     useState("");
@@ -487,6 +499,26 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const hasCurrentAnalysisResults =
     analysisHasResults &&
     analysisQueryRackSignature === currentAnalysisRackSignature;
+  const activePlacementPreview =
+    placementPreview &&
+    game?.status === "ongoing" &&
+    !navigation.isHistorical &&
+    hasCurrentAnalysisResults &&
+    Object.keys(pending).length === placementPreview.move.tiles.length &&
+    placementPreview.move.tiles.every((tile) => {
+      const staged = pending[`${tile.row},${tile.col}`];
+      return (
+        staged?.letter === tile.letter &&
+        Boolean(staged.wildcard) === Boolean(tile.blank)
+      );
+    })
+      ? placementPreview
+      : null;
+
+  useEffect(() => {
+    if (placementPreview && !activePlacementPreview) setPlacementPreview(null);
+  }, [placementPreview, activePlacementPreview]);
+
   const updateAnalysisResults = useCallback(
     (hasResults: boolean, queryRackSignature = "") => {
       setAnalysisHasResults(hasResults);
@@ -536,6 +568,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setOpponentPlayConfirmation(null);
     setAnalysisOpen(false);
     setAnalysisHasResults(false);
+    setPlacementPreview(null);
     setAnalysisQueryRackSignature("");
     clearSelectionPreview();
   }, [clearSelectionPreview, game]);
@@ -832,7 +865,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       game.status === "completed" ||
       navigation.isHistorical
     )
-      return;
+      return false;
     const availableRack = [
       ...workingRack,
       ...Object.values(pending).map((tile) => ({
@@ -853,7 +886,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         setFeedback(
           "The selected analysis move uses tiles not available in the current rack.",
         );
-        return;
+        return false;
       }
       const rackTile = availableRack.splice(rackIndex, 1)[0];
       nextPending[`${tile.row},${tile.col}`] = {
@@ -872,6 +905,60 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setFeedback(
       `${move.word} loaded onto the board. You can drag or adjust the tiles.`,
     );
+    return true;
+  };
+
+  const applyAnalysisRecommendation = (move: Move | null) => {
+    setPlacementPreview(null);
+    loadAnalysisMove(move);
+  };
+
+  const selectAnalysisPlacement = (
+    selection: ActiveSuggestionPlacement,
+    loadPlacements?: () => Promise<Move[]>,
+  ): boolean => {
+    if (!loadAnalysisMove(selection.move)) return false;
+
+    const preview = loadPlacements
+      ? { ...selection, placements: null, index: 0 }
+      : null;
+    setPlacementPreview(preview);
+    setAnalysisOpen(false);
+
+    if (preview && loadPlacements) {
+      void loadPlacements().then(
+        (placements) => {
+          setPlacementPreview((current) => {
+            if (current !== preview) return current;
+            const selectedKey = moveKey(preview.move);
+            const index = placements.findIndex(
+              (move) => moveKey(move) === selectedKey,
+            );
+            return placements.length > 1 && index >= 0
+              ? { ...preview, placements, index }
+              : null;
+          });
+        },
+        () => {
+          setPlacementPreview((current) =>
+            current === preview ? { ...preview, failed: true } : current,
+          );
+        },
+      );
+    }
+    return true;
+  };
+
+  const cyclePlacement = (step: -1 | 1) => {
+    const placements = activePlacementPreview?.placements;
+    if (!activePlacementPreview || !placements) return;
+
+    const index =
+      (activePlacementPreview.index + step + placements.length) %
+      placements.length;
+    const next = placements[index];
+    if (loadAnalysisMove(next))
+      setPlacementPreview({ ...activePlacementPreview, move: next, index });
   };
 
   const canDropOnBoard = (
@@ -1494,14 +1581,26 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     },
   ];
 
+  const placementControls = activePlacementPreview
+    ? {
+        word: activePlacementPreview.move.word,
+        score: activePlacementPreview.move.score,
+        position: activePlacementPreview.index + 1,
+        total: activePlacementPreview.placements?.length,
+        failed: activePlacementPreview.failed,
+        disabled: !canAct,
+        onCycle: cyclePlacement,
+      }
+    : undefined;
   const analysisOverlayPanel = !isCompleted && !navigation.isHistorical && (
     <GameAnalysisPanel
       board={game.board}
       rack={analysisRack}
       turnKey={analysisTurnKey}
       autoAnalyze
-      onMoveSelected={loadAnalysisMove}
-      onMoveChosen={() => setAnalysisOpen(false)}
+      onMoveSelected={applyAnalysisRecommendation}
+      onMoveChosen={selectAnalysisPlacement}
+      activePlacement={activePlacementPreview ?? undefined}
       onResultsChange={updateAnalysisResults}
     />
   );
@@ -1537,7 +1636,22 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           {deleteError}
         </p>
       )}
-      {!isCompleted && <LastMoveIndicator status={gameStatusMessage} />}
+      {!isCompleted && (
+        <div className="grid gap-2 xl:grid-cols-[minmax(0,1fr)_auto]">
+          <LastMoveIndicator
+            status={gameStatusMessage}
+            className="h-11 min-h-11"
+            preview={usesAnalysisOverlay ? placementControls : undefined}
+          />
+          {!usesAnalysisOverlay && placementControls && (
+            <LastMoveIndicator
+              status={gameStatusMessage}
+              className="h-11 min-h-11"
+              preview={placementControls}
+            />
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <ScoreCard
           name={user?.name ?? "You"}
@@ -1660,7 +1774,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             board={game.board}
             rack={analysisRack}
             turnKey={analysisTurnKey}
-            onMoveSelected={loadAnalysisMove}
+            onMoveSelected={applyAnalysisRecommendation}
+            onMoveChosen={selectAnalysisPlacement}
+            activePlacement={activePlacementPreview ?? undefined}
             onResultsChange={updateAnalysisResults}
           />
         )}

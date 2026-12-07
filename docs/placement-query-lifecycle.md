@@ -1,8 +1,8 @@
 # Placement query lifecycle
 
-The Results tables load placement details only when a user expands a word.
-This keeps the first Results render fast because the page does not request every
-possible placement up front.
+The Results tables load placement details when a user expands a word. In a
+live game, selecting a word with multiple placements also starts this same
+load for the board preview. The first Results render still uses summary data.
 
 ## What happens on expand
 
@@ -34,3 +34,9 @@ request, because that result may be reused immediately if the row is reopened.
 
 This is client-side optimization. The server endpoint remains read-only and
 deterministic; it does not mutate game or analysis data.
+
+## Ongoing-game preview
+
+A request shared by the live board can finish after the Results overlay closes.
+The board applies the response only if that preview is still active. The arrows
+stage moves from the loaded list. Returning to a cached word reuses its list.

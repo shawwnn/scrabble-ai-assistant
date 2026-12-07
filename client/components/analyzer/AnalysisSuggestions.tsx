@@ -8,10 +8,16 @@ import type {
 import SuggestionList from "@/components/analyzer/SuggestionList";
 import type { TargetedMoveFilter } from "@/lib/suggestion-filtering";
 
+import type {
+  ActiveSuggestionPlacement,
+  SuggestionSelection,
+} from "@/lib/suggestion-groups";
+
 type Props = {
   data: AnalyzeResponse;
   viewKey?: string;
-  onSelect?: (move: Move) => void;
+  onSelect?: SuggestionSelection;
+  activePlacement?: ActiveSuggestionPlacement;
   onLoadPlacements?: (
     dictionary: DictionaryName,
     word: string,
@@ -36,6 +42,7 @@ export default function AnalysisSuggestions({
   data,
   viewKey,
   onSelect,
+  activePlacement,
   onLoadPlacements,
   onFilterGroups,
   onFilterCleared,
@@ -71,6 +78,7 @@ export default function AnalysisSuggestions({
           analyses={analyses}
           viewKey={viewKey}
           onSelect={onSelect}
+          activePlacement={activePlacement}
           onLoadPlacements={onLoadPlacements}
           onFilterGroups={onFilterGroups}
           onFilterCleared={onFilterCleared}

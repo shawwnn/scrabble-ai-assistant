@@ -2,6 +2,14 @@ import type { DictionaryAnalysis, Move, WordGroupSummary } from "@shared/api";
 import { filterSuggestionMoves, type TargetedMoveFilter } from "@/lib/suggestion-filtering";
 import type { SuggestionSortState } from "@/lib/suggestion-sorting";
 
+export type SuggestionSelection = (
+  move: Move,
+  analysis: DictionaryAnalysis,
+  group: WordGroupSummary,
+) => void;
+
+export type ActiveSuggestionPlacement = { groupKey: string; move: Move };
+
 export function getWordGroups(analysis: DictionaryAnalysis): WordGroupSummary[] {
   if (analysis.groups.length > 0) return analysis.groups;
   return analysis.suggestions.map((move) => ({
