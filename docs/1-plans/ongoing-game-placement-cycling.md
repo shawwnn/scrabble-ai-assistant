@@ -1,13 +1,36 @@
 # Add Previous and Next buttons for ongoing-game word placements
 
-**Status** — Implementation on hold. The mobile board layout is the proposed starting point. The desktop layout is open for review.
+**Status** — Implementation on hold. Two mobile layouts are open for review. The desktop layout is also provisional.
 
 ## Mobile-first interaction
 
 1. Tap **Analyze** and select a word from the current results. The analysis sheet closes and the selected placement appears on the board.
-2. When the selected word has multiple placements, show one compact row in the board header, immediately above the grid. For example, **JOINERS · 72 pts** followed by **‹ 2 of 5 ›**. Give the arrows generous tap areas and keep them in the same place as the score changes.
+2. When the selected word has multiple placements, show its placement controls immediately above the grid. Keep both arrows visible and in the same position as the score and counter change.
 3. Tap either arrow to see the tiles move to the next or previous position while the board stays visible. Update the placement count and score with the board. Wrap in both directions.
 4. To switch from **JOINERS** to **REJOINS**, tap **Back to results** and choose **REJOINS** from the cached Analyze results. Use **Expand** there to jump directly to a placement. A table selection updates the same board preview and count.
+
+## Mobile layout options
+
+### Option 1 · Compact row
+
+```text
+JOINERS · 72 pts     [‹]  2 of 5  [›]
+────────────── Scrabble board ──────────────
+```
+
+Use equal-size outlined buttons with high-contrast chevrons and generous tap areas. This is the starting recommendation because it keeps the controls visible while taking one row of board space.
+
+### Option 2 · Dedicated preview section
+
+```text
+Preview · JOINERS · 72 pts
+[‹ Previous]       2 of 5       [Next ›]
+────────────── Scrabble board ──────────────
+```
+
+Give the preview a second row when labels and wider buttons are worth the extra height. Keep the styling quiet so the controls are easy to find while the board stays in view.
+
+Both layouts use accessible names of **Previous placement** and **Next placement**. The word stays selected as its placement changes. Use **Back to results** to pick a different word.
 
 ## Desktop layout option
 
