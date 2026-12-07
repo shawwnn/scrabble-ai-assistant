@@ -146,16 +146,6 @@ export default function AnalyzerResults() {
 
       {data && (
         <>
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={editPosition}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold text-muted-foreground shadow-sm hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
-            >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              <span>Edit position</span>
-            </button>
-          </div>
           <BoardReturnToggle boardRef={boardRef} />
           <div className="scrabble-board-split-grid grid min-w-0 xl:items-start">
             <div className="min-w-0 space-y-3 xl:sticky xl:top-6 xl:self-start">
@@ -174,6 +164,16 @@ export default function AnalyzerResults() {
                   shouldSuppressClick={editor.consumeSuppressedClick}
                   dragState={editor.dragState}
                 />
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={editPosition}
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold text-muted-foreground shadow-sm hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
+                >
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                  <span>Edit position</span>
+                </button>
               </div>
               <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
                 <div className="flex min-w-0 flex-wrap items-end gap-3">

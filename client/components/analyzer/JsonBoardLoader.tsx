@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   ANALYZER_JSON_EXAMPLE,
-  ANALYZER_JSON_EXAMPLES,
   parseAnalyzerJson,
   type ParsedAnalyzerJson,
 } from "@/lib/analyzer-json";
@@ -10,10 +9,16 @@ import type { BoardTile } from "@/lib/game-data";
 
 type Props = {
   onLoad: (board: Record<string, BoardTile>, rack: string) => void;
+  autoFocus?: boolean;
+  alwaysExpanded?: boolean;
 };
 
-export default function JsonBoardLoader({ onLoad }: Props) {
-  const [expanded, setExpanded] = useState(false);
+export default function JsonBoardLoader({
+  onLoad,
+  autoFocus = false,
+  alwaysExpanded = false,
+}: Props) {
+  const [expanded, setExpanded] = useState(true);
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState("");
@@ -49,13 +54,6 @@ export default function JsonBoardLoader({ onLoad }: Props) {
     );
   }
 
-  function setExample(example: string): void {
-    setValue(example);
-    setError("");
-    setLoaded("");
-    setPreview(null);
-  }
-
   function clearFeedback(): void {
     setError("");
     setLoaded("");
@@ -63,38 +61,41 @@ export default function JsonBoardLoader({ onLoad }: Props) {
   }
 
   const previewCoordinates = preview?.coordinates.join(" · ") || "Empty board";
+  const isExpanded = alwaysExpanded || expanded;
 
   return (
     <section
       className="space-y-1.5 rounded-xl border border-border bg-card p-2"
       aria-label="Load board and rack JSON"
     >
-      <button
-        type="button"
-        onClick={() => setExpanded((current) => !current)}
-        aria-expanded={expanded}
-        className="flex w-full min-w-0 items-center gap-1.5 text-left"
-      >
-        <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-          Paste JSON
-        </span>
-        <span className="truncate text-xs font-semibold text-muted-foreground">
-          Board coordinates + rack only
-        </span>
-        <span
-          aria-hidden="true"
-          className="ml-auto text-xs text-muted-foreground"
+      {!alwaysExpanded && (
+        <button
+          type="button"
+          onClick={() => setExpanded((current) => !current)}
+          aria-expanded={expanded}
+          className="flex w-full min-w-0 items-center gap-1.5 text-left"
         >
-          {expanded ? "▴" : "▾"}
-        </span>
-      </button>
-      {expanded && (
-        <div className="border-t border-border pt-1.5">
+          <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+            Paste JSON
+          </span>
+          <span className="truncate text-xs font-semibold text-muted-foreground">
+            Board map + rack
+          </span>
+          <span
+            aria-hidden="true"
+            className="ml-auto text-xs text-muted-foreground"
+          >
+            {expanded ? "▴" : "▾"}
+          </span>
+        </button>
+      )}
+      {isExpanded && (
+        <div
+          className={alwaysExpanded ? "pt-0" : "border-t border-border pt-1.5"}
+        >
           <p className="text-xs leading-5 text-muted-foreground">
-            Accepted: coordinate maps, fixture <code>occupied_tiles</code>,
-            coordinate lists, and engine row/col lists. Numeric row/col values
-            are zero-based unless you add{" "}
-            <code>"coordinateSystem": "one-based"</code>.
+            Paste a board coordinate map and rack string using the example
+            below. Board coordinates use A1-O15.
           </p>
           <Textarea
             value={value}
@@ -107,6 +108,7 @@ export default function JsonBoardLoader({ onLoad }: Props) {
             rows={7}
             className="mt-2 font-mono text-xs"
             aria-label="Board and rack JSON"
+            autoFocus={autoFocus}
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
@@ -124,29 +126,12 @@ export default function JsonBoardLoader({ onLoad }: Props) {
               Load JSON
             </button>
           </div>
-          <div className="mt-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Try a format
-            </p>
-            <div className="mt-1 flex flex-wrap gap-1">
-              {ANALYZER_JSON_EXAMPLES.map((example) => (
-                <button
-                  type="button"
-                  key={example.label}
-                  onClick={() => setExample(example.value)}
-                  className="rounded border border-border bg-background px-2 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
-                >
-                  {example.label}
-                </button>
-              ))}
-            </div>
-          </div>
           {preview && (
             <div
               role="status"
               className="mt-2 rounded-lg border border-sky-200 bg-sky-50 p-2 text-xs text-sky-900"
             >
-              <p className="font-bold">Preview · {preview.sourceFormat}</p>
+              <p className="font-bold">Preview</p>
               <p className="mt-1">
                 {preview.coordinates.length} board tile
                 {preview.coordinates.length === 1 ? "" : "s"} · Rack:{" "}
