@@ -170,7 +170,11 @@ and removes all board tiles.
 
 The primary mobile action is **Submit** (`Check`) when a play can be
 recorded. When the user's rack needs tiles, **Add N tiles** (`Keyboard`)
-takes its place and opens the typed rack sheet.
+takes its place and opens the typed rack sheet. When a valid user play
+needs replacement tiles, **Draw N** (`replacement-tiles`, `Keyboard`) opens
+replacement entry straight from the board. **Save play & end turn** saves
+the play and draw together. With an empty bag, **Submit** saves the play
+without replacement entry.
 
 During the opponent's turn, `Submit play` first opens an explicit opponent-play
 confirmation. Confirming saves the observed turn and returns control to the user;
@@ -220,7 +224,8 @@ Contextual mobile actions:
 
 ```text
 Menu       Analyze disabled                Add N tiles ⌨ (user rack needs tiles)
-Menu       Analyze ✨ / Back to results ←   Submit ✓   Tile Bag 📦   (rack needs no tiles)
+Menu       Analyze ✨ / Back to results ←   Draw N ⌨   Tile Bag 📦   (valid play needs replacements)
+Menu       Analyze ✨ / Back to results ←   Submit ✓   Tile Bag 📦   (no replacements needed)
 Menu       Analyze ✨ / Back to results ←   Submit ✓   Type tiles ⌨ (opponent's turn)
 
 Menu → Rack actions:
@@ -272,10 +277,14 @@ Menu → Rack actions:
   update the count. An empty bag allows play with a short rack. Both typed
   entry actions are unavailable while saving, during replenishment or replay,
   and once the game ends.
-- **Type replacement tiles** (`replacement-tiles`, `Keyboard`) opens the
-  same sheet while replenishment is pending. **Save play** submits the staged
-  move and draws together. **Browse bag** opens the tile grid from any entry
-  mode. The field and actions are disabled while saving.
+- **Draw N** opens the replacement sheet directly for a valid user play
+  below 1280px. The number is capped by the tiles left in the bag. The board
+  and staged play stay editable after **Back to board** or dismissal. The
+  count and **Save play & end turn** stay visible in the sheet. **Browse bag**
+  switches to the tile grid with the same final save. While saving, the
+  inputs and actions are disabled. A failed save keeps the selections
+  available for correction or retry. **Type replacement tiles** is the
+  menu action for an already pending replenishment.
 - `Shuffle` (`shuffle-rack`) randomizes the working rack order without changing
   the tiles or the analysis query. It is available on the desktop Turn actions
   panel and under the mobile/tablet `Rack actions` menu when at least two rack
@@ -328,8 +337,8 @@ These actions are part of the board/rack interaction rather than the grouped men
 | Type tiles sheet | Type or paste letters, review the rack preview, apply or save. **Browse bag** opens the tile grid. | Apply, save, or dismiss → board. Dismissing keeps the draft for the same turn. |
 | Bag picker                    | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow                                                | Confirm or close → board                                                                                                      |
 | Tile bag viewer               | Scroll read-only inventory. On mobile, drag the handle to resize.                                                                                                   | Dismiss the drawer or close the right-side sheet → board                                                                      |
-| Replenishment sheet           | Select replacement tiles, retry picking, or confirm & save. Tile selection and both actions are disabled while saving. Confirm requires the full replacement count. | Confirm & save returns to the board. Tap outside the mobile sheet or press Escape to return with replenishment still pending. |
-| Dictionary warning            | Submit observed play / continue to replenishment, or cancel                                                                                                         | Opponent continue → saved turn and user's turn; user continue → replacement flow; cancel → board                              |
+| Replenishment sheet | Enter or browse for the full replacement count, then save the play and draw together. | Save advances the turn. In the direct flow, **Back to board** or dismissal returns to the editable move. |
+| Dictionary warning | Continue after checking an unrecognized word, or go back. | Continue saves with the entered replacements or proceeds to replenishment if they are still needed. Go back restores the open picker or the board. |
 | Pass warning                  | Keep editing or continue/end game                                                                                                                                   | Choice → board/game state                                                                                                     |
 | Resign confirmation           | Keep playing or resign                                                                                                                                              | Choice → board/game state                                                                                                     |
 | Saved turns dialog            | Tap a saved turn                                                                                                                                                    | Selected turn → board review                                                                                                  |

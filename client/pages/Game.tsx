@@ -377,6 +377,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     input: PersistedAction;
     successMessage: string;
     replacementCount: number;
+    direct?: boolean;
   } | null>(null);
   const [opponentPlayConfirmation, setOpponentPlayConfirmation] = useState<{
     input: PersistedAction;
@@ -454,6 +455,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     currentPlayer?.role === "user" ? Math.max(0, 7 - knownUserRack.length) : 0;
   const userRackDrawLimit = Math.min(userRackSlots, game?.bag?.length ?? 0);
   const userNeedsRackTiles = userRackDrawLimit > 0;
+  const playReplacementCount =
+    currentPlayer?.role === "user"
+      ? Math.min(Object.keys(pending).length, game?.bag.length ?? 0)
+      : 0;
   const rackEntryLabel = `Add ${userRackDrawLimit} tile${userRackDrawLimit === 1 ? "" : "s"}`;
   const rackEntryHint = "Finish your rack before you play.";
   const lastTurnNumber = game?.turns[0]?.turnNumber ?? 0;
@@ -1069,6 +1074,21 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const closeTypedRack = () =>
     setTypedRack((draft) => (draft ? { ...draft, open: false } : null));
 
+  const cancelDirectReplenishment = () => {
+    closeTypedRack();
+    setBagPickerMode(null);
+    setBagSelection([]);
+    setReplenishmentAction(null);
+    clearSelectionPreview();
+    setFeedback("");
+  };
+
+  const closeReplacementBagPicker = () => {
+    if (actionLoading) return;
+    if (replenishmentAction?.direct) cancelDirectReplenishment();
+    else setBagPickerMode(null);
+  };
+
   const refreshTileInventory = async () => {
     if (!game) return;
     try {
@@ -1233,14 +1253,27 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         });
         setExchangeOpen(false);
       } else if (actionError.code === "replenishment_required") {
+        const direct =
+          replenishmentAction?.direct ||
+          (usesAnalysisOverlay &&
+            input.type === "play" &&
+            input.manualRack === true);
+        const requiredCount = actionError.replacementCount ?? 0;
         setReplenishmentAction({
           input,
           successMessage,
-          replacementCount: actionError.replacementCount ?? 0,
+          replacementCount: requiredCount,
+          direct,
         });
-        setBagSelection([]);
-        setBagPickerMode(null);
+        if (replenishmentAction?.direct) {
+          setBagSelection((ids) => ids.slice(0, requiredCount));
+        } else {
+          setBagSelection([]);
+          setBagPickerMode(null);
+          if (direct) openTypedRack("replacement");
+        }
         setExchangeOpen(false);
+        if (direct) await refreshTileInventory();
         setFeedback(
           actionError.message ||
             "Choose replacement tiles before ending this turn.",
@@ -1260,6 +1293,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   };
 
   const submitPlay = () => {
+    if (actionLoading || replenishmentAction) return;
     if (
       !game ||
       !currentPlayer ||
@@ -1295,6 +1329,16 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         playerName: currentPlayer.name,
         score: validation.score,
       });
+      return;
+    }
+    if (usesAnalysisOverlay && playReplacementCount > 0) {
+      setReplenishmentAction({
+        input,
+        successMessage,
+        replacementCount: playReplacementCount,
+        direct: true,
+      });
+      openTypedRack("replacement");
       return;
     }
     void runAction(input, successMessage);
@@ -1409,23 +1453,26 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       </div>
     );
 
+  const directReplenishment = replenishmentAction?.direct === true;
   const replenishmentPickerContent = (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <section className="rounded-xl border border-border bg-muted/30 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Current rack
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            After the tiles played this turn
-          </p>
-          <RackTileRow
-            tiles={replenishmentBaseRack}
-            readOnly
-            ariaLabel="Current rack before replenishment"
-            className="mt-3"
-          />
-        </section>
+      <div className={directReplenishment ? "" : "grid gap-3 sm:grid-cols-2"}>
+        {!directReplenishment && (
+          <section className="rounded-xl border border-border bg-muted/30 p-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Current rack
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              After the tiles played this turn
+            </p>
+            <RackTileRow
+              tiles={replenishmentBaseRack}
+              readOnly
+              ariaLabel="Current rack before replenishment"
+              className="mt-3"
+            />
+          </section>
+        )}
         <section className="rounded-xl border border-primary/30 bg-primary/5 p-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">
             Rack preview
@@ -1437,6 +1484,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             tiles={replenishmentPreviewRack}
             readOnly
             ariaLabel="Rack after replenishment preview"
+            variant={directReplenishment ? "compact" : "default"}
             className="mt-3"
             getTileClassName={(tile) =>
               bagSelection.includes(tile.id ?? "")
@@ -1469,15 +1517,24 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           onToggle={toggleBagSelection}
         />
       </div>
-      <div className="flex flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:justify-end">
+      {feedback && (
+        <p role="status" className="text-sm font-medium text-foreground">
+          {feedback}
+        </p>
+      )}
+      <div className={`flex flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:justify-end ${directReplenishment ? "sticky bottom-0 bg-background pb-2" : ""}`}>
         <Button
           type="button"
           variant="outline"
-          onClick={retryReplenishmentSelection}
+          onClick={
+            directReplenishment
+              ? cancelDirectReplenishment
+              : retryReplenishmentSelection
+          }
           disabled={actionLoading}
           className="min-h-11"
         >
-          Retry picking
+          {directReplenishment ? "Back to board" : "Retry picking"}
         </Button>
         <Button
           type="button"
@@ -1489,7 +1546,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           }
           className="min-h-11"
         >
-          Confirm & save
+          {directReplenishment ? "Save play & end turn" : "Confirm & save"}
         </Button>
       </div>
     </div>
@@ -1508,17 +1565,20 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     !replenishmentAction;
   const canPlay = canAct && !userNeedsRackTiles;
   const canSubmitPlay = canPlay && validation.status === "valid";
+  const playNeedsDraw = playReplacementCount > 0 && validation.status === "valid";
   const turnPlan = userNeedsRackTiles
     ? rackEntryHint
-    : currentPlayer?.role === "opponent"
-      ? game.turns.length === 0
-        ? "Opponent opens · Type the observed tiles → play through the center → submit."
-        : "Opponent's turn · Enter the tiles you saw → record the move."
-      : currentPlayer?.role === "user"
+    : playNeedsDraw
+      ? "Enter the tiles you draw to finish your turn."
+      : currentPlayer?.role === "opponent"
         ? game.turns.length === 0
-          ? "Opening turn · Analyze your rack → play through the center."
-          : "Your turn · Analyze the current board → submit your move."
-        : "Choose a turn action to continue.";
+          ? "Opponent opens · Type the observed tiles → play through the center → submit."
+          : "Opponent's turn · Enter the tiles you saw → record the move."
+        : currentPlayer?.role === "user"
+          ? game.turns.length === 0
+            ? "Opening turn · Analyze your rack → play through the center."
+            : "Your turn · Analyze the current board → submit your move."
+          : "Choose a turn action to continue.";
 
   const mobileActionGroups: MobileBoardActionGroup[] = [
     {
@@ -2113,7 +2173,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </div>
         </section>
       )}
-      {replenishmentAction && !navigation.isHistorical && (
+      {replenishmentAction && !directReplenishment && !navigation.isHistorical && (
         <>
           <section className="rounded-2xl border border-amber-200 bg-amber-50 p-3 shadow-sm sm:p-4 lg:hidden">
             <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
@@ -2242,14 +2302,17 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                 onClick: () => openTypedRack("user-rack"),
               }
             : {
+                id: playNeedsDraw ? "replacement-tiles" : undefined,
                 label:
                   isCompleted || navigation.isHistorical
                     ? "Read-only board"
-                    : "Submit",
+                    : playNeedsDraw
+                      ? `Draw ${playReplacementCount}`
+                      : "Submit",
                 busy: actionLoading,
                 busyLabel: "Saving…",
                 disabled: !canSubmitPlay,
-                icon: Check,
+                icon: playNeedsDraw ? Keyboard : Check,
                 onClick: submitPlay,
               }
         }
@@ -2526,9 +2589,11 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </DialogContent>
       </Dialog>
       {activeTypedRack &&
-        (activeTypedRack.mode !== "replacement" || replenishmentAction) && (
+        (activeTypedRack.mode !== "replacement" ||
+          (replenishmentAction && !dictionaryWarning)) && (
           <TypedRackSheet
             mode={activeTypedRack.mode}
+            directReplacement={directReplenishment}
             value={activeTypedRack.value}
             bag={game.bag}
             rack={
@@ -2558,7 +2623,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               closeTypedRack();
               openBagPicker(activeTypedRack.mode);
             }}
-            onClose={closeTypedRack}
+            onClose={
+              directReplenishment ? cancelDirectReplenishment : closeTypedRack
+            }
           />
         )}
       <Dialog
@@ -2652,14 +2719,14 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </DialogContent>
       </Dialog>
       <Sheet
-        open={isMobile && bagPickerMode === "replacement"}
+        open={isMobile && bagPickerMode === "replacement" && !dictionaryWarning}
         onOpenChange={(open) => {
-          if (!open) setBagPickerMode(null);
+          if (!open) closeReplacementBagPicker();
         }}
       >
         <SheetContent
           side="bottom"
-          hideCloseButton
+          hideCloseButton={!directReplenishment}
           className="max-h-[92dvh] overflow-y-auto rounded-t-2xl p-4 sm:p-6"
         >
           <SheetHeader className="text-left">
@@ -2672,9 +2739,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </SheetContent>
       </Sheet>
       <Dialog
-        open={!isMobile && bagPickerMode === "replacement"}
+        open={!isMobile && bagPickerMode === "replacement" && !dictionaryWarning}
         onOpenChange={(open) => {
-          if (!open) setBagPickerMode(null);
+          if (!open) closeReplacementBagPicker();
         }}
       >
         <DialogContent className="w-[calc(100%-2rem)] max-w-4xl rounded-2xl p-4 sm:p-6">
@@ -2743,12 +2810,14 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         description={
           dictionaryWarning?.isOpponentPlay
             ? "These formed words were not found in either NWL or CSW. You can still submit this observed play."
-            : "These formed words were not found in either NWL or CSW. You can still continue this reviewer turn, then choose the replacement tiles."
+            : "These formed words were not found in either NWL or CSW. You can continue and save this play anyway."
         }
         continueLabel={
           dictionaryWarning?.isOpponentPlay
             ? "Submit observed play"
-            : "Continue to replenishment"
+            : dictionaryWarning?.input.replacementTileIds || !game.bag.length
+              ? "Save play anyway"
+              : "Continue to replenishment"
         }
         onOpenChange={(open) => {
           if (!open) setDictionaryWarning(null);
@@ -2760,6 +2829,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           void runAction(
             { ...warning.input, allowUnknownWords: true },
             warning.successMessage,
+            { rackCelebrationTileIds: warning.input.replacementTileIds },
           );
         }}
       />

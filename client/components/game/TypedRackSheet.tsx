@@ -17,6 +17,7 @@ export type RackEntryMode = "user-rack" | "opponent-tiles" | "replacement";
 
 type Props = {
   mode: RackEntryMode;
+  directReplacement?: boolean;
   value: string;
   bag: ReadonlyArray<Tile> | undefined;
   rack: ReadonlyArray<Tile>;
@@ -42,6 +43,7 @@ function unavailableTileMessage(letter: string, observed: boolean) {
 
 export default function TypedRackSheet({
   mode,
+  directReplacement = false,
   value,
   bag,
   rack,
@@ -132,6 +134,14 @@ export default function TypedRackSheet({
             readOnly
             variant="compact"
             ariaLabel="Rack preview"
+            getTileClassName={
+              directReplacement
+                ? (_, index) =>
+                    index >= rack.length
+                      ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/30"
+                      : undefined
+                : undefined
+            }
           />
           <p
             id="typed-game-rack-feedback"
@@ -144,7 +154,9 @@ export default function TypedRackSheet({
           >
             {inventoryMessage || feedback}
           </p>
-          <div className="grid grid-cols-2 gap-2">
+          <div
+            className={`grid grid-cols-2 gap-2 ${directReplacement ? "sticky bottom-0 bg-background py-1" : ""}`}
+          >
             <Button
               type="button"
               variant="outline"
@@ -154,9 +166,34 @@ export default function TypedRackSheet({
             >
               Browse bag
             </Button>
-            <Button type="submit" disabled={!canApply} className="min-h-11">
-              {saving ? "Saving…" : replacing ? "Save play" : "Apply"}
+            <Button
+              type="submit"
+              disabled={!canApply}
+              className={
+                directReplacement
+                  ? "order-first col-span-2 min-h-11"
+                  : "min-h-11"
+              }
+            >
+              {saving
+                ? "Saving…"
+                : replacing
+                  ? directReplacement
+                    ? "Save play & end turn"
+                    : "Save play"
+                  : "Apply"}
             </Button>
+            {directReplacement && (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={saving}
+                onClick={onClose}
+                className="min-h-11"
+              >
+                Back to board
+              </Button>
+            )}
           </div>
         </form>
       </SheetContent>
