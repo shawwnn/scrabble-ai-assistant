@@ -1,33 +1,48 @@
-# Ongoing-game analysis rack source of truth
+# Type tiles on mobile during game annotation
 
-## Decision
+**Status** — Proposed
 
-The Manual Analyzer and Ongoing Games use different rack models:
+## User story
 
-- Manual Analyzer is a sandbox. Its rack is an editable string because the
-  user is constructing a hypothetical position.
-- Ongoing Games represent observed physical tiles. Their rack comes from the
-  tile bag or the saved user's rack, and each tile keeps an ID for move
-  submission.
+As a player annotating a real Scrabble game on my phone, I want to type the
+letters I drew or saw played in one go so I can record each turn without
+dragging tiles from the bag to the rack one at a time.
 
-The Ongoing Game analyzer therefore does not accept typed rack letters. It
-derives the analysis rack from the ongoing-game tile state. The visible rack
-and temporary pending board tiles are combined because pending tiles have only
-moved within the current draft; they have not been submitted or removed from
-the rack permanently.
+## Mobile flow
 
-## User experience
+Use **Type tiles** in the existing **Pick Tiles** spot. Open a bottom sheet
+with one text field, a rack preview, and **Apply**. Accept pasted or typed
+letters, repeated letters, and `?` for a blank. Keep the seven-slot rack
+directly below the board. **Apply** updates the rack and returns to the same
+turn so I can place or analyze the move. **Submit play** records the move.
 
-If the ongoing rack is empty, analysis is disabled and the user is told to
-pick the current rack from the tile bag. This avoids showing analysis results
-that cannot be loaded onto the board because they have no physical tile IDs.
+| When | What the input does |
+| --- | --- |
+| **My turn** | Add the letters I drew to the open rack slots. Match each letter to a distinct tile in the game's inventory. If the bag data is unavailable, say so. If the last `E` is already accounted for, show **No E tiles left in the bag** beside the field. Keep my entry editable and save the rack only when the selection is valid. |
+| **Opponent's turn** | Use the letters I actually saw as a temporary rack. Four letters are enough for **JOIN**. Check the loaded inventory as I type. Flag unmatched letters for review and keep them editable. On **Submit play**, recheck the tiles used on the board against the server's current inventory and deduct only those tiles. |
+| **After my play** | Reuse the input for the replacement tiles I actually drew. Allow a short rack when the bag runs out, including on later turns. |
 
-Typed rack editing remains available in the Manual Analyzer, including its
-result-page reanalysis flow.
+The current player determines the input mode on every turn. If the opponent
+opens with **JOIN**, I type those four letters, place them through the center,
+and submit the move. The next turn uses my rack. If I open, I enter my own
+rack first and the opponent mode becomes available after I save my play.
 
-## Implementation note
+## Inventory and analysis
 
-Rack letters used for ongoing analysis are sorted before being passed to the
-analyzer. Rack order does not affect legal moves, and sorting prevents a
-simple visual reorder of the physical rack from unnecessarily clearing the
-analysis results.
+- Use the game data already loaded on the phone for immediate feedback. The
+  server checks the latest inventory when saving my rack or submitting a
+  play. If the game changed, refresh the inventory and keep the typed draft
+  tied to its original turn.
+- The game's inventory tracks unseen tiles, including tiles that may be in
+  the opponent's hidden rack. Each matched letter keeps its physical tile ID.
+  Only matched tiles are available for placement and **Analyze**. Resolve
+  any mismatch affecting the submitted play before recording it.
+- **Analyze** reads the working rack and pending board tiles. Sort the
+  analysis letters so reordering the rack keeps valid results. The Manual
+  Analyzer continues to accept a free-form rack for hypothetical positions.
+- **Previous / Next turn** review saved moves. **Previous / Next placement**
+  cycle through placements for the selected analysis result. **Type tiles**
+  is available on the live turn.
+
+When this ships, record the new action and return path in the
+[mobile board action map](mobile-board-action-map.md).
