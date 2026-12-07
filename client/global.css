@@ -163,6 +163,42 @@
     transform: translateY(0);
   }
 
+  @media (max-width: 1279px) {
+    .modal-close-button--mobile-handle {
+      position: static;
+      display: block;
+      width: 100px;
+      height: 0.5rem;
+      margin: 1rem auto 0;
+      border: 0;
+      border-radius: 9999px;
+      background: hsl(var(--muted));
+      color: transparent;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .modal-close-button--mobile-handle > svg {
+      display: none;
+    }
+
+    .modal-close-button--mobile-handle:hover {
+      border-color: transparent;
+      background: hsl(var(--muted-foreground) / 0.35);
+      box-shadow: none;
+      transform: none;
+    }
+
+    .modal-close-button--mobile-handle:active {
+      transform: none;
+    }
+
+    .modal-close-button--mobile-handle:focus-visible {
+      outline: 3px solid hsl(var(--ring) / 0.5);
+      outline-offset: 3px;
+    }
+  }
+
   .scrabble-board-width {
     width: min(100%, var(--scrabble-board-width));
     max-width: var(--scrabble-board-max-width);

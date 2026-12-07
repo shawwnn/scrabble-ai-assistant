@@ -27,10 +27,16 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+type DialogContentProps = React.ComponentPropsWithoutRef<
+  typeof DialogPrimitive.Content
+> & {
+  mobileCloseStyle?: "button" | "handle";
+};
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  DialogContentProps
+>(({ className, children, mobileCloseStyle = "button", ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -41,14 +47,18 @@ const DialogContent = React.forwardRef<
       )}
       {...props}
     >
-      {children}
       <DialogPrimitive.Close
         aria-label="Close dialog"
-        className="modal-close-button"
+        className={cn(
+          "modal-close-button",
+          mobileCloseStyle === "handle" &&
+            "modal-close-button--mobile-handle",
+        )}
       >
         <X className="h-5 w-5" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
+      {children}
     </DialogPrimitive.Content>
   </DialogPortal>
 ));
