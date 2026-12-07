@@ -1,24 +1,27 @@
 # Add Previous and Next buttons for ongoing-game word placements
 
-**Status** — On hold. This records the selected design for later implementation.
+**Status** — Implementation on hold. The mobile board layout is the proposed starting point. The desktop layout is open for review.
 
-## Interaction
+## Mobile-first interaction
 
-- Place **Previous** and **Next** beside the selected word in the ongoing game's analysis panel. Show the current placement count and score, for example **JOINERS · 72 pts** with **2 of 5** between the buttons.
-- Step through the selected word's placements in the order returned for that word and dictionary. Wrap from the last to the first and from the first to the last.
-- Update the pending board tiles, rack, placement count, and displayed score together. Each press replaces the current pending placement through the existing game flow. The player still submits the turn explicitly.
-- Show the controls once multiple placements are available. Keep **Expand** available for the existing list and direct selection. Selecting a placement from that list should also update the counter.
-- Check that the controls work by touch and keyboard and that the board preview is easy to inspect while cycling on mobile.
+1. Tap **Analyze** and select a word from the current results. The analysis sheet closes and the selected placement appears on the board.
+2. When the selected word has multiple placements, show one compact row in the board header, immediately above the grid. For example, **JOINERS · 72 pts** followed by **‹ 2 of 5 ›**. Give the arrows generous tap areas and keep them in the same place as the score changes.
+3. Tap either arrow to see the tiles move to the next or previous position while the board stays visible. Update the placement count and score with the board. Wrap in both directions.
+4. Use **Back to results** to choose another word or **Expand** to see the full placement table and jump directly to a placement. A table selection updates the same board preview and count.
+
+## Desktop layout option
+
+Keep the existing results flow. Where both fit comfortably, place a compact **Preview** panel beside the **Last play** summary above the board. Use distinct labels so **Last play · POI · 43 pts** reads as a saved move and **Preview · JOINERS · 72 pts** reads as the current pending placement. The desktop layout can use its available width independently of the mobile row.
 
 ## Implementation scope
 
-- Start in [GameAnalysisPanel](../../client/components/game/GameAnalysisPanel.tsx). Use the same [placement loader and cache](../placement-query-lifecycle.md) that power **Expand**. Load on demand for the selected word so cycling works with the list closed.
-- Reuse the existing move-selection path and the [game's pending-move loader](../../client/pages/Game.tsx). Keep the selected placement in sync with the board if loading fails or the rack cannot stage a move.
-- Clear the cycling state when the selected word, dictionary, or analysis context changes. Keep stale placement results from affecting the current turn.
-- Scope the controls to live ongoing games and preserve the standalone Analyzer, replay, scoring rules, and turn submission. When the controls ship, record them in the [mobile board action map](../mobile-board-action-map.md).
+- Enable cycling once valid Analyze results exist for the current board and rack and the player has selected a word with multiple placements. A valid cached result qualifies.
+- Reuse the [placement loader and cache](../placement-query-lifecycle.md) behind **Expand** and the existing selection path through [GameAnalysisPanel](../../client/components/game/GameAnalysisPanel.tsx) and the [game's pending-move loader](../../client/pages/Game.tsx). Load placements for the selected word and dictionary on demand so the arrows work with the results sheet closed.
+- Keep the selected placement, score, pending board tiles, and rack in sync if loading fails or a move cannot be staged. Clear stale cycling state when the word, dictionary, board, or rack changes.
+- Scope the controls to live ongoing games and preserve the standalone Analyzer, replay, scoring rules, and explicit turn submission. When the controls ship, record them in the [mobile board action map](../mobile-board-action-map.md).
 
 ## Acceptance
 
-- In a live game with several **JOINERS** placements, both buttons keep **JOINERS** selected and move the pending tiles to the expected positions. The score and placement counter match each position, including after wrapping in either direction.
-- Cycling works with **Expand** closed. Opening the existing list and picking a placement updates the same board preview and counter.
-- A word with one placement has no cycling controls. Changing analysis context clears the previous word's placements, and browsing never submits a turn.
+- On a small phone, select **JOINERS** and tap **Next** three times with the board in view throughout. Each tap moves the pending tiles to the expected coordinates and updates the score and count with no scrolling or reopening results.
+- **Previous** moves in the other direction and both arrows wrap. Touch and keyboard controls work, and a word with one placement has no arrows.
+- The existing results and **Expand** still support direct selection. Picking a placement there updates the same pending preview and counter. The turn is saved only when the player explicitly submits it.
