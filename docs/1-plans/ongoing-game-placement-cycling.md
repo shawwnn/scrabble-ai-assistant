@@ -1,6 +1,6 @@
 # Add Previous and Next buttons for ongoing-game word placements
 
-**Status** — Implementation in progress. The mobile last-play strip layout is selected. The desktop layout is provisional.
+**Status** — Implemented and verified locally on `codex/ongoing-game-placement-cycling`.
 
 ## Mobile-first interaction
 
@@ -27,9 +27,9 @@ If the full placement list is still loading, show the selected placement on the 
 
 Use equal-size outlined buttons with dark chevrons, generous tap areas, and accessible names of **Previous placement** and **Next placement**. Keep the buttons in place as the score and count change. **Submit play** retains the strongest color in the screen hierarchy.
 
-## Desktop layout option
+## Desktop layout
 
-Keep the existing results flow. Where both fit comfortably, place a compact **Preview** panel beside the **Last play** summary above the board. Use distinct labels so **Last play · POI · 43 pts** reads as a saved move and **Preview · JOINERS · 72 pts** reads as the current pending placement. The desktop layout can use its available width independently of the mobile row.
+Keep the existing results flow. At desktop widths, show a compact **Preview** panel beside the **Last play** summary above the board. Use distinct labels so **Last play · POI · 43 pts** reads as a saved move and **Preview · JOINERS · 72 pts** reads as the current pending placement. The desktop layout can use its available width independently of the mobile row.
 
 ## Implementation scope
 
@@ -48,5 +48,11 @@ Keep the existing results flow. Where both fit comfortably, place a compact **Pr
 
 ## Execution phases
 
-- [ ] Wire the selected word to the existing placement cache and the game's pending-move preview. Keep arrow taps local.
-- [ ] Add the mobile strip and desktop controls, verify rapid cycling and reset behavior, and update the mobile board action map.
+- [x] Wire the selected word to the existing placement cache and the game's pending-move preview. Keep arrow taps local.
+- [x] Add the mobile strip and desktop controls, verify cycling and reset behavior, and update the mobile board action map.
+
+Browser verification covered phone and desktop layouts with a game fixture,
+including stable mobile board position, both wrap directions, keyboard input,
+cached word selection, and **Expand**. Arrow taps made no placement requests.
+Type checking and 211 automated tests passed. The three OCR integration tests
+require a Gemini API key.
