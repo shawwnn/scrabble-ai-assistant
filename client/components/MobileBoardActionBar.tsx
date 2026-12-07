@@ -77,7 +77,7 @@ export default function MobileBoardActionBar({
     <>
       <div
         className={cn(
-          "fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgb(15_23_42_/_0.12)] backdrop-blur",
+          "relative z-30 border-t border-border bg-card/95 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgb(15_23_42_/_0.12)] backdrop-blur",
           mobileOnlyClass,
         )}
       >

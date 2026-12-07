@@ -28,6 +28,13 @@ import {
 import type { AppShellOutletContext } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import BlankTileDialog from "@/components/BlankTileDialog";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import MobileBoardActionBar, {
   type MobileBoardActionGroup,
 } from "@/components/MobileBoardActionBar";
@@ -1213,6 +1220,38 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     !actionLoading &&
     !replenishmentAction;
 
+  const bagPickerBody = (
+    <>
+      <BagTilePicker
+        bag={game.bag}
+        board={game.board}
+        selectedIds={bagSelection}
+        selectionLimit={bagSelectionLimit}
+        disabled={actionLoading}
+        onToggle={toggleBagSelection}
+      />
+      <Button
+        disabled={
+          !bagSelection.length ||
+          actionLoading ||
+          (bagPickerMode === "user-rack" &&
+            bagSelection.length !==
+              Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))) ||
+          (bagPickerMode === "replacement" &&
+            bagSelection.length !==
+              (replenishmentAction?.replacementCount ?? 0))
+        }
+        onClick={() => void confirmBagSelection()}
+      >
+        {bagPickerMode === "user-rack"
+          ? `Place ${bagSelection.length || ""} on my rack`
+          : bagPickerMode === "replacement"
+            ? `Use ${bagSelection.length || ""} replacement tile${bagSelection.length === 1 ? "" : "s"}`
+            : `Use ${bagSelection.length || ""} observed tile${bagSelection.length === 1 ? "" : "s"}`}
+      </Button>
+    </>
+  );
+
   const mobileActionGroups: MobileBoardActionGroup[] = [
     {
       id: "move",
@@ -2009,7 +2048,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </DialogContent>
       </Dialog>
       <Dialog
-        open={Boolean(bagPickerMode && bagPickerMode !== "replacement")}
+        open={!isMobile && Boolean(bagPickerMode && bagPickerMode !== "replacement")}
         onOpenChange={(open) => {
           if (!open) {
             setBagPickerMode(null);
@@ -2032,35 +2071,39 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             )}
           </DialogHeader>
           <div className="h-px bg-border" />
-          <BagTilePicker
-            bag={game.bag}
-            board={game.board}
-            selectedIds={bagSelection}
-            selectionLimit={bagSelectionLimit}
-            disabled={actionLoading}
-            onToggle={toggleBagSelection}
-          />
-          <Button
-            disabled={
-              !bagSelection.length ||
-              actionLoading ||
-              (bagPickerMode === "user-rack" &&
-                bagSelection.length !==
-                  Math.max(0, 7 - (currentPlayer?.rack?.length ?? 0))) ||
-              (bagPickerMode === "replacement" &&
-                bagSelection.length !==
-                  (replenishmentAction?.replacementCount ?? 0))
-            }
-            onClick={() => void confirmBagSelection()}
-          >
-            {bagPickerMode === "user-rack"
-              ? `Place ${bagSelection.length || ""} on my rack`
-              : bagPickerMode === "replacement"
-                ? `Use ${bagSelection.length || ""} replacement tile${bagSelection.length === 1 ? "" : "s"}`
-                : `Use ${bagSelection.length || ""} observed tile${bagSelection.length === 1 ? "" : "s"}`}
-          </Button>
+          {bagPickerBody}
         </DialogContent>
       </Dialog>
+      <Drawer
+        open={isMobile && Boolean(bagPickerMode && bagPickerMode !== "replacement")}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBagPickerMode(null);
+            setBagSelection([]);
+            clearSelectionPreview();
+          }
+        }}
+        snapPoints={[0.56, 0.84]}
+        closeThreshold={0.25}
+      >
+        <DrawerContent className="h-[84dvh] max-h-[84dvh] gap-3 rounded-t-2xl border-x-0 border-b-0 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <DrawerHeader className="shrink-0 px-0 pb-0 text-left">
+            <DrawerTitle className="text-xl font-semibold tracking-tight">
+              {bagPickerMode === "opponent-tiles"
+                ? "Pick Tiles"
+                : "Pick tiles for my rack"}
+            </DrawerTitle>
+            <DrawerDescription className="sr-only">
+              {bagPickerMode === "opponent-tiles"
+                ? "Select the opponent's current rack."
+                : `${game.bagCount} tiles remain in the bag.`}
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+            {bagPickerBody}
+          </div>
+        </DrawerContent>
+      </Drawer>
       <Sheet
         open={isMobile && bagPickerMode === "replacement"}
         onOpenChange={(open) => {
