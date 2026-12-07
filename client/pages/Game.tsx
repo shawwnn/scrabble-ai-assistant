@@ -315,7 +315,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const location = useLocation();
   const { setPageTitle } = useOutletContext<AppShellOutletContext>();
   const isMobile = useIsMobile();
-  const usesAnalysisSheet = useIsMobile(1280);
+  const usesAnalysisOverlay = useIsMobile(1280);
   const [game, setGame] = useState<PersistedGame | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1494,6 +1494,18 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     },
   ];
 
+  const analysisOverlayPanel = !isCompleted && !navigation.isHistorical && (
+    <GameAnalysisPanel
+      board={game.board}
+      rack={analysisRack}
+      turnKey={analysisTurnKey}
+      autoAnalyze
+      onMoveSelected={loadAnalysisMove}
+      onMoveChosen={() => setAnalysisOpen(false)}
+      onResultsChange={updateAnalysisResults}
+    />
+  );
+
   return (
     <div className="space-y-4 sm:space-y-5 xl:pb-6">
       <TileSelectionPreview preview={tileSelectionPreview} />
@@ -1643,7 +1655,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               ? "This saved game is ready for turn-by-turn review."
               : `${currentPlayer?.name ?? "The next player"} is next. Choose the observed tiles below, then save exactly one action.`}
         </div>
-        {!isCompleted && !navigation.isHistorical && !usesAnalysisSheet && (
+        {!isCompleted && !navigation.isHistorical && !usesAnalysisOverlay && (
           <GameAnalysisPanel
             board={game.board}
             rack={analysisRack}
@@ -1942,6 +1954,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       </section>
       <MobileBoardActionBar
         mobileBreakpoint="xl"
+        menuAsDrawer={isMobile}
         secondaryActions={
           !isCompleted && !navigation.isHistorical
             ? [
@@ -2160,36 +2173,43 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </div>
         </SheetContent>
       </Sheet>
-      <Sheet
-        open={usesAnalysisSheet && analysisOpen}
-        onOpenChange={setAnalysisOpen}
-      >
-        <SheetContent
-          side="bottom"
-          mobileCloseStyle="handle"
-          className="max-h-[92dvh] overflow-y-auto rounded-t-3xl p-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 xl:hidden"
+      {isMobile ? (
+        <Drawer open={analysisOpen} onOpenChange={setAnalysisOpen}>
+          <DrawerContent className="gap-3 overflow-hidden px-4">
+            <DrawerHeader className="shrink-0 px-0 pb-0 text-left">
+              <DrawerTitle>Analyze this turn</DrawerTitle>
+              <DrawerDescription className="sr-only">
+                Review ranked move suggestions without leaving the board.
+              </DrawerDescription>
+            </DrawerHeader>
+            <div
+              className="min-h-0 min-w-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain pb-[calc(12px+env(safe-area-inset-bottom))]"
+              data-vaul-no-drag=""
+            >
+              {analysisOverlayPanel}
+            </div>
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <Sheet
+          open={usesAnalysisOverlay && analysisOpen}
+          onOpenChange={setAnalysisOpen}
         >
-          <SheetHeader className="pr-10 pb-5 text-left sm:pb-0">
-            <SheetTitle>Analyze this turn</SheetTitle>
-            <SheetDescription className="hidden sm:block">
-              Review ranked move suggestions without leaving the board.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="mt-2 sm:mt-5">
-            {!isCompleted && !navigation.isHistorical && (
-              <GameAnalysisPanel
-                board={game.board}
-                rack={analysisRack}
-                turnKey={analysisTurnKey}
-                autoAnalyze
-                onMoveSelected={loadAnalysisMove}
-                onMoveChosen={() => setAnalysisOpen(false)}
-                onResultsChange={updateAnalysisResults}
-              />
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
+          <SheetContent
+            side="bottom"
+            mobileCloseStyle="handle"
+            className="max-h-[92dvh] overflow-y-auto rounded-t-3xl p-6 xl:hidden"
+          >
+            <SheetHeader className="pr-10 text-left">
+              <SheetTitle>Analyze this turn</SheetTitle>
+              <SheetDescription>
+                Review ranked move suggestions without leaving the board.
+              </SheetDescription>
+            </SheetHeader>
+            <div className="mt-5">{analysisOverlayPanel}</div>
+          </SheetContent>
+        </Sheet>
+      )}
       <Dialog open={turnHistoryOpen} onOpenChange={setTurnHistoryOpen}>
         <DialogContent
           mobileCloseStyle="handle"

@@ -41,7 +41,8 @@ During the opponent's turn, the secondary row replaces the swap action with
 label. It opens the opponent observed-tiles bag picker. Tile swap is not
 duplicated in the action sheet.
 
-The action sheet always provides `Return to board`. Nested sheets and dialogs must close back to the board context.
+The Board actions menu always provides `Return to board`. Nested drawers,
+sheets, and dialogs close back to the board context.
 
 Every fixed-bar action renders a visible text label alongside its icon so the
 action is understandable without relying on the SVG alone.
@@ -184,10 +185,20 @@ Menu       Pick tiles 📦 / Tile swap ↔       Submit play ✓   (user's turn)
 Menu       Pick Tiles 📦                         Submit play ✓ (opponent's turn)
 ```
 
-- `Analyze` (`analyze-turn`, `Sparkles`) opens the analysis sheet and starts
-  analysis on the same tap. It is disabled while a turn action is saving,
-  while replenishment is pending, or when the rack is empty. It is hidden
-  on historical or completed turns. Close the sheet to return to the board.
+- `Menu` (`Menu` icon) opens the grouped Board actions. Under 768px it
+  uses the shared bottom drawer with a drag handle. From 768px to 1279px it
+  opens the sheet with its green close button. The desktop turn-actions panel
+  is available from 1280px. The menu stays available in read-only views, and
+  each grouped action uses its own availability rules. Select an enabled
+  action to continue to its existing flow, or use `Return to board` to close
+  the menu.
+- `Analyze` (`analyze-turn`, `Sparkles`) opens `Analyze this turn` and starts
+  analysis on the same tap. Under 768px it uses the same shared bottom
+  drawer and compact header spacing as `Tile Bag`. From 768px to 1279px
+  it opens the analysis sheet. It is disabled while a turn action is saving,
+  while replenishment is pending, or when the rack is empty. It is hidden on
+  historical or completed turns. Dismiss the drawer or sheet to return to
+  the board.
 - After results exist, the same second-row action is labeled `Back to results`
   (`ArrowLeft`) and reopens the preserved results table. A changed rack
   invalidates the previous query immediately and changes the action back to
@@ -209,7 +220,7 @@ Menu       Pick Tiles 📦                         Submit play ✓ (opponent's t
   available; it returns immediately to the board.
 - `Tile Bag` (`tile-bag`, `PackageOpen`) shows the complete known inventory:
   full-color unseen `game.bag` tiles plus muted board and current-user-rack
-  copies. Under 768px it opens an 80% bottom drawer with a scrollable list and
+  copies. Under 768px it opens a 96% bottom drawer with a scrollable list and
   12px of space below the last row, plus the device safe-area inset. Drag the
   handle down to collapse to 32%, or up to expand again. At 768px and above it
   opens a right-side sheet. The action is available in the desktop Turn
@@ -250,7 +261,8 @@ These actions are part of the board/rack interaction rather than the grouped men
 | Flow | Nested actions | Return path |
 | --- | --- | --- |
 | Tile picker sheet | Type, choose A–Z/?, undo, clear | Close sheet → board |
-| Analysis sheet | Analyze, `Reanalyze`, select move, load placements, filters, `Back to results` | Close sheet → board; `Back to results` returns from placement details without rerunning analysis |
+| Board actions drawer or sheet | Choose a group, open an enabled action, or use `Return to board` | Group back arrow → all Board actions; dismiss or `Return to board` → board |
+| Analysis drawer or sheet | Analyze, `Reanalyze`, select move, load placements, filters, `Back to results` | Dismiss → board; `Back to results` reopens saved results without rerunning analysis |
 | Exchange dialog | Select rack tiles, exchange | Confirm or close → board |
 | Opponent play confirmation | Keep editing or submit the observed play | Submit → saved turn and user's turn; keep editing → board |
 | Bag picker | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow | Confirm or close → board |
@@ -405,3 +417,11 @@ Whenever an action ability is added, edited, moved, renamed, or deleted:
 - Full-color copies are unseen; board and current-user-rack copies are muted.
 - Documented that the direct Tile Bag action is user-turn-only, while the
   opponent-turn `Pick Tiles` action remains separate.
+
+### 2026-12-07 — Ongoing-game phone drawers
+
+- Matched the `Analyze this turn` header, handle, and backdrop to the shared
+  `Tile Bag` drawer. `Back to results` reopens the same drawer and its cached
+  results.
+- Switched the phone `Menu` to the shared Board actions drawer. On tablet the
+  menu still uses its sheet and green close button.

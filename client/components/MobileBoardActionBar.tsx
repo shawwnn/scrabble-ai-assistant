@@ -1,6 +1,13 @@
 import { ArrowLeft, ChevronRight, Menu, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -29,6 +36,7 @@ export type MobileBoardActionGroup = {
 
 type Props = {
   mobileBreakpoint?: "md" | "lg" | "xl";
+  menuAsDrawer?: boolean;
   secondaryActions?: Array<{
     id: string;
     label: string;
@@ -67,6 +75,7 @@ type MenuLevel = {
 
 export default function MobileBoardActionBar({
   mobileBreakpoint = "md",
+  menuAsDrawer = false,
   secondaryActions = [],
   secondary,
   primary,
@@ -77,6 +86,11 @@ export default function MobileBoardActionBar({
   const [menuLevel, setMenuLevel] = useState<MenuLevel | null>(null);
   const PrimaryIcon = primary.icon;
   const SecondaryIcon = secondary?.icon;
+  const MenuRoot = menuAsDrawer ? Drawer : Sheet;
+  const MenuContent = menuAsDrawer ? DrawerContent : SheetContent;
+  const MenuHeader = menuAsDrawer ? DrawerHeader : SheetHeader;
+  const MenuTitle = menuAsDrawer ? DrawerTitle : SheetTitle;
+  const MenuDescription = menuAsDrawer ? DrawerDescription : SheetDescription;
   const mobileOnlyClass =
     mobileBreakpoint === "xl"
       ? "xl:hidden"
@@ -203,22 +217,31 @@ export default function MobileBoardActionBar({
         )}
       </div>
 
-      <Sheet
+      <MenuRoot
         open={menuOpen}
         onOpenChange={(open) => {
           setMenuOpen(open);
           if (!open) setMenuLevel(null);
         }}
       >
-        <SheetContent
-          side="bottom"
+        <MenuContent
+          {...(menuAsDrawer ? {} : { side: "bottom" as const })}
           className={cn(
-            "max-h-[86dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6",
+            menuAsDrawer
+              ? "h-auto max-h-[86dvh] gap-3 overflow-hidden px-4"
+              : "max-h-[86dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6",
             mobileOnlyClass,
           )}
         >
-          <SheetHeader className="pr-10 text-left">
-            <SheetTitle className="flex items-center gap-2 text-xl">
+          <MenuHeader
+            className={cn(
+              "text-left",
+              menuAsDrawer ? "shrink-0 px-0 pb-0" : "pr-10",
+            )}
+          >
+            <MenuTitle
+              className={cn("flex items-center gap-2", !menuAsDrawer && "text-xl")}
+            >
               {menuLevel && (
                 <button
                   type="button"
@@ -230,14 +253,21 @@ export default function MobileBoardActionBar({
                 </button>
               )}
               {menuLevel?.title ?? "Board actions"}
-            </SheetTitle>
-            <SheetDescription>
+            </MenuTitle>
+            <MenuDescription>
               {menuLevel?.description ??
                 "Keep the board in view. Choose an action, then return here when you are done."}
-            </SheetDescription>
-          </SheetHeader>
+            </MenuDescription>
+          </MenuHeader>
 
-          <div className="mt-5">
+          <div
+            className={
+              menuAsDrawer
+                ? "min-h-0 touch-pan-y overflow-y-auto overscroll-contain pb-[calc(12px+env(safe-area-inset-bottom))]"
+                : "mt-5"
+            }
+            data-vaul-no-drag={menuAsDrawer ? "" : undefined}
+          >
             {menuLevel ? (
               <div className="space-y-2">
                 {menuLevel.actions.map((action) => {
@@ -314,17 +344,17 @@ export default function MobileBoardActionBar({
                 })}
               </div>
             )}
-          </div>
 
-          <button
-            type="button"
-            onClick={() => setMenuOpen(false)}
-            className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-xl border border-border bg-muted/60 text-sm font-bold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            Return to board
-          </button>
-        </SheetContent>
-      </Sheet>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(false)}
+              className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-xl border border-border bg-muted/60 text-sm font-bold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Return to board
+            </button>
+          </div>
+        </MenuContent>
+      </MenuRoot>
     </>
   );
 }
