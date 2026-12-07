@@ -113,7 +113,9 @@ export async function submitGameAction(
       code?: string;
       invalidWords?: string[];
       replacementCount?: number;
+      status: number;
     };
+    error.status = response.status;
     try {
       const body = (await errorBody.json()) as {
         code?: string;
@@ -135,15 +137,20 @@ export async function setPersistedGameRack(
   gameId: string,
   playerId: string,
   tileIds: string[],
+  expectedLastTurnNumber?: number,
 ): Promise<PersistedGame> {
   const response = await authenticatedRequest(
     `/api/games/${encodeURIComponent(gameId)}/rack`,
     {
       method: "POST",
-      body: JSON.stringify({ playerId, tileIds }),
+      body: JSON.stringify({ playerId, tileIds, expectedLastTurnNumber }),
     },
   );
-  if (!response.ok) throw new Error(await readApiError(response));
+  if (!response.ok) {
+    throw Object.assign(new Error(await readApiError(response)), {
+      status: response.status,
+    });
+  }
   return response.json() as Promise<PersistedGame>;
 }
 

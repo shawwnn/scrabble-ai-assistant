@@ -4,6 +4,7 @@ import {
   findRackTileForLetter,
   getAnalysisRackLetters,
   matchesRackLetter,
+  matchBagRackLetters,
 } from "./game-rack";
 
 type TestRackTile = {
@@ -222,5 +223,29 @@ describe("findPendingTileForLetter", () => {
     ],
   ])("%s", (_label, letter, pending, expected) => {
     expect(findPendingTileForLetter(letter, pending)).toBe(expected);
+  });
+});
+
+describe("matchBagRackLetters", () => {
+  it("matches distinct copies in typed order and preserves a blank", () => {
+    const e1 = rackTile("e1", "E");
+    const e2 = rackTile("e2", "E");
+    const j = rackTile("j", "J");
+    const blank = rackTile("blank", "?", true);
+
+    expect(matchBagRackLetters("JEE?", [e1, blank, j, e2])).toEqual({
+      tiles: [j, e1, e2, blank],
+      missing: [],
+    });
+  });
+
+  it("reports exhausted letters without spending a blank or reusing a copy", () => {
+    const e = rackTile("e", "E");
+    const blank = rackTile("blank", "?", true);
+
+    expect(matchBagRackLetters("EEJ", [e, blank])).toEqual({
+      tiles: [e],
+      missing: ["E", "J"],
+    });
   });
 });

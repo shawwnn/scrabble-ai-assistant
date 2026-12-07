@@ -1,6 +1,6 @@
 # Type tiles on mobile during game annotation
 
-**Status** — Proposed
+**Status** — Implemented
 
 ## User story
 
@@ -10,9 +10,9 @@ dragging tiles from the bag to the rack one at a time.
 
 ## Mobile flow
 
-Use **Type tiles** in the existing **Pick Tiles** spot. Open a bottom sheet
-with one text field, a rack preview, and **Apply**. Accept pasted or typed
-letters, repeated letters, and `?` for a blank. Keep the seven-slot rack
+Tap the keyboard icon labeled **Type tiles** at the end of the mobile action
+bar. A bottom sheet opens with one text field, a rack preview, and **Apply**.
+Accept pasted or typed letters, repeated letters, and `?` for a blank. Keep the seven-slot rack
 directly below the board. **Apply** updates the rack and returns to the same
 turn so I can place or analyze the move. **Submit play** records the move.
 
@@ -44,5 +44,5 @@ rack first and the opponent mode becomes available after I save my play.
   cycle through placements for the selected analysis result. **Type tiles**
   is available on the live turn.
 
-When this ships, record the new action and return path in the
-[mobile board action map](mobile-board-action-map.md).
+See the [mobile board action map](mobile-board-action-map.md) for action
+placement and return paths.

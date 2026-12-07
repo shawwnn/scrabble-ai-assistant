@@ -530,6 +530,7 @@ router.post("/:gameId/rack", async (req, res) => {
     const input = (req.body ?? {}) as {
       playerId?: string;
       tileIds?: string[];
+      expectedLastTurnNumber?: number;
     };
     if (!input.playerId || !Array.isArray(input.tileIds))
       return res
@@ -537,6 +538,11 @@ router.post("/:gameId/rack", async (req, res) => {
         .json({ error: "A player and tile selection are required." });
     if (game.currentPlayerId !== input.playerId)
       return res.status(409).json({ error: "It is not this player's turn." });
+    if (
+      input.expectedLastTurnNumber !== undefined &&
+      input.expectedLastTurnNumber !== (game.turns[0]?.turnNumber ?? 0)
+    )
+      return res.status(409).json({ error: "The current turn has changed." });
 
     const player = game.players.find(
       (candidate) => candidate.id === input.playerId,
@@ -693,6 +699,11 @@ router.post("/:gameId/actions", async (req, res) => {
         .json({ error: "A player and action type are required." });
     if (game.currentPlayerId !== input.playerId)
       return res.status(409).json({ error: "It is not this player's turn." });
+    if (
+      input.expectedLastTurnNumber !== undefined &&
+      input.expectedLastTurnNumber !== (game.turns[0]?.turnNumber ?? 0)
+    )
+      return res.status(409).json({ error: "The current turn has changed." });
     const player = game.players.find(
       (candidate) => candidate.id === input.playerId,
     );
@@ -829,6 +840,7 @@ router.post("/:gameId/actions", async (req, res) => {
             )
           )
             return res.status(422).json({
+              code: "tile_inventory_changed",
               error: "Every replacement tile must come from the tile bag.",
             });
           const replacements = replacementTileIds.map((tileId) =>
@@ -947,6 +959,7 @@ router.post("/:gameId/actions", async (req, res) => {
       } else if (placement.tileId) {
         if (!bagTile || usedTileIds.has(bagTile.id))
           return res.status(422).json({
+            code: "tile_inventory_changed",
             error: "An observed tile must come from the tile bag.",
           });
         if (!bagTile.wildcard && bagTile.letter !== letter)
@@ -1016,6 +1029,7 @@ router.post("/:gameId/actions", async (req, res) => {
           )
         )
           return res.status(422).json({
+            code: "tile_inventory_changed",
             error: "Every replacement tile must come from the tile bag.",
           });
         const replacements = replacementTileIds.map((tileId) =>

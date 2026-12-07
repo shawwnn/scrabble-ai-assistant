@@ -495,6 +495,24 @@ describe("private annotated game routes", () => {
     expect(state.turns).toHaveLength(0);
   });
 
+  it("rejects a rack draft from a different turn even for the current player", async () => {
+    const originalBag = [{ id: "bag-a", letter: "A", points: 1 }];
+    const originalRack = [{ id: "rack-e", letter: "E", points: 1 }];
+    state.games[0].bag = originalBag;
+    state.gamePlayers[0].rack = originalRack;
+
+    const response = await request(`/api/games/${gameId}/rack`, {
+      playerId: userPlayerId,
+      expectedLastTurnNumber: 5,
+      tileIds: [originalBag[0].id],
+    });
+
+    expect(response.status).toBe(409);
+    expect(state.games[0].bag).toEqual(originalBag);
+    expect(state.gamePlayers[0].rack).toEqual(originalRack);
+    expect(state.turns).toHaveLength(0);
+  });
+
   it("warns for a word missing from both lists and allows confirmation", async () => {
     state.games[0].bag = [];
     state.gamePlayers[0].rack = [
@@ -620,6 +638,30 @@ describe("private annotated game routes", () => {
       hook: null,
       score: 4,
     });
+  });
+
+  it("reports an inventory conflict for an opponent tile that is no longer available", async () => {
+    state.games[0].current_player_id = opponentPlayerId;
+    state.games[0].bag = [{ id: "bag-t", letter: "T", points: 1 }];
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: opponentPlayerId,
+      expectedLastTurnNumber: 0,
+      placements: [
+        { row: 7, col: 7, tileId: "spent-a", letter: "A" },
+        { row: 7, col: 8, tileId: "bag-t", letter: "T" },
+      ],
+    });
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      code: "tile_inventory_changed",
+    });
+    expect(state.games[0].bag).toEqual([
+      { id: "bag-t", letter: "T", points: 1 },
+    ]);
+    expect(state.turns).toHaveLength(0);
   });
 
   it("treats opponent plays as observed even when a stale rack is persisted", async () => {

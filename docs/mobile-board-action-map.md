@@ -30,11 +30,11 @@ This is a design and implementation map, not a replacement for automated tests. 
 
 The Ongoing Game mobile action bar is a single persistent row with a 1:2:2:1
 flex ratio: icon-only `Menu`, labeled `Analyze`/`Back to results`, the green
-primary `Submit` action, and icon-only `Tile Bag` (or `Pick Tiles` during the
-opponent's turn). `Analyze` uses the blue analysis treatment and `Sparkles` or
-`ArrowLeft`; `Submit` uses the existing green treatment and `Check`.
+primary `Submit` action, and an icon-only `Type tiles` or `Tile Bag` action.
+`Analyze` uses the blue analysis treatment with `Sparkles` or `ArrowLeft`.
+`Submit` uses the green treatment and `Check`.
 
-`Shuffle` and the user's contextual `Pick tiles`/`Tile swap` action live under
+`Shuffle` and the user's contextual `Type tiles`/`Tile swap` action live under
 the `Rack actions` group inside the hamburger menu. Labels truncate within
 their flex slots so the row does not overflow on narrow screens.
 
@@ -166,7 +166,7 @@ and removes all board tiles.
 
 ## Ongoing Game
 
-Primary action: `Submit play` (`Check`).
+The primary mobile action is **Submit** (`Check`).
 
 During the opponent's turn, `Submit play` first opens an explicit opponent-play
 confirmation. Confirming saves the observed turn and returns control to the user;
@@ -194,9 +194,10 @@ Submit play ✓
     │   ├── Pick from bag
     │   │   ├── Select tiles
     │   │   └── Place on my rack
-    │   └── Pick replacement tiles
-    │       ├── Retry picking
-    │       └── Confirm & save
+    │   └── Type replacement tiles
+    │       ├── Type or paste the drawn letters
+    │       ├── Browse bag
+    │       └── Save play
     │
     └── Review & tools ⚙
         ├── Keyboard controls
@@ -214,12 +215,13 @@ Submit play ✓
 Contextual mobile actions:
 
 ```text
-Menu       Analyze ✨ / Back to results ←   Submit ✓   Tile Bag 📦   (user's turn)
-Menu       Analyze ✨ / Back to results ←   Submit ✓   Pick Tiles 📦 (opponent's turn)
+Menu       Analyze ✨ / Back to results ←   Submit ✓   Type tiles ⌨ (rack needs tiles)
+Menu       Analyze ✨ / Back to results ←   Submit ✓   Tile Bag 📦   (rack needs no tiles)
+Menu       Analyze ✨ / Back to results ←   Submit ✓   Type tiles ⌨ (opponent's turn)
 
 Menu → Rack actions:
   Shuffle 🔀
-  Pick tiles 📦 / Tile swap ↔
+  Type tiles ⌨ / Tile swap ↔
 ```
 
 - `Menu` (`Menu` icon) is an icon-only leading action that opens the grouped
@@ -251,17 +253,20 @@ Menu → Rack actions:
   only placements of that word and are disabled while a turn action is
   blocked. Clearing or editing the preview, advancing the turn, or entering
   replay restores the last-play strip. Use **Back to results** to switch words.
-- `Pick Tiles` (`observed-opponent-tiles`) opens the bag picker during
-  the opponent's turn. A confirmed selection replaces the previous temporary
-  observed rack, including when that rack already has seven tiles; opening the
-  picker clears an unsubmitted analysis preview, and the action is disabled
-  only while the game is inactive or an action is loading. It is an amber
-  icon-only trailing action.
-- When it is the user's turn and the saved rack has fewer than seven tiles,
-  the `Rack actions` menu entry becomes `Pick tiles` (`pick-user-rack`) with
-  `PackageOpen`. It opens the user's bag picker directly; after the rack is
-  full, the same menu action returns to `Tile swap` (`tile-swap`). The desktop
-  rack button remains available.
+- **Type tiles** (`observed-opponent-tiles`, `Keyboard`) is the amber trailing
+  action on the opponent's turn. It checks unseen tiles as letters are typed.
+  **Apply** replaces the temporary rack with matched tiles and clears the board
+  draft. **Submit** rechecks the inventory for the tiles actually played.
+- On the user's turn, **Type tiles** (`pick-user-rack`, `Keyboard`) takes
+  the trailing slot while the rack has room and the bag has tiles. It is also
+  available under **Rack actions**. **Apply** saves the matched tiles to the
+  user's rack. A pending move disables user rack entry. Both typed entry
+  actions are unavailable while saving, during replenishment or replay, and
+  once the game ends.
+- **Type replacement tiles** (`replacement-tiles`, `Keyboard`) opens the
+  same sheet while replenishment is pending. **Save play** submits the staged
+  move and draws together. **Browse bag** opens the tile grid from any entry
+  mode. The field and actions are disabled while saving.
 - `Shuffle` (`shuffle-rack`) randomizes the working rack order without changing
   the tiles or the analysis query. It is available on the desktop Turn actions
   panel and under the mobile/tablet `Rack actions` menu when at least two rack
@@ -272,9 +277,9 @@ Menu → Rack actions:
   12px of space below the last row, plus the device safe-area inset. Drag the
   handle down to collapse to 32%, or up to expand again. At 768px and above it
   opens a right-side sheet. The action is available in the desktop Turn
-  actions panel and as the icon-only trailing mobile/tablet action only during
-  the user's turn; it is hidden during the opponent's turn, historical review,
-  and completed views. The inventory is read-only and has no loading state.
+  actions panel. On the user's turn it is the trailing mobile/tablet action
+  whenever rack entry is unnecessary. While **Type tiles** occupies that slot,
+  **Tile Bag** is under **Tiles & bag**. The inventory is read-only.
 - `Tile swap` (`tile-swap`) opens the exchange dialog from the mobile/tablet
   `Rack actions` menu during the user's turn; disabled while a move is pending
   or the rack is empty. The desktop Turn actions panel remains unchanged.
@@ -297,11 +302,8 @@ These actions are part of the board/rack interaction rather than the grouped men
 - View or replenish the rack.
 - Review saved turns with the turn pager.
   Entering history returns draft tiles to the current rack.
-- During the opponent's turn, the labeled amber `Pick Tiles` action in
-  the secondary row opens the bag picker directly; the full observed-rack card
-  remains desktop-only.
-- Shuffle is adjacent to Exchange in desktop Turn actions and remains a direct
-  second-level mobile/tablet action.
+- Shuffle is adjacent to Exchange in desktop Turn actions and appears under
+  **Rack actions** on mobile and tablet.
 
 ### Ongoing Game dialogs and return paths
 
@@ -312,6 +314,7 @@ These actions are part of the board/rack interaction rather than the grouped men
 | Analysis drawer or sheet      | Analyze, `Reanalyze`, select move, load placements, filters, `Back to results`                                                                                      | Dismiss → board; `Back to results` reopens saved results without rerunning analysis                                           |
 | Exchange dialog               | Select rack tiles, exchange                                                                                                                                         | Confirm or close → board                                                                                                      |
 | Opponent play confirmation    | Keep editing or submit the observed play                                                                                                                            | Submit → saved turn and user's turn; keep editing → board                                                                     |
+| Type tiles sheet | Type or paste letters, review the rack preview, apply or save. **Browse bag** opens the tile grid. | Apply, save, or dismiss → board. Dismissing keeps the draft for the same turn. |
 | Bag picker                    | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow                                                | Confirm or close → board                                                                                                      |
 | Tile bag viewer               | Scroll read-only inventory. On mobile, drag the handle to resize.                                                                                                   | Dismiss the drawer or close the right-side sheet → board                                                                      |
 | Replenishment sheet           | Select replacement tiles, retry picking, or confirm & save. Tile selection and both actions are disabled while saving. Confirm requires the full replacement count. | Confirm & save returns to the board. Tap outside the mobile sheet or press Escape to return with replenishment still pending. |

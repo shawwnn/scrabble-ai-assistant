@@ -15,6 +15,7 @@ export type GamePlacementInput = {
 export type GameActionInput = {
   type: GameActionType;
   playerId: string;
+  expectedLastTurnNumber?: number;
   placements?: GamePlacementInput[];
   tileIds?: string[];
   letters?: string[];

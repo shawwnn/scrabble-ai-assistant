@@ -47,3 +47,27 @@ export function findPendingTileForLetter(
       .find(([, tile]) => matchesRackLetter(letter, tile))?.[0] ?? null
   );
 }
+
+/** Match the typed rack to distinct physical tiles in the current inventory. */
+export function matchBagRackLetters<T extends RackLetterTile & { id: string }>(
+  letters: string,
+  bag: ReadonlyArray<T>,
+): { tiles: T[]; missing: string[] } {
+  const tiles: T[] = [];
+  const missing: string[] = [];
+  const usedIds = new Set<string>();
+  for (const letter of letters) {
+    const tile = bag.find(
+      (candidate) =>
+        !usedIds.has(candidate.id) &&
+        (candidate.wildcard ? "?" : candidate.letter.toUpperCase()) === letter,
+    );
+    if (tile) {
+      usedIds.add(tile.id);
+      tiles.push(tile);
+    } else {
+      missing.push(letter);
+    }
+  }
+  return { tiles, missing };
+}
