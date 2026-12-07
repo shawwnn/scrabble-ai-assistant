@@ -1,32 +1,22 @@
 import { useMemo } from "react";
 import type { BoardTile } from "@/lib/game-data";
+import {
+  buildInventoryGroup,
+  type InventoryGroup,
+  type InventoryTile,
+  type TileInventorySource,
+} from "@/lib/tile-bag-inventory";
 import { cn } from "@/lib/utils";
-import { tilePoints } from "@shared/tiles";
 
-type BagTile = {
+type BagTile = TileInventorySource & {
   id: string;
-  letter: string;
   points: number;
-  wildcard?: boolean;
-};
-
-type InventoryTile = {
-  key: string;
-  id?: string;
-  letter: string;
-  points: number;
-  status: "available" | "on-board";
-};
-
-type TileGroup = {
-  label: string;
-  letters: string[];
-  tiles: InventoryTile[];
 };
 
 type Props = {
   bag: ReadonlyArray<BagTile>;
   board: Readonly<Record<string, BoardTile>>;
+  rack?: ReadonlyArray<TileInventorySource>;
   selectedIds: ReadonlyArray<string>;
   selectionLimit: number;
   disabled?: boolean;
@@ -58,73 +48,39 @@ const consonantLetters = [
   "Z",
 ];
 
-function inventoryLetter(tile: BoardTile): string {
-  return tile.wildcard ? "?" : tile.letter;
-}
-
-function buildGroup(
-  label: string,
-  letters: string[],
-  bag: ReadonlyArray<BagTile>,
-  boardCounts: Readonly<Record<string, number>>,
-): TileGroup {
-  const tiles = letters.flatMap((letter) => {
-    const available = bag
-      .filter((tile) => tile.letter === letter)
-      .map<InventoryTile>((tile) => ({
-        key: tile.id,
-        id: tile.id,
-        letter,
-        points: tile.points,
-        status: "available",
-      }));
-    const onBoard = Array.from(
-      { length: boardCounts[letter] ?? 0 },
-      (_, index) => ({
-        key: `board-${letter}-${index}`,
-        letter,
-        points: tilePoints[letter] ?? 0,
-        status: "on-board" as const,
-      }),
-    );
-    return [...available, ...onBoard];
-  });
-
-  return { label, letters, tiles };
-}
-
 function tileAriaLabel(tile: InventoryTile): string {
   if (tile.letter === "?") {
-    return tile.status === "on-board"
+    return tile.status === "seen-board"
       ? "Blank tile, already on the board"
-      : "Blank tile";
+      : tile.status === "seen-rack"
+        ? "Blank tile, already in your rack"
+        : "Blank tile, unseen";
   }
-  return tile.status === "on-board"
-    ? `${tile.letter} tile, already on the board`
-    : `${tile.letter} tile, ${tile.points} point${tile.points === 1 ? "" : "s"}`;
+  if (tile.status === "seen-board")
+    return `${tile.letter} tile, already on the board`;
+  if (tile.status === "seen-rack")
+    return `${tile.letter} tile, already in your rack`;
+  return `${tile.letter} tile, unseen, ${tile.points} point${tile.points === 1 ? "" : "s"}`;
 }
 
 export default function BagTilePicker({
   bag,
   board,
+  rack = [],
   selectedIds,
   selectionLimit,
   disabled = false,
   onToggle,
 }: Props) {
-  const groups = useMemo(() => {
-    const boardCounts: Record<string, number> = {};
-    Object.values(board).forEach((tile) => {
-      const letter = inventoryLetter(tile);
-      boardCounts[letter] = (boardCounts[letter] ?? 0) + 1;
-    });
-
-    return [
-      buildGroup("Vowels", vowelLetters, bag, boardCounts),
-      buildGroup("Consonants", consonantLetters, bag, boardCounts),
-      buildGroup("Blanks", ["?"], bag, boardCounts),
-    ];
-  }, [bag, board]);
+  const groups = useMemo(
+    () =>
+      [
+        buildInventoryGroup("Vowels", vowelLetters, bag, board, rack),
+        buildInventoryGroup("Consonants", consonantLetters, bag, board, rack),
+        buildInventoryGroup("Blanks", ["?"], bag, board, rack),
+      ] satisfies InventoryGroup[],
+    [bag, board, rack],
+  );
 
   return (
     <div
@@ -133,11 +89,11 @@ export default function BagTilePicker({
     >
       <div
         className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/40 p-2"
-        aria-label="Tiles remaining by group"
+        aria-label="Unseen tiles by group"
       >
         {groups.map((group) => {
-          const availableCount = group.tiles.filter(
-            (tile) => tile.status === "available",
+          const unseenCount = group.tiles.filter(
+            (tile) => tile.status === "unseen",
           ).length;
 
           return (
@@ -146,32 +102,32 @@ export default function BagTilePicker({
                 {group.label}
               </p>
               <p className="text-base font-bold text-foreground sm:text-lg">
-                {availableCount}
+                {unseenCount}
               </p>
             </div>
           );
         })}
       </div>
       {groups.map((group) => {
-        const availableCount = group.tiles.filter(
-          (tile) => tile.status === "available",
+        const unseenCount = group.tiles.filter(
+          (tile) => tile.status === "unseen",
         ).length;
 
         return (
           <section
             key={group.label}
-            aria-label={`${group.label}: ${availableCount}`}
+            aria-label={`${group.label}: ${unseenCount} unseen, ${group.tiles.length} total`}
           >
             <h3 className="bag-picker-group-title mb-2 text-xl font-normal tracking-tight text-foreground sm:text-2xl">
               {group.label}
             </h3>
             <div className="bag-tile-grid">
               {group.tiles.map((tile) => {
-                const isOnBoard = tile.status === "on-board";
+                const isSeen = tile.status !== "unseen";
                 const isSelected = Boolean(
                   tile.id && selectedIds.includes(tile.id),
                 );
-                const canSelect = !isOnBoard && !disabled;
+                const canSelect = !isSeen && !disabled;
                 const canToggle =
                   isSelected || selectedIds.length < selectionLimit;
 
@@ -182,16 +138,22 @@ export default function BagTilePicker({
                     disabled={!canSelect}
                     aria-label={tileAriaLabel(tile)}
                     aria-pressed={isSelected}
-                    aria-disabled={!isOnBoard && !canToggle}
+                    aria-disabled={!canSelect || !canToggle}
                     title={
-                      isOnBoard ? "Already placed on the board" : undefined
+                      tile.status === "seen-board"
+                        ? "Already placed on the board"
+                        : tile.status === "seen-rack"
+                          ? "Already in your rack"
+                          : undefined
                     }
                     onClick={() => {
                       if (tile.id && canSelect && canToggle) onToggle(tile.id);
                     }}
                     className={cn(
                       "bag-picker-tile",
-                      isOnBoard && "bag-picker-tile-on-board",
+                      isSeen && "bag-picker-tile-seen",
+                      tile.status === "seen-board" &&
+                        "bag-picker-tile-on-board",
                       isSelected && "bag-picker-tile-selected",
                     )}
                   >
@@ -204,8 +166,8 @@ export default function BagTilePicker({
         );
       })}
       <p className="bag-picker-footnote text-xs text-muted-foreground">
-        Muted tiles are already placed on the board. Tiles currently on a rack
-        are not shown here.
+        Full-color tiles are unseen and remain in the bag. Muted tiles have
+        already been seen on the board or in your rack.
       </p>
     </div>
   );

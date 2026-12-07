@@ -423,10 +423,16 @@
   }
 
   .bag-picker-tile-on-board {
+    opacity: 0.48;
     border-color: #ddd4c4;
     background: #fffdf8;
     color: #9a9aa3;
     box-shadow: 0 3px 0 #e7dfd1;
+    cursor: not-allowed;
+  }
+
+  .bag-picker-tile-seen {
+    opacity: 0.48;
     cursor: not-allowed;
   }
 

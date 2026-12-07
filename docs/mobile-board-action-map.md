@@ -1,7 +1,7 @@
 # Mobile Board Action Map
 
 Status: active UI source of truth  
-Last updated: 2026-12-06  
+Last updated: 2026-12-07
 Scope: mobile and tablet board interactions for Manual Board and Ongoing Game, plus the related board pages.
 
 ## Why this document exists
@@ -174,8 +174,10 @@ Submit play ✓
 Contextual mobile actions:
 
 ```text
-Analyze ✨ / Back to results ←      Shuffle 🔀      Tile Bag 📦      Pick Tiles 📦
+Analyze ✨ / Back to results ←      Shuffle 🔀      Tile Bag 📦   (user's turn)
+Analyze ✨ / Back to results ←      Shuffle 🔀      Pick Tiles 📦 (opponent's turn)
 Menu       Pick tiles 📦 / Tile swap ↔       Submit play ✓   (user's turn)
+Menu       Pick Tiles 📦                         Submit play ✓ (opponent's turn)
 ```
 
 - `Analyze` (`analyze-turn`) opens the analysis sheet; disabled when the game
@@ -200,9 +202,10 @@ Menu       Pick tiles 📦 / Tile swap ↔       Submit play ✓   (user's turn)
   panel and the mobile/tablet secondary row when at least two rack tiles are
   available; it returns immediately to the board.
 - `Tile Bag` (`tile-bag`) opens a read-only bottom/right sheet showing the
-  exact remaining `game.bag` inventory returned by the persisted game API. It
-  is available in the desktop Turn actions panel and the mobile/tablet
-  secondary row while the game is ongoing; it is hidden for historical and
+  complete known inventory: full-color unseen `game.bag` tiles plus muted
+  board and current-user-rack copies. It is available in the desktop Turn
+  actions panel and the mobile/tablet secondary row only during the user's
+  turn; it is hidden during the opponent's turn, historical review, and
   completed views. It does not mutate the bag, has no loading state, and
   closes directly back to the board.
 - `Tile swap` (`tile-swap`) opens the exchange dialog from the primary row
@@ -382,3 +385,10 @@ Whenever an action ability is added, edited, moved, renamed, or deleted:
   `game.bag` inventory instead of the prototype's inferred unseen-tile count.
 - Documented that the viewer is server-backed on load/action refresh, but does
   not subscribe to external Supabase realtime updates.
+
+### 2026-12-07 — Seen tile opacity rules
+
+- Documented that the tile bag preserves every known physical copy.
+- Full-color copies are unseen; board and current-user-rack copies are muted.
+- Documented that the direct Tile Bag action is user-turn-only, while the
+  opponent-turn `Pick Tiles` action remains separate.

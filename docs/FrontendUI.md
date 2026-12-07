@@ -54,10 +54,12 @@ This document outlines the planned frontend screens and core features for the **
 - Scoreboard
 
 ## Tile Bag
-- Remaining tile count
-- Remaining letter distribution
-- Visible (known) letters
-- Unseen (unknown) letters
+- Remaining unseen tile count from the persisted game bag
+- Full-color unseen letter copies
+- Low-opacity known copies from the board and current user's rack
+- Duplicate physical copies remain visible, even when every copy is known
+- The direct Tile Bag viewer is available during the user's turn and hidden
+  during the opponent's turn
 
 ## Gameplay Actions
 - Pass (confirmation modal)

@@ -408,6 +408,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const currentPlayer = game?.players.find(
     (player) => player.id === game.currentPlayerId,
   );
+  const knownUserRack =
+    currentPlayer?.role === "user" ? (currentPlayer.rack ?? []) : [];
   const gameStatusMessage = game
     ? getGameStatusMessage({
         state: "ready",
@@ -430,6 +432,11 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setPageTitle(turnTitle);
     return () => setPageTitle(null);
   }, [game, setPageTitle, turnTitle]);
+
+  useEffect(() => {
+    if (currentPlayer?.role === "user") return;
+    setTileBagOpen(false);
+  }, [currentPlayer?.role]);
 
   const displayedBoard =
     game && navigation.isCurrent
@@ -1222,6 +1229,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         <BagTilePicker
           bag={game.bag}
           board={game.board}
+          rack={knownUserRack}
           selectedIds={bagSelection}
           selectionLimit={bagSelectionLimit}
           disabled={actionLoading}
@@ -1866,13 +1874,15 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           >
             <Shuffle className="h-4 w-4" /> Shuffle
           </Button>
-          <Button
-            variant="outline"
-            className="h-11"
-            onClick={() => setTileBagOpen(true)}
-          >
-            <PackageOpen className="h-4 w-4" /> Tile Bag
-          </Button>
+          {currentPlayer?.role === "user" && (
+            <Button
+              variant="outline"
+              className="h-11"
+              onClick={() => setTileBagOpen(true)}
+            >
+              <PackageOpen className="h-4 w-4" /> Tile Bag
+            </Button>
+          )}
           <Button
             disabled={!canAct}
             variant="outline"
@@ -1905,13 +1915,17 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                   disabled: !canAct || workingRack.length < 2,
                   onClick: shuffleWorkingRack,
                 },
-                {
-                  id: "tile-bag",
-                  label: "Tile Bag",
-                  icon: PackageOpen,
-                  title: "Tile bag",
-                  onClick: () => setTileBagOpen(true),
-                },
+                ...(currentPlayer?.role === "user"
+                  ? [
+                      {
+                        id: "tile-bag",
+                        label: "Tile Bag",
+                        icon: PackageOpen,
+                        title: "Tile bag",
+                        onClick: () => setTileBagOpen(true),
+                      },
+                    ]
+                  : []),
                 ...(currentPlayer?.role === "opponent"
                   ? [
                       {
@@ -1969,7 +1983,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         groups={mobileActionGroups}
         status={!isCompleted && !navigation.isHistorical ? turnPlan : undefined}
       />
-      <Sheet open={tileBagOpen} onOpenChange={setTileBagOpen}>
+      <Sheet
+        open={currentPlayer?.role === "user" && tileBagOpen}
+        onOpenChange={setTileBagOpen}
+      >
         <SheetContent
           side={isMobile ? "bottom" : "right"}
           className={
@@ -1981,15 +1998,16 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           <SheetHeader className="pr-10 text-left">
             <SheetTitle>Tile bag</SheetTitle>
             <SheetDescription>
-              {game.bagCount} tile{game.bagCount === 1 ? "" : "s"} remain in
-              the saved game. This is a read-only view of the server-backed
-              bag inventory.
+              {game.bagCount} unseen tile{game.bagCount === 1 ? "" : "s"} remain
+              in the saved game. Full-color tiles are unseen; muted tiles have
+              already been seen on the board or in your rack.
             </SheetDescription>
           </SheetHeader>
           <div className="mt-5">
             <BagTilePicker
               bag={game.bag}
-              board={{}}
+              board={game.board}
+              rack={knownUserRack}
               selectedIds={[]}
               selectionLimit={0}
               disabled
@@ -2176,6 +2194,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           <BagTilePicker
             bag={game.bag}
             board={game.board}
+            rack={bagPickerMode === "user-rack" ? knownUserRack : []}
             selectedIds={bagSelection}
             selectionLimit={bagSelectionLimit}
             disabled={actionLoading}
