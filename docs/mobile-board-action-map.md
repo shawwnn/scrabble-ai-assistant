@@ -241,7 +241,7 @@ These actions are part of the board/rack interaction rather than the grouped men
 | Exchange dialog | Select rack tiles, exchange | Confirm or close → board |
 | Bag picker | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow | Confirm or close → board |
 | Tile bag viewer | Scroll read-only inventory. On mobile, drag the handle to resize. | Dismiss the drawer or close the right-side sheet → board |
-| Replenishment sheet | Retry picking, confirm & save | Confirm or close → board |
+| Replenishment sheet | Select replacement tiles, retry picking, or confirm & save. Tile selection and both actions are disabled while saving. Confirm requires the full replacement count. | Confirm & save returns to the board. Tap outside the mobile sheet or press Escape to return with replenishment still pending. |
 | Dictionary warning | Continue to replenishment or cancel | Continue → replacement flow; cancel → board |
 | Pass warning | Keep editing or continue/end game | Choice → board/game state |
 | Resign confirmation | Keep playing or resign | Choice → board/game state |

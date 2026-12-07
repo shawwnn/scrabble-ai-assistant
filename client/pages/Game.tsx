@@ -2300,9 +2300,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       >
         <SheetContent
           side="bottom"
+          hideCloseButton
           className="max-h-[92dvh] overflow-y-auto rounded-t-2xl p-4 sm:p-6"
         >
-          <SheetHeader className="pr-14 text-left">
+          <SheetHeader className="text-left">
             <SheetTitle>Confirm replenishment</SheetTitle>
             <SheetDescription className="hidden md:block">
               Check your current rack and preview before saving these tiles.
