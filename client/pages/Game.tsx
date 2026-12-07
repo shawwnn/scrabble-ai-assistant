@@ -315,6 +315,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const location = useLocation();
   const { setPageTitle } = useOutletContext<AppShellOutletContext>();
   const isMobile = useIsMobile();
+  const usesAnalysisSheet = useIsMobile(1280);
   const [game, setGame] = useState<PersistedGame | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -523,6 +524,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     setBagSelection([]);
     setHighlightPickFromBag(false);
     setKeyboardBoardArmed(game.status === "ongoing");
+    setAnalysisOpen(false);
+    setAnalysisHasResults(false);
+    setAnalysisQueryRackSignature("");
     clearSelectionPreview();
   }, [clearSelectionPreview, game]);
 
@@ -532,15 +536,40 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     return () => window.clearTimeout(timeout);
   }, [rackCelebration]);
 
+  const clearPendingMove = useCallback(
+    (showFeedback = true) => {
+      const pendingTiles = Object.values(pending);
+      if (!pendingTiles.length) return;
+      setPending({});
+      setWorkingRack((current) => [
+        ...current,
+        ...pendingTiles.map((tile) => ({
+          id: tile.tileId,
+          letter: tile.wildcard ? "?" : tile.letter,
+          points: tile.points,
+          ...(tile.wildcard ? { wildcard: true } : {}),
+        })),
+      ]);
+      setWildcardKey(null);
+      setSelectedRackId(null);
+      clearSelectionPreview();
+      if (showFeedback) {
+        setFeedback("Pending move cleared. Choose tiles again when ready.");
+      }
+    },
+    [clearSelectionPreview, pending],
+  );
+
   useEffect(() => {
     if (!navigation.isHistorical) return;
-    setPending({});
+    clearPendingMove(false);
     setSelectedRackId(null);
     setWildcardKey(null);
     setHighlightPickFromBag(false);
     setKeyboardBoardArmed(false);
+    setAnalysisOpen(false);
     clearSelectionPreview();
-  }, [clearSelectionPreview, navigation.isHistorical]);
+  }, [clearPendingMove, clearSelectionPreview, navigation.isHistorical]);
 
   const selectRackTile = (tile: Tile) => {
     setSelectedRackId(tile.id);
@@ -722,27 +751,6 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     if (wildcardKey === key) setWildcardKey(null);
     setSelectedRackId(null);
     clearSelectionPreview();
-  };
-
-  const clearPendingMove = (showFeedback = true) => {
-    const pendingTiles = Object.values(pending);
-    if (!pendingTiles.length) return;
-    setPending({});
-    setWorkingRack((current) => [
-      ...current,
-      ...pendingTiles.map((tile) => ({
-        id: tile.tileId,
-        letter: tile.wildcard ? "?" : tile.letter,
-        points: tile.points,
-        ...(tile.wildcard ? { wildcard: true } : {}),
-      })),
-    ]);
-    setWildcardKey(null);
-    setSelectedRackId(null);
-    clearSelectionPreview();
-    if (showFeedback) {
-      setFeedback("Pending move cleared. Choose tiles again when ready.");
-    }
   };
 
   const shuffleWorkingRack = () => {
@@ -1609,7 +1617,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               ? "This saved game is ready for turn-by-turn review."
               : `${currentPlayer?.name ?? "The next player"} is next. Choose the observed tiles below, then save exactly one action.`}
         </div>
-        {!isCompleted && !navigation.isHistorical && !isMobile && (
+        {!isCompleted && !navigation.isHistorical && !usesAnalysisSheet && (
           <GameAnalysisPanel
             board={game.board}
             rack={analysisRack}
@@ -2126,7 +2134,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </div>
         </SheetContent>
       </Sheet>
-      <Sheet open={analysisOpen} onOpenChange={setAnalysisOpen}>
+      <Sheet
+        open={usesAnalysisSheet && analysisOpen}
+        onOpenChange={setAnalysisOpen}
+      >
         <SheetContent
           side="bottom"
           className="max-h-[92dvh] overflow-y-auto rounded-t-3xl p-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 xl:hidden"
@@ -2143,6 +2154,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                 board={game.board}
                 rack={analysisRack}
                 turnKey={analysisTurnKey}
+                autoAnalyze
                 onMoveSelected={loadAnalysisMove}
                 onMoveChosen={() => setAnalysisOpen(false)}
                 onResultsChange={updateAnalysisResults}

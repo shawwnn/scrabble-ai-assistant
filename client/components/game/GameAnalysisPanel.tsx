@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AnalyzeResponse,
   BoardTileInput,
@@ -22,6 +22,7 @@ type Props = {
   turnKey: string;
   onMoveSelected?: (move: Move | null) => void;
   onMoveChosen?: (move: Move) => void;
+  autoAnalyze?: boolean;
   onResultsChange?: (hasResults: boolean, rackSignature?: string) => void;
 };
 
@@ -67,6 +68,7 @@ export default function GameAnalysisPanel({
   board,
   rack,
   turnKey,
+  autoAnalyze = false,
   onMoveSelected,
   onMoveChosen,
   onResultsChange,
@@ -90,6 +92,7 @@ export default function GameAnalysisPanel({
     () => cachedState?.dictionaryIssues ?? [],
   );
   const requestId = useRef(0);
+  const autoAnalysisStarted = useRef(false);
   const onMoveSelectedRef = useRef(onMoveSelected);
   const cacheKeyRef = useRef(cacheKey);
 
@@ -102,22 +105,29 @@ export default function GameAnalysisPanel({
     [data],
   );
 
-  function updateCache(
-    updates: Partial<Omit<CachedAnalysisState, "key">>,
-  ): void {
-    const current =
-      cachedAnalysis?.key === cacheKey
-        ? cachedAnalysis
-        : {
-            key: cacheKey,
-            data: null,
-            selected: null,
-            filteredRecommendation: undefined,
-            error: "",
-            dictionaryIssues: [],
-          };
-    cachedAnalysis = { ...current, ...updates };
-  }
+  const updateCache = useCallback(
+    (updates: Partial<Omit<CachedAnalysisState, "key">>) => {
+      const current =
+        cachedAnalysis?.key === cacheKey
+          ? cachedAnalysis
+          : {
+              key: cacheKey,
+              data: null,
+              selected: null,
+              filteredRecommendation: undefined,
+              error: "",
+              dictionaryIssues: [],
+            };
+      cachedAnalysis = { ...current, ...updates };
+    },
+    [cacheKey],
+  );
+
+  useEffect(() => {
+    return () => {
+      requestId.current += 1;
+    };
+  }, [cacheKey]);
 
   useEffect(() => {
     if (cacheKeyRef.current === cacheKey) return;
@@ -126,6 +136,7 @@ export default function GameAnalysisPanel({
     setData(null);
     setSelected(null);
     setFilteredRecommendation(undefined);
+    setAnalyzing(false);
     setError("");
     setDictionaryIssues([]);
     onResultsChange?.(false);
@@ -139,70 +150,90 @@ export default function GameAnalysisPanel({
     );
   }, [data, onResultsChange]);
 
-  async function runAnalysis(allowInvalidBoardWords = false): Promise<void> {
-    const normalizedRack = currentRackLetters;
-    const rackLetters = normalizedRack.split("");
-    if (!rackLetters.length) {
-      setError("Pick the current rack from the tile bag before analyzing.");
-      return;
-    }
+  const runAnalysis = useCallback(
+    async (allowInvalidBoardWords = false): Promise<void> => {
+      const rackLetters = currentRackLetters.split("");
+      if (!rackLetters.length) {
+        setError("Pick the current rack from the tile bag before analyzing.");
+        return;
+      }
 
-    const currentRequestId = ++requestId.current;
-    setAnalyzing(true);
-    setError("");
-    if (!allowInvalidBoardWords) {
+      autoAnalysisStarted.current = true;
+      const currentRequestId = ++requestId.current;
+      setAnalyzing(true);
+      setError("");
       setDictionaryIssues([]);
       updateCache({ error: "", dictionaryIssues: [] });
-    } else {
-      updateCache({ error: "", dictionaryIssues: [] });
-    }
 
-    try {
-      const result = await requestAnalysis({
-        board: boardToAnalysisInput(board),
-        rack: rackLetters,
-        dictionaries: ["CSW2024", "NWL2023"],
-        limitPerWordLength: 5,
-        allowInvalidBoardWords,
-      });
-      if (currentRequestId !== requestId.current) return;
-      const nextRecommendation = result.recommendation ?? null;
-      setData(result);
-      setFilteredRecommendation(undefined);
-      setSelected(nextRecommendation);
-      updateCache({
-        data: result,
-        selected: nextRecommendation,
-        filteredRecommendation: undefined,
-        error: "",
-        dictionaryIssues: [],
-      });
-      onMoveSelectedRef.current?.(nextRecommendation);
-    } catch (reason) {
-      if (currentRequestId !== requestId.current) return;
-      const issues =
-        reason instanceof AnalysisRequestError ? reason.issues : [];
-      if (dictionaryMismatch(issues) && !allowInvalidBoardWords) {
-        setError(
-          "Some existing board words are not recognized by the selected dictionaries.",
-        );
-        setDictionaryIssues(issues);
-        updateCache({
-          error:
-            "Some existing board words are not recognized by the selected dictionaries.",
-          dictionaryIssues: issues,
+      try {
+        const result = await requestAnalysis({
+          board: boardToAnalysisInput(board),
+          rack: rackLetters,
+          dictionaries: ["CSW2024", "NWL2023"],
+          limitPerWordLength: 5,
+          allowInvalidBoardWords,
         });
-      } else {
-        setDictionaryIssues([]);
-        const message =
-          reason instanceof Error ? reason.message : "Analysis failed.";
-        setError(message);
-        updateCache({ error: message, dictionaryIssues: [] });
+        if (currentRequestId !== requestId.current) return;
+        const nextRecommendation = result.recommendation ?? null;
+        setData(result);
+        setFilteredRecommendation(undefined);
+        setSelected(nextRecommendation);
+        updateCache({
+          data: result,
+          selected: nextRecommendation,
+          filteredRecommendation: undefined,
+          error: "",
+          dictionaryIssues: [],
+        });
+      } catch (reason) {
+        if (currentRequestId !== requestId.current) return;
+        const issues =
+          reason instanceof AnalysisRequestError ? reason.issues : [];
+        if (dictionaryMismatch(issues) && !allowInvalidBoardWords) {
+          setError(
+            "Some existing board words are not recognized by the selected dictionaries.",
+          );
+          setDictionaryIssues(issues);
+          updateCache({
+            error:
+              "Some existing board words are not recognized by the selected dictionaries.",
+            dictionaryIssues: issues,
+          });
+        } else {
+          setDictionaryIssues([]);
+          const message =
+            reason instanceof Error ? reason.message : "Analysis failed.";
+          setError(message);
+          updateCache({ error: message, dictionaryIssues: [] });
+        }
+      } finally {
+        if (currentRequestId === requestId.current) setAnalyzing(false);
       }
-    } finally {
-      if (currentRequestId === requestId.current) setAnalyzing(false);
-    }
-  }
+    },
+    [board, currentRackLetters, updateCache],
+  );
+
+  useEffect(() => {
+    if (
+      !autoAnalyze ||
+      autoAnalysisStarted.current ||
+      data ||
+      dictionaryIssues.length ||
+      !currentRackLetters
+    )
+      return;
+
+    const timeout = window.setTimeout(() => {
+      if (!autoAnalysisStarted.current) void runAnalysis();
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [
+    autoAnalyze,
+    currentRackLetters,
+    data,
+    dictionaryIssues.length,
+    runAnalysis,
+  ]);
 
   useEffect(() => {
     if (data)

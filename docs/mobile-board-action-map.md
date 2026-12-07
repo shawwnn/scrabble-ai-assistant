@@ -180,8 +180,10 @@ Menu       Pick tiles 📦 / Tile swap ↔       Submit play ✓   (user's turn)
 Menu       Pick Tiles 📦                         Submit play ✓ (opponent's turn)
 ```
 
-- `Analyze` (`analyze-turn`) opens the analysis sheet; disabled when the game
-  is read-only, inactive, or no analysis rack is available.
+- `Analyze` (`analyze-turn`, `Sparkles`) opens the analysis sheet and starts
+  analysis on the same tap. It is disabled while a turn action is saving,
+  while replenishment is pending, or when the rack is empty. It is hidden
+  on historical or completed turns. Close the sheet to return to the board.
 - After results exist, the same second-row action is labeled `Back to results`
   (`ArrowLeft`) and reopens the preserved results table. A changed rack
   invalidates the previous query immediately and changes the action back to
@@ -229,6 +231,7 @@ These actions are part of the board/rack interaction rather than the grouped men
 - Choose a blank tile's letter.
 - View or replenish the rack.
 - Review saved turns with the turn pager.
+  Entering history returns draft tiles to the current rack.
 - During the opponent's turn, the labeled amber `Pick Tiles` action in
   the secondary row opens the bag picker directly; the full observed-rack card
   remains desktop-only.
