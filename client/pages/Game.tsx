@@ -2001,7 +2001,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       <Drawer
         open={isMobile && tileBagOpen}
         onOpenChange={setTileBagOpen}
-        snapPoints={[0.8]}
+        snapPoints={[0.45, 0.8]}
+        snapToSequentialPoint
         closeThreshold={0.25}
       >
         <DrawerContent className="h-[80dvh] max-h-[80dvh] gap-3 rounded-t-2xl border-x-0 border-b-0 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
