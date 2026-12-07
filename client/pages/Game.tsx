@@ -339,6 +339,9 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   >(null);
   const [bagSelection, setBagSelection] = useState<string[]>([]);
   const [tileBagOpen, setTileBagOpen] = useState(false);
+  const [tileBagSnapPoint, setTileBagSnapPoint] = useState<
+    number | string | null
+  >(0.8);
   const [highlightPickFromBag, setHighlightPickFromBag] = useState(false);
   const [tilePickerOpen, setTilePickerOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -369,6 +372,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     clear: clearSelectionPreview,
     clearIf: clearSelectionPreviewIf,
   } = useTileSelectionPreview();
+
+  useEffect(() => {
+    if (tileBagOpen) setTileBagSnapPoint(0.8);
+  }, [tileBagOpen]);
 
   useEffect(() => {
     let active = true;
@@ -2000,12 +2007,17 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       </Sheet>
       <Drawer
         open={isMobile && tileBagOpen}
-        onOpenChange={setTileBagOpen}
+        onOpenChange={(open) => {
+          if (open) setTileBagSnapPoint(0.8);
+          setTileBagOpen(open);
+        }}
         snapPoints={[0.32, 0.8]}
+        activeSnapPoint={tileBagSnapPoint}
+        setActiveSnapPoint={setTileBagSnapPoint}
         snapToSequentialPoint
         closeThreshold={0.25}
       >
-        <DrawerContent className="h-[80dvh] max-h-[80dvh] gap-3 rounded-t-2xl border-x-0 border-b-0 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <DrawerContent className="h-[80dvh] max-h-[80dvh] gap-3 overflow-hidden rounded-t-2xl border-x-0 border-b-0 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <DrawerHeader className="shrink-0 px-0 pb-0 text-left">
             <DrawerTitle>Tile bag</DrawerTitle>
             <DrawerDescription>
@@ -2014,7 +2026,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               inventory.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(2rem+env(safe-area-inset-bottom))]">
             <BagTilePicker
               bag={game.bag}
               board={{}}
