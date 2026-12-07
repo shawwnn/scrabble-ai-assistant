@@ -2108,6 +2108,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       <Sheet open={tilePickerOpen} onOpenChange={setTilePickerOpen}>
         <SheetContent
           side="bottom"
+          mobileCloseStyle="handle"
           className="max-h-[82dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] xl:hidden"
         >
           <SheetHeader className="pr-10 text-left">
@@ -2135,6 +2136,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       <Sheet open={keyboardOpen} onOpenChange={setKeyboardOpen}>
         <SheetContent
           side="bottom"
+          mobileCloseStyle="handle"
           className="rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] xl:hidden"
         >
           <SheetHeader className="pr-10 text-left">
@@ -2165,6 +2167,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       >
         <SheetContent
           side="bottom"
+          mobileCloseStyle="handle"
           className="max-h-[92dvh] overflow-y-auto rounded-t-3xl p-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 xl:hidden"
         >
           <SheetHeader className="pr-10 pb-5 text-left sm:pb-0">
@@ -2189,7 +2192,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </SheetContent>
       </Sheet>
       <Dialog open={turnHistoryOpen} onOpenChange={setTurnHistoryOpen}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl p-4 xl:hidden">
+        <DialogContent
+          mobileCloseStyle="handle"
+          className="w-[calc(100%-2rem)] max-w-md rounded-2xl p-4 xl:hidden"
+        >
           <DialogHeader>
             <DialogTitle>Saved turns</DialogTitle>
             <DialogDescription>
@@ -2223,7 +2229,10 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         </DialogContent>
       </Dialog>
       <Dialog open={exchangeOpen} onOpenChange={setExchangeOpen}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl">
+        <DialogContent
+          mobileCloseStyle="handle"
+          className="w-[calc(100%-2rem)] max-w-md rounded-2xl"
+        >
           <DialogHeader>
             <DialogTitle>Exchange tiles</DialogTitle>
             <DialogDescription>
