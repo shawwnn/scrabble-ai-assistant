@@ -77,7 +77,7 @@ export default function AppShell() {
     <div className="min-h-screen bg-background text-foreground">
       <aside
         aria-label="Sidebar navigation"
-        className={`fixed inset-y-0 left-0 z-40 flex w-[min(16rem,calc(100vw-1rem))] flex-col bg-sidebar text-sidebar-foreground transition-transform ${isGame ? "xl:translate-x-0" : "lg:translate-x-0"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(16rem,calc(100vw-1rem))] flex-col bg-sidebar text-sidebar-foreground transition-transform ${isGame ? "xl:translate-x-0" : "lg:translate-x-0"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex h-20 items-center justify-between border-b border-sidebar-border px-7">
           <BrandLockup onClick={() => setMobileOpen(false)} />
@@ -122,7 +122,7 @@ export default function AppShell() {
       </aside>
       {mobileOpen && (
         <button
-          className={`fixed inset-0 z-30 bg-black/30 ${isGame ? "xl:hidden" : "lg:hidden"}`}
+          className={`fixed inset-0 z-40 bg-black/30 ${isGame ? "xl:hidden" : "lg:hidden"}`}
           aria-label="Close navigation"
           onClick={() => setMobileOpen(false)}
         />
