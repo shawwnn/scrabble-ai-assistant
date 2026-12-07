@@ -3,6 +3,9 @@ import { Drawer as DrawerPrimitive } from "vaul";
 
 import { cn } from "@/lib/utils";
 
+const DRAWER_EXPANDED_SNAP_POINT = 0.96;
+const DRAWER_SNAP_POINTS = [0.32, DRAWER_EXPANDED_SNAP_POINT];
+
 const Drawer = ({
   shouldScaleBackground = true,
   ...props
@@ -26,7 +29,7 @@ const DrawerOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Overlay
     ref={ref}
-    className={cn("fixed inset-0 z-50 bg-black/80", className)}
+    className={cn("fixed inset-0 z-50 bg-black/40", className)}
     {...props}
   />
 ));
@@ -35,18 +38,30 @@ DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+>(({ className, children, style, ...props }, ref) => (
   <DrawerPortal>
     <DrawerOverlay />
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-[10px] border bg-background",
+        "fixed inset-x-0 bottom-0 z-50 flex h-[var(--drawer-expanded-height)] flex-col rounded-t-3xl border-t bg-popover text-popover-foreground",
+        // Vaul positions each snap by translating a full-height panel.
+        // Reserve that offset so scrollable content ends at the visible bottom.
+        "data-[vaul-snap-points=true]:h-dvh data-[vaul-snap-points=true]:pb-[var(--snap-point-height,0px)]",
         className,
       )}
+      style={
+        {
+          "--drawer-expanded-height": `${DRAWER_EXPANDED_SNAP_POINT * 100}dvh`,
+          ...style,
+        } as React.CSSProperties
+      }
       {...props}
     >
-      <div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
+      <div
+        aria-hidden="true"
+        className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/80"
+      />
       {children}
     </DrawerPrimitive.Content>
   </DrawerPortal>
@@ -103,6 +118,8 @@ const DrawerDescription = React.forwardRef<
 DrawerDescription.displayName = DrawerPrimitive.Description.displayName;
 
 export {
+  DRAWER_EXPANDED_SNAP_POINT,
+  DRAWER_SNAP_POINTS,
   Drawer,
   DrawerPortal,
   DrawerOverlay,

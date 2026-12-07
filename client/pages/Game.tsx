@@ -30,6 +30,8 @@ import type { AppShellOutletContext } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import {
+  DRAWER_EXPANDED_SNAP_POINT,
+  DRAWER_SNAP_POINTS,
   Drawer,
   DrawerContent,
   DrawerDescription,
@@ -113,9 +115,6 @@ type GameDragSource =
 type PendingGameTile = BoardTile & { tileId: string };
 type PersistedAction = Parameters<typeof submitGameAction>[1];
 type RackCelebration = { tiles: Tile[]; addedTileIds: string[] };
-
-const TILE_BAG_EXPANDED_SNAP_POINT = 0.8;
-const TILE_BAG_SNAP_POINTS = [0.32, TILE_BAG_EXPANDED_SNAP_POINT];
 
 function rackSignature(value: string): string {
   return [...normalizeRack(value)].sort().join("");
@@ -2064,19 +2063,17 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       <Drawer
         open={isMobile && currentPlayer?.role === "user" && tileBagOpen}
         onOpenChange={setTileBagOpen}
-        snapPoints={TILE_BAG_SNAP_POINTS}
-        activeSnapPoint={tileBagSnapPoint ?? TILE_BAG_EXPANDED_SNAP_POINT}
+        snapPoints={DRAWER_SNAP_POINTS}
+        activeSnapPoint={tileBagSnapPoint ?? DRAWER_EXPANDED_SNAP_POINT}
         setActiveSnapPoint={setTileBagSnapPoint}
         snapToSequentialPoint
         closeThreshold={0.25}
       >
-        {/* Vaul translates a full-height drawer down to each snap point. Reserve
-            that same offset so the list ends at the visible bottom edge. */}
         <DrawerContent
-          className="h-dvh gap-3 overflow-hidden rounded-t-2xl border-x-0 border-b-0 p-4 pb-[var(--snap-point-height,0px)]"
+          className="gap-3 overflow-hidden px-4"
           onOpenAutoFocus={() => {
             // Commit the expanded snap once the portaled drawer is mounted.
-            setTileBagSnapPoint(TILE_BAG_EXPANDED_SNAP_POINT);
+            setTileBagSnapPoint(DRAWER_EXPANDED_SNAP_POINT);
           }}
         >
           <DrawerHeader className="shrink-0 px-0 pb-0 text-left">
