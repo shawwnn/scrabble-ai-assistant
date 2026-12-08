@@ -65,6 +65,13 @@ export default function TypedRackSheet({
     : missingTile
       ? unavailableTileMessage(missingTile, observed)
       : "";
+  const turnLabel = observed ? "Opponent’s turn" : "Your turn";
+  const editingLabel = observed ? "Opponent’s played tiles" : "Your rack";
+  const primaryActionLabel = replacing
+    ? "Save play & end turn"
+    : observed
+      ? "Continue to placement"
+      : "Use these tiles";
   const canApply =
     Boolean(bag) &&
     value.length <= limit &&
@@ -85,9 +92,16 @@ export default function TypedRackSheet({
           event.preventDefault();
           inputRef.current?.focus();
         }}
-        className="max-h-[90dvh] overflow-y-auto rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:mx-auto sm:max-w-lg"
+        className="flex max-h-[min(92dvh,42rem)] flex-col overflow-hidden rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:mx-auto sm:max-w-lg"
       >
         <SheetHeader className="pr-10 text-left">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold uppercase tracking-[0.12em] text-primary">
+            <span>{turnLabel}</span>
+            <span aria-hidden="true" className="text-muted-foreground">
+              ·
+            </span>
+            <span className="text-muted-foreground">{editingLabel}</span>
+          </div>
           <SheetTitle>
             {observed
               ? "Type opponent tiles"
@@ -104,7 +118,7 @@ export default function TypedRackSheet({
           </SheetDescription>
         </SheetHeader>
         <form
-          className="mt-4 space-y-3"
+          className="mt-3 min-h-0 space-y-3 overflow-y-auto overscroll-contain pb-1 [scroll-padding-bottom:1rem]"
           onSubmit={(event) => {
             event.preventDefault();
             if (canApply) onApply(tiles.map((tile) => tile.id));
@@ -132,6 +146,7 @@ export default function TypedRackSheet({
           <RackTileRow
             tiles={[...rack, ...tiles.slice(0, limit)]}
             readOnly
+            showEmptySlots={false}
             variant="compact"
             ariaLabel="Rack preview"
             getTileClassName={
@@ -154,9 +169,7 @@ export default function TypedRackSheet({
           >
             {inventoryMessage || feedback}
           </p>
-          <div
-            className={`grid grid-cols-2 gap-2 ${directReplacement ? "sticky bottom-0 bg-background py-1" : ""}`}
-          >
+          <div className="sticky bottom-0 grid grid-cols-2 gap-2 bg-background/95 py-1 backdrop-blur-sm">
             <Button
               type="button"
               variant="outline"
@@ -175,13 +188,7 @@ export default function TypedRackSheet({
                   : "min-h-11"
               }
             >
-              {saving
-                ? "Saving…"
-                : replacing
-                  ? directReplacement
-                    ? "Save play & end turn"
-                    : "Save play"
-                  : "Apply"}
+              {saving ? "Saving…" : primaryActionLabel}
             </Button>
             {directReplacement && (
               <Button

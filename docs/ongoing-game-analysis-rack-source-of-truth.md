@@ -11,15 +11,17 @@ dragging tiles from the bag to the rack one at a time.
 ## Mobile flow
 
 Tap the keyboard icon labeled **Type tiles** at the end of the mobile action
-bar. A bottom sheet opens with one text field, a rack preview, and **Apply**.
+bar. A bottom sheet opens with one text field, a horizontal rack preview, and
+a context-specific primary action.
 Accept pasted or typed letters, repeated letters, and `?` for a blank. Keep the seven-slot rack
-directly below the board. **Apply** updates the rack and returns to the same
-turn so I can place or analyze the move. **Submit play** records the move.
+directly below the board. **Use these tiles** updates the rack and returns to
+the same turn so I can place or analyze the move. **Submit play** records the
+move.
 
 | When | What the input does |
 | --- | --- |
-| **My turn** | Add the letters I drew to the open rack slots. Match each letter to a distinct tile in the game's inventory. If the bag data is unavailable, say so. If the last `E` is already accounted for, show **No E tiles left in the bag** beside the field. Keep my entry editable and save the rack only when the selection is valid. |
-| **Opponent's turn** | Use the letters I actually saw as a temporary rack. Four letters are enough for **JOIN**. Check the loaded inventory as I type. Flag unmatched letters for review and keep them editable. On **Submit play**, recheck the tiles used on the board against the server's current inventory and deduct only those tiles. |
+| **My turn** | Add the letters I drew to the open rack slots. Match each letter to a distinct tile in the game's inventory. If the bag data is unavailable, say so. If the last `E` is already accounted for, show **No E tiles left in the bag** beside the field. Keep my entry editable and save the rack only when the selection is valid. The sheet identifies **Your turn** / **Your rack** and uses **Use these tiles**. |
+| **Opponent's turn** | Use the letters I actually saw as a temporary rack. Four letters are enough for **JOIN**. Check the loaded inventory as I type. Flag unmatched letters for review and keep them editable. The sheet identifies **Opponent’s turn** / **Opponent’s played tiles** and uses **Continue to placement**. On **Submit play**, recheck the tiles used on the board against the server's current inventory and deduct only those tiles. |
 | **After my play** | Reuse the input for the replacement tiles I actually drew. Allow a short rack when the bag runs out, including on later turns. |
 
 The current player determines the input mode on every turn. If the opponent

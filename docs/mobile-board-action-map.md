@@ -205,7 +205,7 @@ Submit play ✓
     │   └── Type replacement tiles
     │       ├── Type or paste the drawn letters
     │       ├── Browse bag
-    │       └── Save play
+    │       └── Save play & end turn
     │
     └── Review & tools ⚙
         ├── Keyboard controls
@@ -271,18 +271,21 @@ Menu → Rack actions:
   replay restores the last-play strip. Use **Back to results** to switch words.
 - **Type tiles** (`observed-opponent-tiles`, `Keyboard`) is the amber trailing
   action on the opponent's turn. It checks unseen tiles as letters are typed.
-  **Apply** replaces the temporary rack with matched tiles and clears the board
-  draft. **Submit** rechecks the inventory for the tiles actually played.
+  The sheet identifies **Opponent’s turn** and **Opponent’s played tiles**.
+  **Continue to placement** replaces the temporary rack with matched tiles and
+  clears the board draft. **Submit** rechecks the inventory for the tiles
+  actually played.
 - On the user's turn, **Add N tiles** (`pick-user-rack`, `Keyboard`) takes
   the primary slot while the rack has room and the bag has tiles. The count
   is limited by the smaller of the empty rack slots and available bag tiles.
   The action bar explains that the rack must be finished before play. The rack
   is read-only and neither Analyze nor manual placement can stage a move
   until then. **Type tiles** under **Rack actions** opens the same sheet.
-  **Apply** saves the matched tiles and returns to the board. Partial saves
-  update the count. An empty bag allows play with a short rack. Both typed
-  entry actions are unavailable while saving, during replenishment or replay,
-  and once the game ends.
+  The sheet identifies **Your turn** and **Your rack**. **Use these tiles**
+  saves the matched tiles and returns to the board. Partial saves update the
+  count. An empty bag allows play with a short rack. Both typed entry actions
+  are unavailable while saving, during replenishment or replay, and once the
+  game ends.
 - **Draw N** opens the replacement sheet directly for a valid user play
   below 1280px. The number is capped by the tiles left in the bag. The board
   and staged play stay editable after **Back to board** or dismissal. The
@@ -340,7 +343,7 @@ These actions are part of the board/rack interaction rather than the grouped men
 | Analysis drawer or sheet      | Analyze, `Reanalyze`, select move, load placements, filters, `Back to results`                                                                                      | Dismiss → board; `Back to results` reopens saved results without rerunning analysis                                           |
 | Exchange dialog               | Select rack tiles, exchange                                                                                                                                         | Confirm or close → board                                                                                                      |
 | Opponent play confirmation    | Keep editing or submit the observed play                                                                                                                            | Submit → saved turn and user's turn; keep editing → board                                                                     |
-| Type tiles sheet | Type or paste letters, review the rack preview, apply or save. **Browse bag** opens the tile grid. | Apply, save, or dismiss → board. Dismissing keeps the draft for the same turn. |
+| Type tiles sheet | Type or paste letters, review the rack preview, use the tiles or save the move. The sheet shows the active turn and whether it edits **Your rack** or **Opponent’s played tiles**. **Browse bag** opens the tile grid. | **Use these tiles**, **Continue to placement**, **Save play & end turn**, or dismiss → board. Dismissing keeps the draft for the same turn. |
 | Bag picker                    | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow                                                | Confirm or close → board                                                                                                      |
 | Tile bag viewer               | Scroll read-only inventory. On mobile, drag the handle to resize.                                                                                                   | Dismiss the drawer or close the right-side sheet → board                                                                      |
 | Replenishment sheet | Enter or browse for the full replacement count, then save the play and draw together. | Save advances the turn. In the direct flow, **Back to board** or dismissal returns to the editable move. |
@@ -359,11 +362,11 @@ follow **#1 → #3 → #2**. The draw check ends the turn.
 
 #### 1. Finish a partial rack
 
-- [ ] Tap **Add 7 tiles**, enter `PAI`, and tap **Apply**. The three letters
+- [ ] Tap **Add 7 tiles**, enter `PAI`, and tap **Use these tiles**. The three letters
   should appear on your rack.
 - [ ] Check that the main button says **Add 4 tiles**, **Analyze** is disabled,
   and the action bar tells you to finish your rack before playing.
-- [ ] Tap **Add 4 tiles**, enter `NTED`, and tap **Apply**. The rack should
+- [ ] Tap **Add 4 tiles**, enter `NTED`, and tap **Use these tiles**. The rack should
   show seven tiles and **Analyze** should become available.
 - [ ] If you have a separate endgame with an empty bag and a short rack,
   confirm you can still analyze, preview a legal move, and submit it.
@@ -485,7 +488,7 @@ provides a concrete regression test for Ongoing Game.
 
 The original seven-tile opening took **23 taps**, including 14 tile picks.
 The current documented default path uses **six button taps and two text entries**.
-It runs through **Add 7 tiles → Apply → Analyze → Preview → Draw 7 →
+It runs through **Add 7 tiles → Use these tiles → Analyze → Preview → Draw 7 →
 Save play & end turn**. Record typing time and optional
 comparisons separately from the tap count.
 

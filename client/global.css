@@ -355,11 +355,14 @@
 
   .rack-tile-row-compact {
     display: flex;
-    flex-wrap: wrap;
-    width: fit-content;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
     max-width: 100%;
-    gap: 0.5rem;
-    padding: 0;
+    gap: clamp(0.35rem, 1.8vw, 0.65rem);
+    overflow-x: auto;
+    padding: 0.2rem 0;
     border: 0;
     background: transparent;
     box-shadow: none;
@@ -397,9 +400,10 @@
   }
 
   .rack-tile-compact {
-    aspect-ratio: auto;
-    width: 2.5rem;
-    height: 3rem;
+    flex: 0 0 clamp(1.9rem, 11cqw, 3.25rem);
+    aspect-ratio: 1;
+    width: clamp(1.9rem, 11cqw, 3.25rem);
+    height: auto;
     border-radius: 0.5rem;
     box-shadow: none;
     font-size: 1.125rem;
