@@ -55,9 +55,11 @@ function rankRowClass(rank: number): string {
   if (rank === 1) return "border-l-4 border-l-amber-400 bg-amber-50/80";
   if (rank === 2) return "border-l-4 border-l-slate-400 bg-slate-50/80";
   if (rank === 3) return "border-l-4 border-l-orange-400 bg-orange-50/80";
-  if (rank <= 5) return "border-l-4 border-l-violet-300 bg-violet-50/50";
-  if (rank <= 7) return "border-l-4 border-l-sky-300 bg-sky-50/50";
-  if (rank <= 10) return "border-l-4 border-l-emerald-300 bg-emerald-50/50";
+  if (rank >= 4 && rank <= 5)
+    return "border-l-4 border-l-violet-300 bg-violet-50/50";
+  if (rank >= 6 && rank <= 7) return "border-l-4 border-l-sky-300 bg-sky-50/50";
+  if (rank >= 8 && rank <= 10)
+    return "border-l-4 border-l-emerald-300 bg-emerald-50/50";
   return "";
 }
 
@@ -66,6 +68,15 @@ function rankBadge(rank: number): string | null {
   if (rank === 2) return silverBadge;
   if (rank === 3) return threeBadge;
   return null;
+}
+
+function RankIndicator({ rank }: { rank: number }) {
+  const badge = rankBadge(rank);
+  return badge ? (
+    <img src={badge} alt={`Rank ${rank}`} className="h-6 w-6 sm:h-7 sm:w-7" />
+  ) : (
+    rank
+  );
 }
 
 function groupSections(
@@ -179,7 +190,6 @@ export default function SuggestionGroupTables({
                       {sectionGroups.map((group) => {
                         const key = `${analysis.dictionary}:${group.id}`;
                         const rank = ranks.get(group.id) ?? 0;
-                        const badge = rankBadge(rank);
                         const isExpanded = expandedKey === key;
                         const isSelected = selectedRowKey === key;
                         const rawPlacements = placements[key] ?? [];
@@ -228,15 +238,7 @@ export default function SuggestionGroupTables({
                                 </button>
                               </td>
                               <td className="px-1.5 py-2 font-semibold sm:px-3">
-                                {badge ? (
-                                  <img
-                                    src={badge}
-                                    alt={`Rank ${rank}`}
-                                    className="h-6 w-6 sm:h-7 sm:w-7"
-                                  />
-                                ) : (
-                                  rank
-                                )}
+                                <RankIndicator rank={rank} />
                               </td>
                               <td className="px-1.5 py-2 font-bold sm:px-3">
                                 <span className="whitespace-nowrap">
@@ -444,7 +446,7 @@ export function CompactSuggestionGroups({
 }: Props) {
   return (
     <div className="space-y-2">
-      {preparedAnalyses.map(({ analysis, groups }) => (
+      {preparedAnalyses.map(({ analysis, groups, ranks }) => (
         <section
           key={analysis.dictionary}
           aria-label={analysis.dictionary}
@@ -466,10 +468,16 @@ export function CompactSuggestionGroups({
                     {length} letters
                   </h4>
                 )}
+                <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center border-b border-border px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+                  <span>Rank</span>
+                  <span className="sr-only">Move</span>
+                  <span className="sr-only">Placements</span>
+                </div>
                 <ul className="divide-y divide-border">
                   {sectionGroups.map((group) => {
                     const key = groupKey(analysis.dictionary, group);
                     const move = group.bestMove;
+                    const rank = ranks.get(group.id) ?? 0;
                     const isExpanded = expandedKey === key;
                     const isLoading = loadingKey === key;
                     const position = placementLabel(move);
@@ -483,13 +491,19 @@ export function CompactSuggestionGroups({
                       : [];
 
                     return (
-                      <li key={key}>
+                      <li key={key} className={rankRowClass(rank)}>
                         <div
                           data-analysis-selected={
                             selectedRowKey === key ? "true" : undefined
                           }
-                          className={`grid grid-cols-[minmax(0,1fr)_2.75rem] items-center ${selectedRowKey === key ? "ring-2 ring-inset ring-primary" : ""}`}
+                          className={`grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center ${selectedRowKey === key ? "ring-2 ring-inset ring-primary" : ""}`}
                         >
+                          <div
+                            className="flex min-h-11 items-center justify-center border-r border-border/60 px-1 font-semibold"
+                            aria-label={`Rank ${rank}`}
+                          >
+                            <RankIndicator rank={rank} />
+                          </div>
                           <MovePreviewButton
                             label={`Preview ${group.word}, ${move.score} points, ${position}`}
                             score={move.score}
