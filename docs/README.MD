@@ -66,7 +66,7 @@ The app opens at `/analyzer`, a temporary overview page for possible Dashboard, 
 
 ### Copy-paste board and rack JSON
 
-Manual mode puts **Paste JSON** first as the primary collapsed control; the reviewed-fixture picker remains available as a secondary collapsed control. Fixture Lab exposes the same loader for pasting a position before reviewing it. In Fixture Lab, **Load JSON** updates the existing board editor; **Save & mark reviewed** then saves that board and rack as the reviewed fixture. The recommended compact format uses human Scrabble coordinates and a rack string:
+On mobile, open **Load JSON** from the clipboard button in the bottom action row, or choose a reviewed fixture under **Menu → Load position**. On desktop, use **Paste JSON** in the sidebar. Fixture Lab uses the same loader. There, **Load JSON** updates the editor and **Save & mark reviewed** saves the board and rack as the reviewed fixture. The compact format uses human Scrabble coordinates and a rack string:
 
 ```json
 {
@@ -85,9 +85,9 @@ The loader also accepts these common variants:
 * Engine row/column lists: `{ "board": [{ "row": 7, "col": 7, "letter": "A" }], "rack": "LITRETO" }` where row and column are zero-based.
 * One-based row/column data when explicitly marked with `"coordinateSystem": "one-based"`.
 
-Rack input can be a compact string, a letter array, or `{ "tiles": [...] }`; use `?` for a blank rack tile. Existing blank board tiles can use `{ "letter": "Q", "blank": true }`. Use **Preview** to validate and see normalized coordinates before **Load JSON** changes the board.
+Rack input can be a compact string, a letter array, or `{ "tiles": [...] }`; use `?` for a blank rack tile. Existing blank board tiles can use `{ "letter": "Q", "blank": true }`. Use **Preview** to validate the position. On mobile, **Review replacement** shows the new position before **Replace position** applies it over an existing board or rack.
 
-Manual Analyzer also has a dedicated **Refresh app** button at the top of the page. It shows the same spinner pattern used by the analyzer's processing actions, briefly changes to **Refreshing…**, and then performs a full page reload. This is easier to reach than the browser navigation controls on a phone or installed PWA. Because this is a full reload, in-memory edits that have not been submitted are discarded.
+On mobile, **Refresh app** lives under **Menu → Board tools**. It asks for confirmation when reloading would discard the current board, rack, or unfinished JSON. On desktop, **Refresh app** is in the header.
 
 After analysis, Results exposes **Edit position**. It returns to Manual Analyzer with the analyzed board and rack restored, clears the old recommendations, and makes the existing Paste JSON, fixture, hotkey, and quick-place controls available again. This keeps position editing in one place instead of duplicating editing controls on the read-only Results screen.
 

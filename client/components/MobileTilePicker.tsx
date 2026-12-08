@@ -5,6 +5,7 @@ type Props = {
   selectedLetter: string;
   canUndo: boolean;
   forceVisible?: boolean;
+  startExpanded?: boolean;
   onSelect: (letter: string) => void;
   onClear: () => void;
   onUndo: () => void;
@@ -14,11 +15,12 @@ export default function MobileTilePicker({
   selectedLetter,
   canUndo,
   forceVisible = false,
+  startExpanded = false,
   onSelect,
   onClear,
   onUndo,
 }: Props) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(startExpanded);
 
   return (
     <section
@@ -122,7 +124,7 @@ export default function MobileTilePicker({
               </button>
             </div>
           </div>
-          <div className="mt-2 grid grid-cols-9 gap-1">
+          <div className={startExpanded ? "mt-2 grid grid-cols-7 gap-1" : "mt-2 grid grid-cols-9 gap-1"}>
             {[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => (
               <button
                 type="button"
@@ -132,7 +134,7 @@ export default function MobileTilePicker({
                   setExpanded(false);
                 }}
                 aria-pressed={selectedLetter === letter}
-                className={`grid h-9 min-w-0 place-items-center rounded-md border text-sm font-bold ${selectedLetter === letter ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}
+                className={`grid ${startExpanded ? "h-11" : "h-9"} min-w-0 place-items-center rounded-md border text-sm font-bold ${selectedLetter === letter ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}
               >
                 {letter}
               </button>

@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import type { AnalyzeResponse, Move } from "@shared/api";
+import type { AnalyzeResponse, DictionaryAnalysis, Move } from "@shared/api";
 import type { BoardTile } from "@/lib/game-data";
 import { loadWordPlacements } from "@/lib/analyzer-analysis";
-import {
-  manualPositionKey,
-  manualPreviewPosition,
-} from "@/lib/manual-analysis";
+import { manualPositionKey } from "@/lib/manual-analysis";
 import {
   groupKey,
   moveKey,
@@ -14,6 +11,7 @@ import {
 } from "@/lib/suggestion-groups";
 
 type Preview = ActiveSuggestionPlacement & {
+  dictionaryAnalysis: DictionaryAnalysis;
   placements: Move[] | null;
   index: number;
   failed?: boolean;
@@ -27,7 +25,6 @@ type Session = {
 export function useManualAnalysis(
   board: Record<string, BoardTile>,
   rack: string,
-  load: (board: Record<string, BoardTile>, rack: string) => void,
 ) {
   const position = manualPositionKey(board, rack);
   const positionRef = useRef(position);
@@ -46,7 +43,7 @@ export function useManualAnalysis(
     update(null);
   }
 
-  // Edits invalidate results; projections performed below update the expected key.
+  // Position edits invalidate results. A preview never edits the source position.
   useEffect(() => {
     if (sessionRef.current && sessionRef.current.expectedPosition !== position)
       reset();
@@ -74,36 +71,32 @@ export function useManualAnalysis(
     update({ data, expectedPosition: positionRef.current, preview: null });
   }
 
-  function project(current: Session, preview: Preview | null) {
-    const next = manualPreviewPosition(current.data, preview?.move ?? null);
-    update({
-      ...current,
-      preview,
-      expectedPosition: manualPositionKey(next.board, next.rack),
-    });
-    load(next.board, next.rack);
-  }
-
   const select: SuggestionSelection = (move, analysis, group) => {
     const current = sessionRef.current;
     if (!current || current.expectedPosition !== positionRef.current) return;
     const preview: Preview = {
       groupKey: groupKey(analysis.dictionary, group),
       move,
+      dictionaryAnalysis: analysis,
       placements: group.placementCount > 1 ? null : [move],
       index: 0,
     };
-    project(current, preview);
-    if (preview.placements) return;
+    update({ ...current, preview });
+    if (!preview.placements) loadPlacements(current, preview);
+  };
 
-    void loadWordPlacements(current.data, analysis, group.word, {
-      keepAlive: true,
-    }).then(
+  function loadPlacements(current: Session, preview: Preview) {
+    void loadWordPlacements(
+      current.data,
+      preview.dictionaryAnalysis,
+      preview.move.word,
+      { keepAlive: true },
+    ).then(
       (placements) => {
         const active = sessionRef.current;
         if (active?.preview !== preview) return;
         const index = placements.findIndex(
-          (item) => moveKey(item) === moveKey(move),
+          (item) => moveKey(item) === moveKey(preview.move),
         );
         update({
           ...active,
@@ -119,7 +112,19 @@ export function useManualAnalysis(
           update({ ...active, preview: { ...preview, failed: true } });
       },
     );
-  };
+  }
+
+  function retryPlacements() {
+    const current = sessionRef.current;
+    if (
+      !current?.preview?.failed ||
+      current.expectedPosition !== positionRef.current
+    )
+      return;
+    const preview = { ...current.preview, failed: false };
+    update({ ...current, preview });
+    loadPlacements(current, preview);
+  }
 
   function cycle(step: -1 | 1) {
     const current = sessionRef.current;
@@ -133,13 +138,16 @@ export function useManualAnalysis(
     const index =
       (preview.index + step + preview.placements.length) %
       preview.placements.length;
-    project(current, { ...preview, index, move: preview.placements[index] });
+    update({
+      ...current,
+      preview: { ...preview, index, move: preview.placements[index] },
+    });
   }
 
   function clearPreview() {
     const current = sessionRef.current;
     if (current && current.expectedPosition === positionRef.current)
-      project(current, null);
+      update({ ...current, preview: null });
   }
 
   return {
@@ -151,6 +159,7 @@ export function useManualAnalysis(
     reset,
     select,
     cycle,
+    retryPlacements,
     clearPreview,
   };
 }

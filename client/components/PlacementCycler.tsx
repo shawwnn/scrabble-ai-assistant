@@ -9,6 +9,7 @@ export type PlacementPreview = {
   failed?: boolean;
   disabled: boolean;
   onCycle: (step: -1 | 1) => void;
+  onRetry?: () => void;
 };
 
 export function PlacementControls({ preview }: { preview: PlacementPreview }) {
@@ -60,9 +61,20 @@ export function PlacementControls({ preview }: { preview: PlacementPreview }) {
           <span className="shrink-0 text-muted-foreground">Only placement</span>
         )
       ) : (
-        <span role="status" className="shrink-0 text-muted-foreground">
-          {preview.failed ? "Placements unavailable" : "Loading placements…"}
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span role="status" className="text-muted-foreground">
+            {preview.failed ? "Placements unavailable" : "Loading placements…"}
+          </span>
+          {preview.failed && preview.onRetry && (
+            <button
+              type="button"
+              className="h-10 rounded-lg px-2 font-bold text-primary"
+              onClick={preview.onRetry}
+            >
+              Retry
+            </button>
+          )}
+        </div>
       )}
     </>
   );

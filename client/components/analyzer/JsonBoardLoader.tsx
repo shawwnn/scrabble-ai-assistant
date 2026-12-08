@@ -11,15 +11,21 @@ type Props = {
   onLoad: (board: Record<string, BoardTile>, rack: string) => void;
   autoFocus?: boolean;
   alwaysExpanded?: boolean;
+  draft?: { value: string; onChange: (value: string) => void };
+  requirePreview?: boolean;
 };
 
 export default function JsonBoardLoader({
   onLoad,
   autoFocus = false,
   alwaysExpanded = false,
+  draft,
+  requirePreview = false,
 }: Props) {
   const [expanded, setExpanded] = useState(true);
-  const [value, setValue] = useState("");
+  const [localValue, setLocalValue] = useState("");
+  const value = draft?.value ?? localValue;
+  const setValue = draft?.onChange ?? setLocalValue;
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState("");
   const [preview, setPreview] = useState<ParsedAnalyzerJson | null>(null);
@@ -111,19 +117,25 @@ export default function JsonBoardLoader({
             autoFocus={autoFocus}
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
+            {!requirePreview && (
+              <button
+                type="button"
+                onClick={previewJson}
+                className="min-h-11 rounded-md border border-input bg-background px-3 text-xs font-semibold"
+              >
+                Preview
+              </button>
+            )}
             <button
               type="button"
-              onClick={previewJson}
-              className="rounded-md border border-input bg-background px-3 py-2 text-xs font-semibold"
+              onClick={requirePreview && !preview ? previewJson : loadJson}
+              className="min-h-11 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground"
             >
-              Preview
-            </button>
-            <button
-              type="button"
-              onClick={loadJson}
-              className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
-            >
-              Load JSON
+              {requirePreview
+                ? preview
+                  ? "Replace position"
+                  : "Review replacement"
+                : "Load JSON"}
             </button>
           </div>
           {preview && (

@@ -73,98 +73,59 @@ Icons are rendered as SVGs through `lucide-react`. The icon should communicate t
 
 ## Manual Board
 
-Primary action: `Analyze board` (`Sparkles`), changing to `Back to results`
-while valid results exist for the current position. Reopening results uses the
-cached summary; it does not run another analysis.
-
-```text
-Analyze board ✨
-└── Menu
-    ├── Build this position
-    │   ├── Pick a tile ✋
-    │   │   └── Tile picker sheet
-    │   │       ├── Type a letter
-    │   │       ├── Choose A–Z or ?
-    │   │       ├── Undo placement
-    │   │       └── Clear selected tile
-    │   ├── Clear board ↩
-    │   └── Analyze board ✨
-    │
-    ├── Load position 📁
-    │   └── Load reviewed fixture 📁
-    │       ├── Choose fixture
-    │       ├── Load fixture
-    │       └── Open Fixture Lab
-    │
-    └── Board tools ⌨
-        ├── Keyboard controls
-        │   ├── Turn hotkeys on/off
-        │   └── View keyboard instructions
-        └── Letter palette 🎨
-            └── Choose A–Z or ?
-```
-
-The mobile action bar places `Load JSON` (`Clipboard`) directly between
-`Menu` and `Analyze board` / `Back to results`. It opens the JSON sheet without entering the
-hamburger menu.
+On mobile and tablet, Manual Board uses a sticky single-row action bar below
+the rack. From left to right it shows **Menu**, **Pick tile** or **Clear**,
+**Add rack**, **Analyze**, or **Results** in the primary slot, and the clipboard
+shortcut for **Load JSON**. **Add rack** is green. **Analyze** and **Results**
+use the blue treatment from Ongoing Game. **Analyzing…** is disabled with a
+spinner. Failed analysis keeps the board and rack and offers **Retry** in the
+same slot. The bar accounts for the bottom safe area.
 
 ### Manual Board layout
 
 ```text
 Manual board title
 ↓
-Placement preview strip (idle hint → word, score, previous/count/next)
+Placement preview (one 44 px row: word and score · previous · position count · next)
 ↓
 Board
 ↓
-Current rack input
+Seven rack slots (Current rack or Remaining rack)
 ↓
-Back to results / Clear preview (when available)
-↓
-Menu / Load JSON / Analyze or Back to results bar
+Menu / Pick tile or Clear / Add rack, Analyze, or Results / Load JSON
 ```
 
-The preview strip sits directly above the board at the board's width on all
-screen sizes. On mobile/tablet it is immediately after the page title. It
-reserves a 44px row while idle, loading, cycling, or displaying an error, so
-cycling never shifts the board. Desktop keyboard, palette, and fixture controls
-stay above this strip in the board column.
+The placement strip sits directly above the board at the board's width. Idle,
+loading, single-placement, failure, and multi-placement states share its 44 px
+height. Selecting a word or an expanded placement closes results and moves
+focus to the strip. Previous and Next cycle within the selected word and
+dictionary, wrap in both directions, and use the loaded placements. Each step
+updates the highlighted tiles, score, count, and remaining rack together.
+A single match shows **Only placement**. A failed lookup keeps the current
+preview and exposes **Retry** in the strip.
 
-Analyze must succeed before a word can be selected. Selecting a word or an
-expanded placement closes results, returns focus/scroll to the preview strip,
-and updates board tiles, score, and remaining rack together. Previous and Next
-cycle only that word and dictionary, wrap in both directions, and make no
-network requests. A single placement shows `Only placement` without arrows.
-Loading shows `Loading placements…`; failure shows `Placements unavailable`
-while retaining the selected board preview. Reselecting the word retries.
+The preview is read-only on the board and rack. **Clear preview** restores the
+source position and keeps results. **Results** reopens the cached results
+with the same filters and expanded row. Changes to the original position,
+including fixture or JSON replacement, invalidate cached analysis. Rack order
+alone does not. Desktop uses its existing sidebar and wide results sheet.
 
-`Back to results` reopens the same results view, including filters and expanded
-rows. `Clear preview` restores the original analyzed board and full rack while
-retaining results. Editing board tiles or rack contents ends the analysis
-session and restores the Analyze action; rack reordering alone does not.
-JSON/fixture loads and Clear board invalidate the session even if a replacement
-position is identical. Clear board during a preview restores the original rack
-and removes all board tiles.
+### Manual Board actions
 
-| Action ID                              | Icon / surface                                                                           | Availability and return                                                                                                   |
-| -------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `analyze`                              | `Sparkles`, Menu → Build this position; primary action bar/sidebar                       | Disabled with spinner while analyzing; success → results drawer below `lg`, right sheet at `lg` and above; errors → board |
-| `manual-results`                       | Text button below rack (desktop: below board); primary action also reads Back to results | Only with valid results; reopens cached results; close → current board                                                    |
-| `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, preview strip                                             | Only after multiple placements load; disabled while analyzing; selection → same board with updated score/count/rack       |
-| `clear-placement-preview`              | Text button beside Back to results                                                       | Only with a selected preview, including loading/error/single states; → original board and rack                            |
-
-### Manual Board dialogs and return paths
-
-| Flow                 | Nested actions                                                | Return path                                                                                     |
-| -------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Tile picker sheet    | Type, choose A–Z/?, undo, clear                               | Close sheet → board                                                                             |
-| JSON sheet           | Preview, load JSON, choose example format                     | Load or close → board                                                                           |
-| Fixture sheet        | Choose fixture, load fixture, open Fixture Lab                | Load or close → board                                                                           |
-| Keyboard sheet       | Turn hotkeys on/off, read instructions                        | Close sheet → board                                                                             |
-| Letter palette sheet | Choose A–Z or ?                                               | Selection closes sheet → board                                                                  |
-| Blank tile dialog    | Choose the blank tile's letter                                | Selection closes dialog → board                                                                 |
-| Dictionary warning   | Analyze anyway or cancel                                      | Continue → analysis; cancel → board                                                             |
-| Analyze results      | Dictionary results, filters, Expand, word/placement selection | Select → preview strip and board; dismiss → existing board; Back to results reopens cached view |
+| Action ID | Icon and surface | Availability, nested flow, and return |
+| --- | --- | --- |
+| `edit-rack` | `Keyboard`, primary when rack is empty and Menu → Build this position. **Edit rack** also appears beside a filled rack. | Opens the focused rack sheet. Type or paste letters, use `?` for a blank, and choose **Use rack** to apply. Back or dismissal returns to the board. |
+| `quick-place` | `Hand`, action bar and Menu → Build this position | Opens the shared picker with A–Z, blanks, typing, undo, and clear selection. Picking a tile closes the sheet. Tap a board square to place it. |
+| `clear-board` | `RotateCcw`, Menu → Build this position and desktop sidebar | Disabled without board tiles or while analyzing. Confirm or cancel. Confirmation clears the board and keeps the source rack. |
+| `analyze` | `Sparkles`, action bar and desktop sidebar | A nonempty rack is required. Opens compact points-first results on mobile/tablet and a right sheet on desktop. Analysis shows a spinner. A dictionary warning offers **Analyze anyway** or **Go back**. A result with no plays offers **Edit rack** on mobile. |
+| `manual-results` | `ArrowLeft`, primary action bar; **Back to results** in desktop controls | Available with current results. Opens the cached drawer or sheet. Dismiss to return to the current board or select a move to preview it. |
+| `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, placement strip | Available when multiple placements are loaded. Same-board return with updated placement, score, and remaining rack. |
+| `clear-placement-preview` | `X` and **Clear** in the action bar; **Clear preview** on desktop | Available during a preview, including loading, error, and single-placement states. Returns to the source board and rack while keeping cached results. |
+| `load-json` | `Clipboard`, trailing action bar button | Opens the JSON sheet. The draft survives dismissal. Review a replacement before applying it to a populated position. Loading returns to the board with a confirmation message. |
+| `fixture` | `FolderOpen`, Menu → Load position | Choose a reviewed fixture. A populated board or rack requires confirmation on mobile. A failed load keeps the selection and shows retry in the sheet. If no fixtures are available, use **Load JSON** or **Open Fixture Lab**. |
+| `keyboard` | `Keyboard`, Menu → Board tools | Opens the keyboard sheet and returns to the board on dismissal. |
+| `refresh-app` | `RefreshCw`, Menu → Board tools on mobile; header on desktop | Mobile refresh asks for confirmation when a board, rack, or JSON draft would be lost. Cancel returns to the board and confirmation reloads the app. |
+| Blank tile letter | Letter grid, blank-tile dialog | Assign A–Z to the blank. Analyze reopens the dialog if an unassigned blank remains. |
 
 ## Ongoing Game
 

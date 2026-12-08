@@ -256,6 +256,12 @@
     gap: 0.5rem;
   }
 
+  @media (max-width: 360px) {
+    .manual-analyzer > .grid > .justify-center > div {
+      gap: 0.25rem;
+    }
+  }
+
   .manual-analyzer > .grid > .justify-center > div > * + * {
     margin-top: 0;
   }

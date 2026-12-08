@@ -37,6 +37,7 @@ export type MobileBoardActionGroup = {
 type Props = {
   mobileBreakpoint?: "md" | "lg" | "xl";
   menuAsDrawer?: boolean;
+  sticky?: boolean;
   mobileLayout?: "stacked" | "single-row";
   secondaryActions?: Array<{
     id: string;
@@ -50,6 +51,7 @@ type Props = {
   secondary?: {
     id?: string;
     label: string;
+    shortLabel?: string;
     icon: LucideIcon;
     onClick: () => void;
     disabled?: boolean;
@@ -72,6 +74,7 @@ type Props = {
     busy?: boolean;
     disabled?: boolean;
     icon: LucideIcon;
+    tone?: "analysis";
     onClick: () => void;
   };
   groups: MobileBoardActionGroup[];
@@ -87,6 +90,7 @@ type MenuLevel = {
 export default function MobileBoardActionBar({
   mobileBreakpoint = "md",
   menuAsDrawer = false,
+  sticky = false,
   mobileLayout = "stacked",
   secondaryActions = [],
   secondary,
@@ -178,7 +182,8 @@ export default function MobileBoardActionBar({
     <>
       <div
         className={cn(
-          "relative z-30 border-t border-border bg-card/95 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgb(15_23_42_/_0.12)] backdrop-blur",
+          "z-30 border-t border-border bg-card/95 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgb(15_23_42_/_0.12)] backdrop-blur",
+          sticky ? "sticky bottom-0" : "relative",
           mobileOnlyClass,
         )}
       >
@@ -241,7 +246,9 @@ export default function MobileBoardActionBar({
                   className="h-4 w-4 shrink-0"
                   aria-hidden="true"
                 />
-                <span className="min-w-0 truncate">{secondary.label}</span>
+                <span className="min-w-0 truncate">
+                  {secondary.shortLabel ?? secondary.label}
+                </span>
               </button>
             )}
             <button
@@ -251,7 +258,10 @@ export default function MobileBoardActionBar({
               disabled={primary.disabled || primary.busy}
               aria-busy={primary.busy}
               className={cn(
-                "inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 max-[360px]:gap-1 max-[360px]:px-2 max-[360px]:text-xs",
+                "inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-4 text-sm font-extrabold text-primary-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 max-[360px]:gap-1 max-[360px]:px-2 max-[360px]:text-xs",
+                primary.tone === "analysis"
+                  ? "bg-sky-700 text-white hover:bg-sky-800"
+                  : "bg-primary hover:bg-primary/90",
                 isSingleRow && "basis-0 flex-[2] overflow-hidden",
               )}
             >
@@ -276,9 +286,14 @@ export default function MobileBoardActionBar({
           </div>
         </div>
         {status && (
-          <p className="mx-auto mt-1.5 max-w-xl truncate text-center text-[11px] font-semibold text-muted-foreground">
+          <div
+            className={cn(
+              "mx-auto mt-1.5 max-w-xl text-center text-[11px] font-semibold text-muted-foreground",
+              !sticky && "truncate",
+            )}
+          >
             {status}
-          </p>
+          </div>
         )}
       </div>
 

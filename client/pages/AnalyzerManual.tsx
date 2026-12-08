@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
   Clipboard,
   FolderOpen,
   Hand,
   Keyboard,
-  Palette,
+  RefreshCw,
   RotateCcw,
   Sparkles,
   X,
@@ -23,8 +24,9 @@ import AnalysisSuggestions, {
   getAnalysisWarnings,
 } from "@/components/analyzer/AnalysisSuggestions";
 import { useManualAnalysis } from "@/hooks/useManualAnalysis";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useHasCoarsePointer, useIsMobile } from "@/hooks/use-mobile";
 import { loadWordPlacements } from "@/lib/analyzer-analysis";
+import { manualPreviewPosition } from "@/lib/manual-analysis";
 import type { BoardTile } from "@/lib/game-data";
 import type { SuggestionSelection } from "@/lib/suggestion-groups";
 import {
@@ -48,6 +50,17 @@ import { tilePoints } from "@shared/tiles";
 import JsonBoardLoader from "@/components/analyzer/JsonBoardLoader";
 import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
 import RackTileRow from "@/components/RackTileRow";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Sheet,
   SheetContent,
@@ -70,12 +83,21 @@ export default function AnalyzerManual() {
   const location = useLocation();
   const navigate = useNavigate();
   const editor = useBoardEditor();
-  const analysis = useManualAnalysis(editor.board, editor.rack, editor.load);
+  const analysis = useManualAnalysis(editor.board, editor.rack);
   const isCompact = useIsMobile(1024);
+  const hasCoarsePointer = useHasCoarsePointer();
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
   const returnToPreview = useRef(false);
   const { data, preview } = analysis;
+  const projected = useMemo(
+    () => (data && preview ? manualPreviewPosition(data, preview.move) : null),
+    [data, preview?.move],
+  );
+  const rackValue = projected?.rack ?? editor.rack;
+  const hasRack = Boolean(normalizeRack(editor.rack));
+  const hasBoardTiles = Object.keys(editor.board).length > 0;
+  const canDragBoard = !preview && !hasCoarsePointer;
   const analyses = useMemo(
     () => (data ? getAnalysisComparisons(data) : []),
     [data],
@@ -84,14 +106,20 @@ export default function AnalyzerManual() {
     () => getAnalysisWarnings(analyses),
     [analyses],
   );
-  useAnalyzerWarmup(Boolean(normalizeRack(editor.rack)));
+  useAnalyzerWarmup(hasRack);
   const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [fixtureNames, setFixtureNames] = useState<string[]>([]);
   const [fixtureReviewStatus, setFixtureReviewStatus] = useState<
     Record<string, boolean>
   >({});
   const [selectedFixture, setSelectedFixture] = useState("");
+  const [fixtureListState, setFixtureListState] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
+  const [fixtureListAttempt, setFixtureListAttempt] = useState(0);
+  const [fixtureError, setFixtureError] = useState("");
   const [loadingFixture, setLoadingFixture] = useState(false);
   const [loadedFixture, setLoadedFixture] = useState("");
   const [dictionaryOverrideIssues, setDictionaryOverrideIssues] = useState<
@@ -101,8 +129,13 @@ export default function AnalyzerManual() {
   const [tilePickerOpen, setTilePickerOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [jsonOpen, setJsonOpen] = useState(false);
+  const [jsonDraft, setJsonDraft] = useState("");
   const [fixtureOpen, setFixtureOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [rackOpen, setRackOpen] = useState(false);
+  const [rackDraft, setRackDraft] = useState("");
+  const [confirmation, setConfirmation] = useState<
+    "clear" | "refresh" | "fixture" | null
+  >(null);
 
   function loadPosition(board: Record<string, BoardTile>, rack: string) {
     analysis.reset();
@@ -125,14 +158,15 @@ export default function AnalyzerManual() {
         if (cancelled) return;
         setFixtureNames(fixtures);
         setFixtureReviewStatus(reviewed ?? {});
+        setFixtureListState("ready");
       })
       .catch(() => {
-        if (!cancelled) setError("Unable to load reviewed fixtures.");
+        if (!cancelled) setFixtureListState("error");
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fixtureListAttempt]);
 
   useEffect(() => {
     const restore = location.state as ManualRestoreState | null;
@@ -163,9 +197,9 @@ export default function AnalyzerManual() {
 
   async function loadFixture(): Promise<void> {
     if (!selectedFixture) return;
-    setError("");
-    setDictionaryOverrideIssues([]);
+    setFixtureError("");
     setLoadingFixture(true);
+    const stillCurrent = analysis.capture();
     try {
       const response = await fetch(
         `/api/fixtures/${encodeURIComponent(selectedFixture)}`,
@@ -173,10 +207,16 @@ export default function AnalyzerManual() {
       if (!response.ok) throw new Error("Fixture request failed");
       const { fixture } = (await response.json()) as FixtureResponse;
       if (fixture.reviewed !== true) {
-        setError(
+        setFixtureError(
           "This fixture is not reviewed yet. Open Fixture Lab, verify its board coordinates and rack, then choose “Save & mark reviewed” before loading it here.",
         );
         setLoadedFixture("");
+        return;
+      }
+      if (!stillCurrent()) {
+        setFixtureError(
+          "Your position changed. Choose Load fixture to try again.",
+        );
         return;
       }
       loadPosition(
@@ -184,13 +224,34 @@ export default function AnalyzerManual() {
         (fixture.rack ?? []).join(""),
       );
       setLoadedFixture(selectedFixture);
+      setError("");
+      setDictionaryOverrideIssues([]);
+      setStatus(`Loaded ${selectedFixture}.`);
       setFixtureOpen(false);
     } catch {
-      setError("Unable to load the selected fixture.");
+      setFixtureError("Unable to load the selected fixture. Try again.");
       setLoadedFixture("");
     } finally {
       setLoadingFixture(false);
     }
+  }
+
+  function openRackEditor() {
+    setRackDraft(editor.rack);
+    setRackOpen(true);
+  }
+
+  function setRack(value: string) {
+    analysis.clearPreview();
+    editor.setSelectedRackIndex(null);
+    editor.setRack(value);
+    setError("");
+    setStatus("");
+  }
+
+  function openTilePicker() {
+    analysis.clearPreview();
+    setTilePickerOpen(true);
   }
 
   async function analyzeCurrentBoard(allowInvalidBoardWords = false) {
@@ -200,12 +261,12 @@ export default function AnalyzerManual() {
       return;
     }
     const rack = normalizeRack(editor.rack).split("");
-    if (
-      Object.values(editor.board).some(
-        (tile) => tile.wildcard && tile.letter === "?",
-      )
-    ) {
+    const unassignedBlank = Object.keys(editor.board).find(
+      (key) => editor.board[key].wildcard && editor.board[key].letter === "?",
+    );
+    if (unassignedBlank) {
       setError("Choose a letter for each blank tile before analyzing.");
+      editor.setWildcardKey(unassignedBlank);
       return;
     }
     const board = Object.entries(editor.board).map(([key, tile]) => {
@@ -219,9 +280,11 @@ export default function AnalyzerManual() {
     });
     if (!rack.length) {
       setError("Enter your rack before analyzing.");
+      if (isCompact) openRackEditor();
       return;
     }
     setError("");
+    setStatus("");
     if (!allowInvalidBoardWords) setDictionaryOverrideIssues([]);
     setAnalyzing(true);
     analysis.reset();
@@ -262,11 +325,11 @@ export default function AnalyzerManual() {
   }
 
   function clearBoard(): void {
-    if (preview && data) editor.setRack(data.rack.join(""));
     analysis.reset();
     setAnalysisOpen(false);
     editor.clearBoard();
     setError("");
+    setStatus("Board cleared.");
     setDictionaryOverrideIssues([]);
     setSelectedFixture("");
     setLoadedFixture("");
@@ -287,13 +350,30 @@ export default function AnalyzerManual() {
     event.preventDefault();
     returnToPreview.current = false;
     previewRef.current?.focus({ preventScroll: true });
-    previewRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    previewRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: "smooth",
+    });
   }
 
   const resultsPanel = data && (
     <AnalysisSuggestions
       data={data}
       viewKey="manual-board"
+      compact={isCompact}
+      emptyAction={
+        isCompact && (
+          <Button
+            variant="outline"
+            onClick={() => {
+              setAnalysisOpen(false);
+              openRackEditor();
+            }}
+          >
+            Edit rack
+          </Button>
+        )
+      }
       activePlacement={preview ?? undefined}
       onSelect={selectPlacement}
       onLoadPlacements={(dictionary, word) => {
@@ -335,23 +415,23 @@ export default function AnalyzerManual() {
             ? `Selected ${editor.selectedLetter}. Return to the board to place it.`
             : "Choose a letter once, then tap board squares to place it.",
           icon: Hand,
-          onSelect: () => setTilePickerOpen(true),
+          onSelect: openTilePicker,
         },
         {
           id: "clear-board",
           label: "Clear board",
           description: "Remove placed tiles and reset the current position.",
           icon: RotateCcw,
-          disabled: Object.keys(editor.board).length === 0 || analyzing,
-          onSelect: clearBoard,
+          destructive: true,
+          disabled: !hasBoardTiles || analyzing,
+          onSelect: () => setConfirmation("clear"),
         },
         {
-          id: "analyze",
-          label: data ? "Back to results" : "Analyze board",
-          description: "Find the best moves for the current rack and board.",
-          icon: Sparkles,
+          id: "edit-rack",
+          label: "Edit rack",
+          icon: Keyboard,
           disabled: analyzing,
-          onSelect: () => void analyzeCurrentBoard(),
+          onSelect: openRackEditor,
         },
       ],
     },
@@ -386,18 +466,22 @@ export default function AnalyzerManual() {
           onSelect: () => setKeyboardOpen(true),
         },
         {
-          id: "palette",
-          label: "Letter palette",
-          description: "Choose a letter from the full A–Z palette.",
-          icon: Palette,
-          onSelect: () => setPaletteOpen(true),
+          id: "refresh-app",
+          label: "Refresh app",
+          description: "Reload the app.",
+          icon: RefreshCw,
+          onSelect: () => {
+            if (hasRack || hasBoardTiles || jsonDraft)
+              setConfirmation("refresh");
+            else window.location.reload();
+          },
         },
       ],
     },
   ];
 
   return (
-    <section className="manual-analyzer min-w-0 space-y-6 lg:pb-0">
+    <section className="manual-analyzer min-w-0 space-y-3 lg:space-y-6">
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(360px,420px)_minmax(0,1fr)] lg:items-start">
         <aside className="order-first hidden h-fit space-y-4 rounded-2xl border-2 border-primary/20 bg-card p-4 shadow-sm shadow-primary/5 lg:sticky lg:top-24 lg:block">
           <JsonBoardLoader
@@ -432,7 +516,7 @@ export default function AnalyzerManual() {
               Rack letters
               <RackInputTiles
                 value={editor.rack}
-                onChange={editor.setRack}
+                onChange={setRack}
                 className="mt-2 h-11 text-base"
               />
             </label>
@@ -440,14 +524,15 @@ export default function AnalyzerManual() {
               primaryLabel={data ? "Back to results" : "Analyze"}
               primaryType="submit"
               primaryBusy={analyzing}
-              onClear={clearBoard}
+              onClear={() => setConfirmation("clear")}
               clearDisabled={
                 analyzing || Object.keys(editor.board).length === 0
               }
             />
           </form>
           <RackTileRow
-            value={editor.rack}
+            value={rackValue}
+            readOnly={Boolean(preview)}
             selectedIndex={editor.selectedRackIndex}
             draggedIndex={editor.draggedRackIndex}
             dragTarget={editor.dragState?.target}
@@ -547,7 +632,7 @@ export default function AnalyzerManual() {
                         onChange={(event) => {
                           setSelectedFixture(event.target.value);
                           setLoadedFixture("");
-                          setError("");
+                          setFixtureError("");
                         }}
                         className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm"
                         disabled={!fixtureNames.length || loadingFixture}
@@ -593,12 +678,12 @@ export default function AnalyzerManual() {
                           </Link>
                         </>
                       )}
-                    {error && (
+                    {fixtureError && (
                       <p
                         role="alert"
                         className="break-words rounded-lg bg-rose-50 p-3 text-xs font-semibold leading-5 text-rose-700"
                       >
-                        {error}
+                        {fixtureError}
                       </p>
                     )}
                   </div>
@@ -615,9 +700,13 @@ export default function AnalyzerManual() {
                 message={
                   analyzing
                     ? "Analyzing board…"
-                    : data
-                      ? "Choose a word from results to preview placements."
-                      : "Analyze board, then choose a word to preview."
+                    : editor.selectedLetter
+                      ? `Selected ${editor.selectedLetter} · tap a square`
+                      : data
+                        ? "Choose a word from results."
+                        : hasRack
+                          ? "Analyze to find a play."
+                          : "Add a rack to analyze this board."
                 }
                 preview={
                   preview
@@ -629,6 +718,7 @@ export default function AnalyzerManual() {
                         failed: preview.failed,
                         disabled: analyzing,
                         onCycle: analysis.cycle,
+                        onRetry: analysis.retryPlacements,
                       }
                     : undefined
                 }
@@ -636,33 +726,59 @@ export default function AnalyzerManual() {
             </div>
             <div className="w-full min-w-0">
               <ScrabbleBoard
-                board={editor.board}
+                board={projected?.board ?? editor.board}
                 affectedKeys={preview?.move.tiles.map(
                   (tile) => `${tile.row},${tile.col}`,
                 )}
                 validationStatus={preview ? "valid" : "unchanged"}
-                onCellClick={editor.clickCell}
-                onCellDrop={editor.dropTile}
-                onBoardTileDragStart={editor.setDraggedBoardKey}
-                onBoardTilePointerDown={(key, event) =>
-                  editor.startPointerDrag({ kind: "board", key }, event)
+                onCellClick={preview ? undefined : editor.clickCell}
+                onCellDrop={canDragBoard ? editor.dropTile : undefined}
+                onBoardTileDragStart={
+                  canDragBoard ? editor.setDraggedBoardKey : undefined
+                }
+                onBoardTilePointerDown={
+                  canDragBoard
+                    ? (key, event) =>
+                        editor.startPointerDrag({ kind: "board", key }, event)
+                    : undefined
                 }
                 shouldSuppressClick={editor.consumeSuppressedClick}
                 dragState={editor.dragState}
               />
             </div>
-            <section className="rounded-2xl border border-primary/20 bg-card p-3 shadow-sm lg:hidden">
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Current rack
-              </p>
-              <RackInputTiles
-                value={editor.rack}
-                onChange={editor.setRack}
-                className="mt-3 h-11 text-base"
+            <section className="min-w-0 lg:hidden">
+              <div className="flex min-h-8 items-center justify-between gap-2 px-1 max-[360px]:min-h-6">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {preview ? "Remaining rack" : "Current rack"}
+                </p>
+                {!preview && hasRack && (
+                  <button
+                    type="button"
+                    className="min-h-9 rounded-md px-2 text-xs font-bold text-primary max-[360px]:min-h-7"
+                    onClick={openRackEditor}
+                  >
+                    Edit rack
+                  </button>
+                )}
+              </div>
+              <RackTileRow
+                value={rackValue}
+                className="max-[360px]:max-w-[17.5rem]"
+                ariaLabel={
+                  preview ? "Remaining rack tiles" : "Current rack tiles"
+                }
+                readOnly={Boolean(preview)}
+                selectedIndex={editor.selectedRackIndex}
+                onSelectIndex={(index) => {
+                  editor.setSelectedLetter("");
+                  editor.setSelectedRackIndex(
+                    editor.selectedRackIndex === index ? null : index,
+                  );
+                }}
               />
             </section>
             {data && (
-              <div className="flex min-w-0 flex-wrap gap-2">
+              <div className="hidden min-w-0 flex-wrap gap-2 lg:flex">
                 <button
                   type="button"
                   data-action-id="manual-results"
@@ -688,28 +804,47 @@ export default function AnalyzerManual() {
       </div>
       <MobileBoardActionBar
         mobileBreakpoint="lg"
+        menuAsDrawer
+        mobileLayout="single-row"
+        sticky
         primary={{
-          label: data ? "Back to results" : "Analyze board",
+          id: data ? "manual-results" : hasRack ? "analyze" : "edit-rack",
+          label: data
+            ? "Results"
+            : hasRack
+              ? error
+                ? "Retry"
+                : "Analyze"
+              : "Add rack",
+          tone: hasRack ? "analysis" : undefined,
           busy: analyzing,
           busyLabel: "Analyzing…",
           disabled: analyzing,
-          icon: Sparkles,
-          onClick: () => void analyzeCurrentBoard(),
+          icon: data ? ArrowLeft : hasRack ? Sparkles : Keyboard,
+          onClick: hasRack ? () => void analyzeCurrentBoard() : openRackEditor,
         }}
         secondary={{
+          id: preview ? "clear-placement-preview" : "quick-place",
+          label: preview ? "Clear preview" : "Pick tile",
+          shortLabel: preview ? "Clear" : undefined,
+          icon: preview ? X : Hand,
+          onClick: preview ? analysis.clearPreview : openTilePicker,
+        }}
+        trailing={{
+          id: "load-json",
           label: "Load JSON",
           icon: Clipboard,
           onClick: () => setJsonOpen(true),
         }}
         groups={mobileActionGroups}
         status={
-          error ||
-          (preview
-            ? `Previewing ${preview.move.word} · ${preview.move.score} points`
-            : "") ||
-          (editor.selectedLetter
-            ? `Selected ${editor.selectedLetter} · tap a board square`
-            : "Board ready · use Menu for setup and tools")
+          error ? (
+            <p role="alert" className="text-destructive">
+              {error}
+            </p>
+          ) : status ? (
+            <p role="status">{status}</p>
+          ) : undefined
         }
       />
       {isCompact ? (
@@ -720,12 +855,12 @@ export default function AnalyzerManual() {
           >
             <DrawerHeader className="relative shrink-0 px-0 pb-0 pr-10 text-left">
               <DrawerTitle>Manual board results</DrawerTitle>
-              <DrawerDescription>
+              <DrawerDescription className="sr-only">
                 Choose a word to preview its placements on your board.
               </DrawerDescription>
               <DrawerClose
                 aria-label="Close results"
-                className="absolute right-0 top-2 grid size-9 place-items-center rounded-lg border border-border"
+                className="absolute right-0 top-0 grid size-11 place-items-center rounded-lg border border-border"
               >
                 <X className="size-4" aria-hidden="true" />
               </DrawerClose>
@@ -757,6 +892,47 @@ export default function AnalyzerManual() {
           </SheetContent>
         </Sheet>
       )}
+      <Sheet open={rackOpen} onOpenChange={setRackOpen}>
+        <SheetContent
+          side="bottom"
+          mobileCloseStyle="handle"
+          className="max-h-[85dvh] overflow-y-auto rounded-t-3xl px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-0 lg:hidden"
+        >
+          <SheetHeader className="mt-3 text-left">
+            <SheetTitle>{hasRack ? "Edit rack" : "Add rack"}</SheetTitle>
+            <SheetDescription>
+              Type or paste up to seven letters. Use ? for a blank.
+            </SheetDescription>
+          </SheetHeader>
+          <form
+            className="mt-4 space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setRack(rackDraft);
+              setRackOpen(false);
+            }}
+          >
+            <RackInputTiles
+              value={rackDraft}
+              onChange={setRackDraft}
+              className="h-11 text-base"
+              autoFocus
+            />
+            <RackTileRow
+              value={rackDraft}
+              ariaLabel="Rack draft tiles"
+              readOnly
+            />
+            <Button
+              type="submit"
+              className="min-h-11 w-full"
+              disabled={!hasRack && !rackDraft}
+            >
+              Use rack
+            </Button>
+          </form>
+        </SheetContent>
+      </Sheet>
       <Sheet open={tilePickerOpen} onOpenChange={setTilePickerOpen}>
         <SheetContent
           side="bottom"
@@ -771,11 +947,13 @@ export default function AnalyzerManual() {
           </SheetHeader>
           <div className="mt-5">
             <MobileTilePicker
+              startExpanded
               selectedLetter={editor.selectedLetter}
               canUndo={editor.canUndo}
               onSelect={(letter) => {
                 editor.setSelectedLetter(letter);
                 editor.setSelectedRackIndex(null);
+                setTilePickerOpen(false);
               }}
               onClear={() => editor.setSelectedLetter("")}
               onUndo={editor.undoLastPlacement}
@@ -804,39 +982,6 @@ export default function AnalyzerManual() {
           </div>
         </SheetContent>
       </Sheet>
-      <Sheet open={paletteOpen} onOpenChange={setPaletteOpen}>
-        <SheetContent
-          side="bottom"
-          className="rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:hidden"
-        >
-          <SheetHeader className="pr-10 text-left">
-            <SheetTitle>Letter palette</SheetTitle>
-            <SheetDescription>
-              Pick a letter once, then tap one or more board squares.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="mt-5 grid grid-cols-7 gap-2 sm:grid-cols-9">
-            {[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "?"].map((letter) => (
-              <button
-                type="button"
-                key={letter}
-                onClick={() => {
-                  editor.setSelectedLetter(letter);
-                  editor.setSelectedRackIndex(null);
-                  setPaletteOpen(false);
-                }}
-                aria-pressed={
-                  editor.selectedLetter === letter &&
-                  editor.selectedRackIndex === null
-                }
-                className={`grid aspect-square min-w-0 place-items-center rounded-xl border text-base font-bold ${editor.selectedLetter === letter && editor.selectedRackIndex === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}
-              >
-                {letter}
-              </button>
-            ))}
-          </div>
-        </SheetContent>
-      </Sheet>
       <Sheet open={jsonOpen} onOpenChange={setJsonOpen}>
         <SheetContent
           side="bottom"
@@ -852,11 +997,15 @@ export default function AnalyzerManual() {
             <JsonBoardLoader
               autoFocus
               alwaysExpanded
+              draft={{ value: jsonDraft, onChange: setJsonDraft }}
+              requirePreview={hasBoardTiles || hasRack}
               onLoad={(board, rack) => {
                 loadPosition(board, rack);
                 setSelectedFixture("");
                 setLoadedFixture("");
                 setError("");
+                setDictionaryOverrideIssues([]);
+                setStatus("Loaded board and rack from JSON.");
                 setJsonOpen(false);
               }}
             />
@@ -866,8 +1015,7 @@ export default function AnalyzerManual() {
       <Sheet
         open={fixtureOpen}
         onOpenChange={(open) => {
-          setFixtureOpen(open);
-          if (open) setFixtureExpanded(true);
+          if (!loadingFixture) setFixtureOpen(open);
         }}
       >
         <SheetContent
@@ -881,32 +1029,92 @@ export default function AnalyzerManual() {
             </SheetDescription>
           </SheetHeader>
           <div className="mt-5 space-y-3">
-            <select
-              value={selectedFixture}
-              onChange={(event) => {
-                setSelectedFixture(event.target.value);
-                setLoadedFixture("");
-                setError("");
-              }}
-              className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
-              disabled={!fixtureNames.length || loadingFixture}
-            >
-              <option value="">Choose a fixture…</option>
-              {fixtureNames.map((name) => (
-                <option key={name} value={name}>
-                  {name}{" "}
-                  {fixtureReviewStatus[name] ? "· reviewed" : "· needs review"}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={loadFixture}
-              disabled={!selectedFixture || loadingFixture}
-              className="h-11 w-full rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loadingFixture ? "Loading…" : "Load fixture"}
-            </button>
+            {fixtureListState === "loading" && (
+              <p role="status">Loading reviewed fixtures…</p>
+            )}
+            {fixtureListState === "error" && (
+              <div className="space-y-2">
+                <p role="alert" className="text-sm text-destructive">
+                  Unable to load reviewed fixtures.
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setFixtureListState("loading");
+                    setFixtureListAttempt((attempt) => attempt + 1);
+                  }}
+                >
+                  Retry
+                </Button>
+              </div>
+            )}
+            {fixtureListState === "ready" && !fixtureNames.length && (
+              <div className="space-y-2 text-sm">
+                <p>No reviewed fixtures available.</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setFixtureOpen(false);
+                      setJsonOpen(true);
+                    }}
+                  >
+                    Load JSON
+                  </Button>
+                  <Link
+                    to="/analyzer/fixtures"
+                    className="font-semibold text-primary underline"
+                  >
+                    Open Fixture Lab
+                  </Link>
+                </div>
+              </div>
+            )}
+            {fixtureNames.length > 0 && (
+              <>
+                <select
+                  aria-label="Reviewed fixture"
+                  value={selectedFixture}
+                  onChange={(event) => {
+                    setSelectedFixture(event.target.value);
+                    setLoadedFixture("");
+                    setFixtureError("");
+                  }}
+                  className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                  disabled={!fixtureNames.length || loadingFixture}
+                >
+                  <option value="">Choose a fixture…</option>
+                  {fixtureNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name}{" "}
+                      {fixtureReviewStatus[name]
+                        ? "· reviewed"
+                        : "· needs review"}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (hasBoardTiles || hasRack) setConfirmation("fixture");
+                    else void loadFixture();
+                  }}
+                  disabled={!selectedFixture || loadingFixture}
+                  className="h-11 w-full rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {loadingFixture
+                    ? "Loading…"
+                    : fixtureError
+                      ? "Retry load"
+                      : "Load fixture"}
+                </button>
+              </>
+            )}
+            {fixtureError && (
+              <p role="alert" className="text-sm text-destructive">
+                {fixtureError}
+              </p>
+            )}
             {loadedFixture && (
               <p
                 role="status"
@@ -934,11 +1142,57 @@ export default function AnalyzerManual() {
       {error && (
         <p
           role="alert"
-          className="scrabble-board-width mx-auto break-words rounded-lg bg-rose-50 p-3 text-sm font-semibold leading-5 text-rose-700"
+          className="scrabble-board-width mx-auto hidden break-words rounded-lg bg-rose-50 p-3 text-sm font-semibold leading-5 text-rose-700 lg:block"
         >
           {error}
         </p>
       )}
+      <AlertDialog
+        open={confirmation !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmation(null);
+        }}
+      >
+        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmation === "refresh"
+                ? "Refresh app?"
+                : confirmation === "fixture"
+                  ? "Replace this position?"
+                  : "Clear the board?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmation === "refresh"
+                ? "Reloading will discard your current position and any unfinished JSON."
+                : confirmation === "fixture"
+                  ? "The fixture will replace the current board and rack."
+                  : "Remove all placed tiles and keep the current rack."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className={
+                confirmation === "fixture"
+                  ? undefined
+                  : "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              }
+              onClick={() => {
+                if (confirmation === "refresh") window.location.reload();
+                if (confirmation === "clear") clearBoard();
+                if (confirmation === "fixture") void loadFixture();
+              }}
+            >
+              {confirmation === "refresh"
+                ? "Refresh app"
+                : confirmation === "fixture"
+                  ? "Load fixture"
+                  : "Clear board"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <DictionaryWarningDialog
         open={dictionaryOverrideIssues.length > 0}
         issues={dictionaryOverrideIssues}
@@ -959,7 +1213,10 @@ export default function AnalyzerManual() {
         onOpenChange={(open) => {
           if (!open) editor.setWildcardKey(null);
         }}
-        onSelect={editor.chooseWildcardLetter}
+        onSelect={(letter) => {
+          editor.chooseWildcardLetter(letter);
+          setError("");
+        }}
       />
     </section>
   );

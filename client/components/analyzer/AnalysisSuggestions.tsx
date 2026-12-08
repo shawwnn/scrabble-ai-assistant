@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import type {
   AnalyzeResponse,
   DictionaryAnalysis,
@@ -17,6 +17,7 @@ type Props = {
   data: AnalyzeResponse;
   viewKey?: string;
   compact?: boolean;
+  emptyAction?: ReactNode;
   onSelect?: SuggestionSelection;
   activePlacement?: ActiveSuggestionPlacement;
   onLoadPlacements?: (
@@ -43,6 +44,7 @@ export default function AnalysisSuggestions({
   data,
   viewKey,
   compact,
+  emptyAction,
   onSelect,
   activePlacement,
   onLoadPlacements,
@@ -87,9 +89,10 @@ export default function AnalysisSuggestions({
           onFilterCleared={onFilterCleared}
         />
       ) : (
-        <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-          No legal moves were found for this rack.
-        </p>
+        <div className="space-y-3 rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+          <p>No legal moves were found for this rack.</p>
+          {emptyAction}
+        </div>
       )}
     </div>
   );
