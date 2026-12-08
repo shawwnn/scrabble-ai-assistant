@@ -933,19 +933,22 @@ export default function AnalyzerManual() {
           </form>
         </SheetContent>
       </Sheet>
-      <Sheet open={tilePickerOpen} onOpenChange={setTilePickerOpen}>
-        <SheetContent
-          side="bottom"
-          className="max-h-[82dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:hidden"
-        >
-          <SheetHeader className="pr-10 text-left">
-            <SheetTitle>Pick a tile</SheetTitle>
-            <SheetDescription>
-              Choose a letter, then return to the board and tap the square where
-              it belongs.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="mt-5">
+      <Drawer
+        open={isCompact && tilePickerOpen}
+        onOpenChange={setTilePickerOpen}
+        autoFocus
+      >
+        <DrawerContent compact className="px-4">
+          <DrawerHeader className="shrink-0 px-0 pb-3 pt-0 text-left">
+            <DrawerTitle>Pick a tile</DrawerTitle>
+            <DrawerDescription className="sr-only">
+              Choose a letter, then tap a board square to place it.
+            </DrawerDescription>
+          </DrawerHeader>
+          <div
+            data-vaul-no-drag=""
+            className="min-h-0 touch-pan-y overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]"
+          >
             <MobileTilePicker
               startExpanded
               selectedLetter={editor.selectedLetter}
@@ -959,8 +962,8 @@ export default function AnalyzerManual() {
               onUndo={editor.undoLastPlacement}
             />
           </div>
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
       <Sheet open={keyboardOpen} onOpenChange={setKeyboardOpen}>
         <SheetContent
           side="bottom"
@@ -982,18 +985,18 @@ export default function AnalyzerManual() {
           </div>
         </SheetContent>
       </Sheet>
-      <Sheet open={jsonOpen} onOpenChange={setJsonOpen}>
-        <SheetContent
-          side="bottom"
-          className="max-h-[90dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 lg:hidden"
-        >
-          <SheetHeader className="pr-10 text-left">
-            <SheetTitle>Paste board & rack JSON</SheetTitle>
-            <SheetDescription>
-              Load a saved position while keeping the board page underneath.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="mt-5">
+      <Drawer open={isCompact && jsonOpen} onOpenChange={setJsonOpen} autoFocus>
+        <DrawerContent compact className="px-4">
+          <DrawerHeader className="shrink-0 px-0 pb-3 pt-0 text-left">
+            <DrawerTitle>Paste board &amp; rack JSON</DrawerTitle>
+            <DrawerDescription className="sr-only">
+              Load a saved board and rack from JSON.
+            </DrawerDescription>
+          </DrawerHeader>
+          <div
+            data-vaul-no-drag=""
+            className="min-h-0 touch-pan-y overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]"
+          >
             <JsonBoardLoader
               autoFocus
               alwaysExpanded
@@ -1010,8 +1013,8 @@ export default function AnalyzerManual() {
               }}
             />
           </div>
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
       <Sheet
         open={fixtureOpen}
         onOpenChange={(open) => {

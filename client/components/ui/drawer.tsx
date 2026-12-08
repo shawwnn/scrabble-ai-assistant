@@ -35,10 +35,16 @@ const DrawerOverlay = React.forwardRef<
 ));
 DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
 
+type DrawerContentProps = React.ComponentPropsWithoutRef<
+  typeof DrawerPrimitive.Content
+> & {
+  compact?: boolean;
+};
+
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content>
->(({ className, children, style, ...props }, ref) => (
+  DrawerContentProps
+>(({ className, children, compact = false, style, ...props }, ref) => (
   <DrawerPortal>
     <DrawerOverlay />
     <DrawerPrimitive.Content
@@ -48,6 +54,7 @@ const DrawerContent = React.forwardRef<
         // Vaul positions each snap by translating a full-height panel.
         // Reserve that offset so scrollable content ends at the visible bottom.
         "data-[vaul-snap-points=true]:h-dvh data-[vaul-snap-points=true]:pb-[var(--snap-point-height,0px)]",
+        compact && "h-auto max-h-[85dvh] overflow-hidden",
         className,
       )}
       style={
@@ -58,10 +65,22 @@ const DrawerContent = React.forwardRef<
       }
       {...props}
     >
-      <div
-        aria-hidden="true"
-        className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/80"
-      />
+      {compact ? (
+        <DrawerClose
+          aria-label="Close drawer"
+          className="group mx-auto flex h-10 w-32 shrink-0 touch-none items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span
+            aria-hidden="true"
+            className="h-2 w-[100px] rounded-full bg-muted group-hover:bg-muted-foreground/35"
+          />
+        </DrawerClose>
+      ) : (
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/80"
+        />
+      )}
       {children}
     </DrawerPrimitive.Content>
   </DrawerPortal>
