@@ -1798,6 +1798,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       rack={analysisRack}
       turnKey={analysisTurnKey}
       autoAnalyze
+      compactResults={isMobile}
       onMoveSelected={applyAnalysisRecommendation}
       onMoveChosen={selectAnalysisPlacement}
       activePlacement={activePlacementPreview ?? undefined}

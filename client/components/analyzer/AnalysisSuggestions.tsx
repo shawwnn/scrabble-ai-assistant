@@ -16,6 +16,7 @@ import type {
 type Props = {
   data: AnalyzeResponse;
   viewKey?: string;
+  compact?: boolean;
   onSelect?: SuggestionSelection;
   activePlacement?: ActiveSuggestionPlacement;
   onLoadPlacements?: (
@@ -41,6 +42,7 @@ export function getAnalysisWarnings(analyses: DictionaryAnalysis[]): string[] {
 export default function AnalysisSuggestions({
   data,
   viewKey,
+  compact,
   onSelect,
   activePlacement,
   onLoadPlacements,
@@ -77,6 +79,7 @@ export default function AnalysisSuggestions({
         <SuggestionList
           analyses={analyses}
           viewKey={viewKey}
+          compact={compact}
           onSelect={onSelect}
           activePlacement={activePlacement}
           onLoadPlacements={onLoadPlacements}

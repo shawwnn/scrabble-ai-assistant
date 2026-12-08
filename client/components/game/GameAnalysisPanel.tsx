@@ -33,6 +33,7 @@ type Props = {
   ) => boolean;
   activePlacement?: ActiveSuggestionPlacement;
   autoAnalyze?: boolean;
+  compactResults?: boolean;
   onResultsChange?: (hasResults: boolean, rackSignature?: string) => void;
 };
 
@@ -79,6 +80,7 @@ export default function GameAnalysisPanel({
   rack,
   turnKey,
   autoAnalyze = false,
+  compactResults = false,
   onMoveSelected,
   onMoveChosen,
   activePlacement,
@@ -371,6 +373,7 @@ export default function GameAnalysisPanel({
           <AnalysisSuggestions
             data={data}
             viewKey={cacheKey}
+            compact={compactResults}
             onSelect={selectMove}
             activePlacement={activePlacement}
             onLoadPlacements={(dictionary, word) => {

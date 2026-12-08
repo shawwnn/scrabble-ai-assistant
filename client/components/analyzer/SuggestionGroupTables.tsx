@@ -1,5 +1,5 @@
 import type { SuggestionSelection } from "@/lib/suggestion-groups";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { DictionaryAnalysis, Move, WordGroupSummary } from "@shared/api";
 import { formatCoordinate } from "@shared/coordinates";
 import UsedTiles from "@/components/analyzer/UsedTiles";
@@ -7,7 +7,7 @@ import {
   filterSuggestionMoves,
   type TargetedMoveFilter,
 } from "@/lib/suggestion-filtering";
-import { moveKey, sortPlacementMoves } from "@/lib/suggestion-groups";
+import { groupKey, moveKey, sortPlacementMoves } from "@/lib/suggestion-groups";
 import type { SuggestionSortState } from "@/lib/suggestion-sorting";
 import goldBadge from "@/assets/rank-badges/rank-gold.svg";
 import silverBadge from "@/assets/rank-badges/rank-silver.svg";
@@ -383,6 +383,241 @@ export default function SuggestionGroupTables({
                     </tbody>
                   </table>
                 </div>
+              </div>
+            ),
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function placementLabel(move: Move): string {
+  const direction = move.direction === "horizontal" ? "Across" : "Down";
+  return `${formatCoordinate(move.row, move.col)} ${direction}`;
+}
+
+function MovePreviewButton({
+  label,
+  score,
+  onClick,
+  children,
+}: {
+  label: string;
+  score: number;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="grid min-h-11 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+    >
+      <span className="min-w-0 break-words">{children}</span>
+      <span className="whitespace-nowrap text-xs font-semibold tabular-nums">
+        {score} pts
+      </span>
+      <span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
+        Preview
+      </span>
+    </button>
+  );
+}
+
+export function CompactSuggestionGroups({
+  preparedAnalyses,
+  childScoreFilters,
+  childFilter,
+  parentSortState,
+  childSortState,
+  expandedKey,
+  placements,
+  loadingKey,
+  detailError,
+  wordDictionaries,
+  selectedRowKey,
+  onSelect,
+  onSelectParent,
+  onToggleGroup,
+}: Props) {
+  return (
+    <div className="space-y-2">
+      {preparedAnalyses.map(({ analysis, groups }) => (
+        <section
+          key={analysis.dictionary}
+          aria-label={analysis.dictionary}
+          className="min-w-0 rounded-lg border border-border"
+        >
+          <h3 className="rounded-t-lg border-b border-border bg-muted/40 px-2 py-1.5 text-sm font-bold">
+            {analysis.dictionary}
+          </h3>
+          {!groups.length && (
+            <p className="px-3 py-4 text-sm text-muted-foreground">
+              No words match the current filters.
+            </p>
+          )}
+          {groupSections(groups, parentSortState).map(
+            ([length, sectionGroups]) => (
+              <div key={length}>
+                {length > 0 && (
+                  <h4 className="bg-muted/30 px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+                    {length} letters
+                  </h4>
+                )}
+                <ul className="divide-y divide-border">
+                  {sectionGroups.map((group) => {
+                    const key = groupKey(analysis.dictionary, group);
+                    const move = group.bestMove;
+                    const isExpanded = expandedKey === key;
+                    const isLoading = loadingKey === key;
+                    const position = placementLabel(move);
+                    const rows = isExpanded
+                      ? childRows(
+                          placements[key] ?? [],
+                          childFilter,
+                          childScoreFilters,
+                          childSortState,
+                        )
+                      : [];
+
+                    return (
+                      <li key={key}>
+                        <div
+                          data-analysis-selected={
+                            selectedRowKey === key ? "true" : undefined
+                          }
+                          className={`grid grid-cols-[minmax(0,1fr)_2.75rem] items-center ${selectedRowKey === key ? "ring-2 ring-inset ring-primary" : ""}`}
+                        >
+                          <MovePreviewButton
+                            label={`Preview ${group.word}, ${move.score} points, ${position}`}
+                            score={move.score}
+                            onClick={() =>
+                              (onSelectParent ?? onSelect)?.(
+                                move,
+                                analysis,
+                                group,
+                              )
+                            }
+                          >
+                            <span className="block text-sm font-bold leading-tight">
+                              {group.word}
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                              {position}
+                            </span>
+                            {(wordDictionaries.get(group.word) ?? 0) <
+                              preparedAnalyses.length && (
+                              <span className="block text-[11px] text-muted-foreground">
+                                {analysis.dictionary} only
+                              </span>
+                            )}
+                          </MovePreviewButton>
+                          {group.placementCount > 1 && (
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              aria-label={`${isExpanded ? "Collapse" : "Expand"} placements for ${group.word}`}
+                              title={`${group.placementCount} placements`}
+                              onClick={() => onToggleGroup(analysis, group)}
+                              className="inline-flex size-11 items-center justify-center gap-0.5 rounded-md text-xs font-semibold tabular-nums text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                            >
+                              <span aria-hidden="true">
+                                {group.placementCount}
+                              </span>
+                              <ChevronDown
+                                aria-hidden="true"
+                                className={`h-3.5 w-3.5 ${isExpanded ? "rotate-180" : ""}`}
+                              />
+                            </button>
+                          )}
+                        </div>
+                        {isExpanded && (
+                          <div className="border-t border-border bg-muted/30 px-2 py-2">
+                            <p className="px-2 pb-1 text-xs font-semibold">
+                              Placements for {group.word}
+                            </p>
+                            {isLoading && (
+                              <p
+                                role="status"
+                                className="px-2 py-1 text-xs text-muted-foreground"
+                              >
+                                Loading placements…
+                              </p>
+                            )}
+                            {detailError && !loadingKey && (
+                              <p
+                                role="alert"
+                                className="px-2 py-1 text-xs font-medium text-destructive"
+                              >
+                                {detailError}
+                              </p>
+                            )}
+                            {!loadingKey && !detailError && !rows.length && (
+                              <p className="px-2 py-1 text-xs text-muted-foreground">
+                                No placements match the current filters.
+                              </p>
+                            )}
+                            {rows.length > 0 && (
+                              <ul
+                                aria-label={`Placements for ${group.word}`}
+                                className="divide-y divide-border"
+                              >
+                                {rows.map((placement) => {
+                                  const placementKey = moveKey(placement);
+                                  const selected =
+                                    selectedRowKey === `${key}:${placementKey}`;
+                                  const location = placementLabel(placement);
+                                  return (
+                                    <li
+                                      key={placementKey}
+                                      data-analysis-selected={
+                                        selected ? "true" : undefined
+                                      }
+                                      className={
+                                        selected
+                                          ? "ring-2 ring-inset ring-primary"
+                                          : undefined
+                                      }
+                                    >
+                                      <MovePreviewButton
+                                        label={`Preview ${group.word} at ${location}, ${placement.score} points`}
+                                        score={placement.score}
+                                        onClick={() =>
+                                          onSelect?.(placement, analysis, group)
+                                        }
+                                      >
+                                        <span className="block text-xs font-semibold">
+                                          {location}
+                                        </span>
+                                        <span className="block text-[11px] text-muted-foreground">
+                                          Tiles{" "}
+                                          {placement.tiles
+                                            .map((tile) =>
+                                              tile.blank
+                                                ? `${tile.letter} (blank)`
+                                                : tile.letter,
+                                            )
+                                            .join(" ")}
+                                        </span>
+                                        {placement.hooks.length > 0 && (
+                                          <span className="block text-[11px] text-muted-foreground">
+                                            Hooks {hooks(placement)}
+                                          </span>
+                                        )}
+                                      </MovePreviewButton>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             ),
           )}

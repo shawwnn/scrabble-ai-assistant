@@ -6,6 +6,7 @@ import type {
   WordGroupSummary,
 } from "@shared/api";
 import SuggestionGroupTables, {
+  CompactSuggestionGroups,
   type PreparedAnalysis,
 } from "@/components/analyzer/SuggestionGroupTables";
 import {
@@ -36,6 +37,7 @@ import { ArrowLeft, ChevronDown } from "lucide-react";
 type Props = {
   analyses: DictionaryAnalysis[];
   viewKey?: string;
+  compact?: boolean;
   onSelect?: SuggestionSelection;
   activePlacement?: ActiveSuggestionPlacement;
   onLoadPlacements?: (
@@ -113,6 +115,7 @@ function describeTargetFilter(filter: TargetedMoveFilter): string {
 export default function SuggestionList({
   analyses,
   viewKey,
+  compact = false,
   onSelect,
   activePlacement,
   onLoadPlacements,
@@ -162,10 +165,11 @@ export default function SuggestionList({
   );
   const [filterError, setFilterError] = useState("");
   const [filtering, setFiltering] = useState(false);
+  const defaultSortMode = compact ? "points" : "letters";
   const [parentSortState, setParentSortState] = useState<SuggestionSortState>(
     () =>
       restoredView?.parentSortState ?? {
-        mode: "letters",
+        mode: defaultSortMode,
         direction: "descending",
       },
   );
@@ -240,7 +244,7 @@ export default function SuggestionList({
     setChildExcludeInput(nextRestoredView?.childExcludeInput ?? false);
     setParentSortState(
       nextRestoredView?.parentSortState ?? {
-        mode: "letters",
+        mode: defaultSortMode,
         direction: "descending",
       },
     );
@@ -258,7 +262,7 @@ export default function SuggestionList({
     setFilterError("");
     markAnalyzer("result-model-ready");
     return cancelPendingPlacementQueries;
-  }, [analyses, cacheId, sourceSignature]);
+  }, [analyses, cacheId, defaultSortMode, sourceSignature]);
 
   useEffect(() => {
     writeViewCache();
@@ -519,6 +523,9 @@ export default function SuggestionList({
     activeLevel === "placements" ? childFilter : parentFilter;
   const sortState =
     activeLevel === "placements" ? childSortState : parentSortState;
+  const SuggestionGroups = compact
+    ? CompactSuggestionGroups
+    : SuggestionGroupTables;
 
   return (
     <div ref={listRef} className="min-w-0 space-y-2 sm:space-y-5">
@@ -526,7 +533,9 @@ export default function SuggestionList({
         className="rounded-lg border border-border bg-muted/30 p-1.5 sm:rounded-xl sm:p-3"
         onSubmit={(event) => void applyTargetFilter(event)}
       >
-        <div className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-border/60 pb-1.5 sm:pb-2">
+        <div
+          className={`flex min-w-0 items-center gap-2 whitespace-nowrap border-b border-border/60 pb-1.5 sm:pb-2 ${compact ? "flex-wrap" : "overflow-x-auto"}`}
+        >
           <div className="flex shrink-0 items-center gap-2">
             {activeLevel === "placements" && (
               <button
@@ -656,7 +665,7 @@ export default function SuggestionList({
           </p>
         )}
       </form>
-      <SuggestionGroupTables
+      <SuggestionGroups
         preparedAnalyses={preparedAnalyses}
         childScoreFilters={childScoreFilters}
         childFilter={childFilter}

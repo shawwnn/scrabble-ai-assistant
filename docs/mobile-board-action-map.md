@@ -248,8 +248,14 @@ Menu → Rack actions:
   it opens the analysis sheet. It is disabled while a turn action is saving,
   while replenishment is pending, when the rack is empty, or while the user
   still needs to add available tiles. It is hidden on historical or completed
-  turns. Dismiss the drawer or sheet to return to
-  the board.
+  turns. Dismiss the drawer or sheet to return to the board.
+- On phones below 768px, fresh results default to points descending within
+  each dictionary. Tap a word row or its **Preview** label to stage its best
+  placement. Rows show the word, points, and board position. The numbered
+  chevron opens other placements and indicates when the list is expanded.
+  Each placement has its own **Preview**. Selecting either kind of row
+  closes the drawer and returns to the editable board. The existing results
+  table is used at wider widths.
 - After results exist, the same single-row action is labeled `Back to results`
   (`ArrowLeft`) and reopens the preserved results table. A changed rack
   invalidates the previous query immediately and changes the action back to
