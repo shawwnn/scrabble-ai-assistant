@@ -475,6 +475,64 @@ Whenever an action ability is added, edited, moved, renamed, or deleted:
 - Keep the board first and the rack directly below it on mobile/tablet board pages.
 - Preserve desktop layouts unless the change explicitly includes desktop behavior.
 
+## Reusable mobile game flow audit
+
+Use this checklist when adding or changing a turn action, board control,
+picker, or results view. [How to test on a phone](#how-to-test-on-a-phone)
+provides a concrete regression test for Ongoing Game.
+
+### What the audit changed
+
+The original seven-tile opening took **23 taps**, including 14 tile picks.
+The current documented default path uses **six button taps and two text entries**.
+It runs through **Add 7 tiles → Apply → Analyze → Preview → Draw 7 →
+Save play & end turn**. Record typing time and optional
+comparisons separately from the tap count.
+
+| Finding | Design principle |
+| --- | --- |
+| A partial rack could reach a draft it could not submit. The reason was hidden on the phone. | Make the valid next step visible and specific. **Add 4 tiles** shows what to do, and **Analyze** waits until the rack is ready. A short rack remains playable when the bag is empty. |
+| **Submit** returned the player to the board to find a second replacement button. | Name the button for what it opens. **Draw 7** opens entry directly. **Save play & end turn** records the play and draw together after review. |
+| The move table needed sideways scrolling, and the player had to select a score sort. | Put the information needed for a decision in one phone-width row. Start with highest points in Ongoing Game, show the board position, and give **Preview** a visible label. Keep other placements reachable from the row and the board. |
+
+Keep the board above the rack, one-tap analysis, editable previews, and
+**Back to results** with the chosen sort and selections intact. Use typing
+for fast tile entry and keep **Browse bag** available for visual selection.
+
+### Checklist for the next change
+
+- [ ] **Trace a real turn.** Write down the starting state and the point when
+  the turn is saved. Count required taps, entries, scrolls, and waits
+  separately. Mark optional comparisons and record a baseline for the same
+  fixture.
+- [ ] **Make the next tap obvious.** Show one labeled primary action based on
+  the current state. Put the reason and a recovery action next to anything
+  blocking progress. Test empty, partial, and ready racks.
+- [ ] **Remove avoidable handoffs.** Open the required picker or result from
+  the board in one tap. Check where every menu, sheet, and warning returns
+  the player after success or dismissal.
+- [ ] **Fit the decision to the screen.** Check the word, score, position, and
+  preview action at the narrowest supported phone width. Make alternate
+  choices easy to reach, with touch targets around 44 px where practical.
+- [ ] **Keep the board editable until the save.** Preview the exact selected
+  placement. Check that going back lets you edit the draft, and reopening
+  results restores the sort and selection. Placement arrows should update
+  the board using the placements already loaded.
+- [ ] **Make the save clear and recoverable.** Show the final save with the
+  rack preview. Show a saving state and disable repeat saves. Preserve the
+  play and still-valid entries after a failed save. Check a retry, a dictionary
+  warning, and a bag that changes before saving. After success, verify that the
+  board, score, rack, and next player agree.
+- [ ] **Check requests separately from taps.** For a normal drafted play,
+  verify that opening the draw picker sends zero turn-save requests and that
+  the final save sends one. Keep validation on the server and load placement
+  details when needed.
+- [ ] **Verify and document the change.** Replay the same turn at 320 px and
+  390 px and on a physical phone with the keyboard open. Check the empty-bag
+  and opponent-turn paths, and spot-check the desktop layout. Record the
+  device, tap count, any remaining friction, and the matching action-map
+  entry.
+
 ## Changelog
 
 ### 2026-12-06 — Initial action map
