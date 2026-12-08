@@ -2,6 +2,49 @@
 
 Audited December 8, 2026 on `/analyzer/manual`. The end point was seeing the suggested word, its score, its placement on the board, and the remaining rack.
 
+## Visual comparison with Ongoing Game
+
+Use Ongoing Game as the mobile design reference for the rack, the single-row actions, the Board actions drawer, and the compact results. Manual Board can give the board more room because its top-level context is the position being analyzed.
+
+**Ready to analyze at 390 × 844.** Both screenshots use an empty board and the rack `PAINTED`. The Ongoing Game screenshot uses a local sample game.
+
+| Manual Board today | Ongoing Game reference |
+| --- | --- |
+| <img src="images/manual-board-mobile-audit/manual-board.png" width="270" alt="Manual Board with a plain rack text field, an idle preview strip, and Menu, Load JSON, and Analyze board controls"> | <img src="images/manual-board-mobile-audit/ongoing-board.png" width="270" alt="Ongoing Game with score cards, Scrabble rack tiles, and a single row with Menu, Analyze, Submit, and Tile Bag"> |
+
+**Results at 320 × 568.** The same move appears in both views. Ongoing Game puts `H2 Down`, `76 pts`, **Preview**, and the count of 14 placements on the first row.
+
+| Manual Board today | Ongoing Game reference |
+| --- | --- |
+| <img src="images/manual-board-mobile-audit/manual-results.png" width="270" alt="Manual Board results with a horizontally clipped table showing word and points while placement details are off-screen"> | <img src="images/manual-board-mobile-audit/ongoing-results.png" width="270" alt="Ongoing Game results with compact rows showing word, coordinate, direction, score, Preview, and placement count"> |
+
+### Analysis by UI area
+
+| Area | What the comparison shows | Proposed Manual Board treatment |
+| --- | --- | --- |
+| Header and board | Both use the same 15 × 15 board. Manual Board spends 44 px on an idle preview instruction. Ongoing Game uses that space for live turn context and also shows score cards. | Put the title directly above the board when idle and use the compact status strip when a tile is selected or a move is previewed. Move **Refresh app** into **Board tools** and confirm when there is work on the board. |
+| Rack | A single text field is quick to paste into, but it reads like a form. Ongoing Game shows seven tile slots, letter values, and selection feedback. | Use the shared seven-slot rack directly below the board. Give **Edit rack** a visible affordance and open a focused sheet that accepts typing or pasting. Show all seven slots on an empty rack and label the rack **Remaining rack** during a preview. |
+| Action hierarchy | Ongoing Game uses a blue **Analyze** button, a green turn action, and small icon controls in one row. Manual Board clips the **Analyze board** label at 390 px. At 320 × 568, the Analyze button started below the fold in both screens. | Use the same button heights, icons, rounding, and short blue **Analyze** label. Reserve the green treatment for **Add rack** when the rack is empty. Keep the action row in view on short phones and account for the bottom safe area. Keep **Pick tile** and **Load JSON** one tap away when editing the position. |
+| Menus and sheets | Ongoing Game opens **Board actions** in a phone drawer. Manual Board opens a bottom sheet and offers two separate letter pickers. | Use the phone drawer and **Return to board** pattern. Give the direct **Pick tile** action one picker for A–Z, blanks, and undo. Group fixtures, keyboard help, and refresh under Menu. |
+| Results | Ongoing Game fits each move inside a 284 px row, with a 44 × 44 px expand button. Manual Board's 629 px table sits in a 286 px scroller and needs two horizontal swipes to reach the far-right details. | Reuse the compact rows and default to points-first on phones. Keep the dictionary heading, the dedicated **Preview** action, and the visible placement count. Keep Manual Board's explicit **Close results** button. |
+| Placement preview | Manual Board already shows the word, score, and arrows above the board, but **Back to results** can fall off-screen. The rack still reads **Current rack** while it shows the remainder. | Show a distinct preview strip with word, points, and placement count. Highlight new tiles and keep the board steady while cycling. Use **Remaining rack** and keep **Results** and **Clear preview** together in the action row. Clearing restores the source position. |
+
+Sources: [Ongoing Game board and rack](../client/pages/Game.tsx#L1893) · [Ongoing Game action row](../client/pages/Game.tsx#L2293) · [Compact results rows](../client/components/analyzer/SuggestionGroupTables.tsx#L428) · [Mobile board action map](mobile-board-action-map.md).
+
+### Proposed Manual Board at 320 × 568
+
+<img src="images/manual-board-mobile-audit/manual-board-proposal.png" width="280" alt="Static proposal with the board first, seven Scrabble tiles directly below it, an Edit rack link, and a visible bottom row with Menu, blue Analyze, Pick tile, and Load JSON">
+
+The mockup shows the ready state. These are the proposed actions for the other states.
+
+| State | Visible actions and feedback |
+| --- | --- |
+| Empty rack | **Add rack** opens the editor. **Pick tile** and **Load JSON** remain available for setup. |
+| Ready | **Analyze** opens results. **Edit rack** lives at the rack. **Pick tile** and the clipboard shortcut sit in the action row. |
+| Analyzing | **Analyzing…** replaces the analysis label. Keep the position and rack visible. Show a failed request next to **Retry**. |
+| Previewing | **Results** restores the cached drawer. **Clear preview** restores the original board and rack. The highlighted placement and remaining rack update together when cycling. |
+| No moves or no fixtures | Put the next step inside the open drawer. Offer **Edit rack** for no moves and **Load JSON** or **Open Fixture Lab** for no reviewed fixtures. |
+
 ## Flow counts
 
 The test used an empty board and a seven-letter rack at 320 × 568. One text entry means entering the contents of one field. Each deliberate swipe counts as one scroll.
