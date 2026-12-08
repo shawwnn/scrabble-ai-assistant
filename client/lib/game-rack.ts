@@ -3,6 +3,19 @@ export type RackLetterTile = {
   wildcard?: boolean;
 };
 
+export type PhysicalRackTile = RackLetterTile & {
+  id: string;
+};
+
+/** Returns selected physical tiles that were not used by the board draft. */
+export function getUnusedRackTiles<T extends PhysicalRackTile>(
+  selectedTiles: ReadonlyArray<T>,
+  placedTileIds: ReadonlyArray<string | undefined>,
+): T[] {
+  const placedIds = new Set(placedTileIds.filter(Boolean));
+  return selectedTiles.filter((tile) => !placedIds.has(tile.id));
+}
+
 /**
  * Returns the rack letters available to the ongoing-game analyzer.
  *

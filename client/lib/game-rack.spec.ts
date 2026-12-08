@@ -3,6 +3,7 @@ import {
   findPendingTileForLetter,
   findRackTileForLetter,
   getAnalysisRackLetters,
+  getUnusedRackTiles,
   matchesRackLetter,
   matchBagRackLetters,
 } from "./game-rack";
@@ -91,6 +92,47 @@ describe("getAnalysisRackLetters", () => {
     ],
   ])("%s", (_label, rack, pending, expected) => {
     expect(getAnalysisRackLetters(rack, pending)).toBe(expected);
+  });
+});
+
+describe("getUnusedRackTiles", () => {
+  it("keeps duplicate letters that were not placed", () => {
+    const selected = [
+      rackTile("h-1", "H"),
+      rackTile("i-1", "I"),
+      rackTile("i-2", "I"),
+    ];
+
+    expect(getUnusedRackTiles(selected, ["h-1", "i-1"])).toEqual([
+      rackTile("i-2", "I"),
+    ]);
+  });
+
+  it("returns every unused tile from a longer observed selection", () => {
+    const selected = [
+      rackTile("w-1", "W"),
+      rackTile("r-1", "R"),
+      rackTile("e-1", "E"),
+      rackTile("s-1", "S"),
+      rackTile("t-1", "T"),
+      rackTile("e-2", "E"),
+      rackTile("d-1", "D"),
+    ];
+
+    expect(
+      getUnusedRackTiles(selected, ["w-1", "r-1", "e-1", "s-1", "t-1"]),
+    ).toEqual([rackTile("e-2", "E"), rackTile("d-1", "D")]);
+  });
+
+  it("keeps an unplaced blank as a physical tile", () => {
+    const selected = [
+      rackTile("a-1", "A"),
+      rackTile("blank-1", "?", true),
+    ];
+
+    expect(getUnusedRackTiles(selected, ["a-1"])).toEqual([
+      rackTile("blank-1", "?", true),
+    ]);
   });
 });
 

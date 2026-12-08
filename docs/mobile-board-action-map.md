@@ -311,8 +311,12 @@ Menu → Rack actions:
   `Rack actions` menu during the user's turn; disabled while a move is pending
   or the rack is empty. The desktop Turn actions panel remains unchanged.
 - `Submit play` on the opponent's turn opens `Submit opponent play?` with
-  `Keep editing` and `Submit play`. The confirmed action records the observed
-  play and advances to the user's turn without replacement-tile selection.
+  `Keep editing` and `Submit play`. The dialog shows the words played on the
+  board and every selected tile that remains unused. Unused observed tiles are
+  labeled as staying in the tile bag. The summary matches physical tile IDs so
+  duplicate letters and blanks are counted separately. The confirmed action
+  records the observed play and advances to the user's turn without
+  replacement-tile selection.
 - These actions return to the board when their sheet or dialog closes.
 - The Ongoing Game mobile/tablet bar remains a single row using the 1:2:2:1
   flex ratio with four actions and 1:2:2 while the user's rack needs tiles.
@@ -608,3 +612,10 @@ for fast tile entry and keep **Browse bag** available for visual selection.
   results.
 - Switched the phone `Menu` to the shared Board actions drawer. On tablet the
   menu still uses its sheet and green close button.
+
+### 2026-12-08 — Opponent play tile usage summary
+
+- Added a final opponent-turn review showing the formed words and the number of
+  tiles placed on the board.
+- Added a physical-tile summary for selected tiles that remain unused and stay
+  in the tile bag, including duplicate letters and blank tiles.
