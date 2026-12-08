@@ -105,6 +105,7 @@ import {
   findPendingTileForLetter,
   findRackTileForLetter,
   getAnalysisRackLetters,
+  getUnusedRackTiles,
 } from "@/lib/game-rack";
 import { normalizeRack } from "@/lib/rack";
 import { tilePoints } from "@shared/tiles";
@@ -364,6 +365,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     successMessage: string;
     playerName: string;
     score: number;
+    words: string[];
+    unusedTiles: Tile[];
   } | null>(null);
   const [dictionaryWarning, setDictionaryWarning] = useState<{
     input: PersistedAction;
@@ -1103,11 +1106,25 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     };
     const successMessage = `Saved ${validation.score} points for ${currentPlayer.name}.`;
     if (currentPlayer.role === "opponent") {
+      const selectedObservedTiles: Tile[] = [
+        ...workingRack,
+        ...Object.values(pending).map((tile) => ({
+          id: tile.tileId,
+          letter: tile.wildcard ? "?" : tile.letter,
+          points: tile.points,
+          ...(tile.wildcard ? { wildcard: true } : {}),
+        })),
+      ];
       setOpponentPlayConfirmation({
         input,
         successMessage,
         playerName: currentPlayer.name,
         score: validation.score,
+        words: validation.words,
+        unusedTiles: getUnusedRackTiles(
+          selectedObservedTiles,
+          placements.map((placement) => placement.tileId),
+        ),
       });
       return;
     }
@@ -2449,6 +2466,52 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
               your turn.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="space-y-3">
+            <div className="rounded-xl border border-border bg-muted/40 px-3 py-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Played on board
+              </p>
+              <p className="mt-1 text-lg font-extrabold tracking-wide text-foreground">
+                {opponentPlayConfirmation?.words.join(", ") || "Observed play"}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {opponentPlayConfirmation?.input.placements?.length ?? 0} tile
+                {(opponentPlayConfirmation?.input.placements?.length ?? 0) === 1
+                  ? ""
+                  : "s"} placed on the board
+              </p>
+            </div>
+            {opponentPlayConfirmation?.unusedTiles.length ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+                      Unused from selection
+                    </p>
+                    <p className="mt-1 text-sm text-amber-900">
+                      These tiles stay in the tile bag.
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900">
+                    {opponentPlayConfirmation.unusedTiles.length} tile
+                    {opponentPlayConfirmation.unusedTiles.length === 1 ? "" : "s"}
+                  </span>
+                </div>
+                <RackTileRow
+                  tiles={opponentPlayConfirmation.unusedTiles}
+                  readOnly
+                  showEmptySlots={false}
+                  variant="compact"
+                  ariaLabel="Unused observed tiles"
+                  className="mt-3"
+                />
+              </div>
+            ) : (
+              <p className="rounded-xl bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+                All selected tiles are placed on the board.
+              </p>
+            )}
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep editing</AlertDialogCancel>
             <AlertDialogAction
