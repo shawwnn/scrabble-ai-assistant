@@ -314,10 +314,10 @@ export default function MobileBoardActionBar({
         }}
       >
         <MenuContent
-          {...(menuAsDrawer ? {} : { side: "bottom" as const })}
+          {...(menuAsDrawer ? { standard: true } : { side: "bottom" as const })}
           className={cn(
             menuAsDrawer
-              ? "h-auto max-h-[86dvh] gap-3 overflow-hidden px-4"
+              ? "gap-3 overflow-hidden px-4"
               : "max-h-[86dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6",
             mobileOnlyClass,
           )}

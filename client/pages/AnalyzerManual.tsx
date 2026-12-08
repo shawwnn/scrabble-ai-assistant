@@ -31,7 +31,6 @@ import type { BoardTile } from "@/lib/game-data";
 import type { SuggestionSelection } from "@/lib/suggestion-groups";
 import {
   Drawer,
-  DrawerClose,
   DrawerContent,
   DrawerDescription,
   DrawerHeader,
@@ -848,22 +847,17 @@ export default function AnalyzerManual() {
         }
       />
       {isCompact ? (
-        <Drawer open={analysisOpen} onOpenChange={setAnalysisOpen}>
+        <Drawer open={analysisOpen} onOpenChange={setAnalysisOpen} autoFocus>
           <DrawerContent
+            standard
             onCloseAutoFocus={focusPreview}
             className="gap-3 overflow-hidden px-4"
           >
-            <DrawerHeader className="relative shrink-0 px-0 pb-0 pr-10 text-left">
+            <DrawerHeader className="shrink-0 px-0 pb-0 text-left">
               <DrawerTitle>Manual board results</DrawerTitle>
               <DrawerDescription className="sr-only">
                 Choose a word to preview its placements on your board.
               </DrawerDescription>
-              <DrawerClose
-                aria-label="Close results"
-                className="absolute right-0 top-0 grid size-11 place-items-center rounded-lg border border-border"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </DrawerClose>
             </DrawerHeader>
             <div
               data-vaul-no-drag=""
@@ -892,53 +886,54 @@ export default function AnalyzerManual() {
           </SheetContent>
         </Sheet>
       )}
-      <Sheet open={rackOpen} onOpenChange={setRackOpen}>
-        <SheetContent
-          side="bottom"
-          mobileCloseStyle="handle"
-          className="max-h-[85dvh] overflow-y-auto rounded-t-3xl px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-0 lg:hidden"
-        >
-          <SheetHeader className="mt-3 text-left">
-            <SheetTitle>{hasRack ? "Edit rack" : "Add rack"}</SheetTitle>
-            <SheetDescription>
+      <Drawer open={isCompact && rackOpen} onOpenChange={setRackOpen} autoFocus>
+        <DrawerContent standard className="px-4">
+          <DrawerHeader className="shrink-0 px-0 pb-3 pt-0 text-left">
+            <DrawerTitle>{hasRack ? "Edit rack" : "Add rack"}</DrawerTitle>
+            <DrawerDescription className="sr-only">
               Type or paste up to seven letters. Use ? for a blank.
-            </SheetDescription>
-          </SheetHeader>
-          <form
-            className="mt-4 space-y-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setRack(rackDraft);
-              setRackOpen(false);
-            }}
+            </DrawerDescription>
+          </DrawerHeader>
+          <div
+            data-vaul-no-drag=""
+            className="min-h-0 touch-pan-y overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]"
           >
-            <RackInputTiles
-              value={rackDraft}
-              onChange={setRackDraft}
-              className="h-11 text-base"
-              autoFocus
-            />
-            <RackTileRow
-              value={rackDraft}
-              ariaLabel="Rack draft tiles"
-              readOnly
-            />
-            <Button
-              type="submit"
-              className="min-h-11 w-full"
-              disabled={!hasRack && !rackDraft}
+            <form
+              className="space-y-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setRack(rackDraft);
+                setRackOpen(false);
+              }}
             >
-              Use rack
-            </Button>
-          </form>
-        </SheetContent>
-      </Sheet>
+              <RackInputTiles
+                value={rackDraft}
+                onChange={setRackDraft}
+                className="h-11 text-base"
+                autoFocus
+              />
+              <RackTileRow
+                value={rackDraft}
+                ariaLabel="Rack draft tiles"
+                readOnly
+              />
+              <Button
+                type="submit"
+                className="min-h-11 w-full"
+                disabled={!hasRack && !rackDraft}
+              >
+                Use rack
+              </Button>
+            </form>
+          </div>
+        </DrawerContent>
+      </Drawer>
       <Drawer
         open={isCompact && tilePickerOpen}
         onOpenChange={setTilePickerOpen}
         autoFocus
       >
-        <DrawerContent compact className="px-4">
+        <DrawerContent standard className="px-4">
           <DrawerHeader className="shrink-0 px-0 pb-3 pt-0 text-left">
             <DrawerTitle>Pick a tile</DrawerTitle>
             <DrawerDescription className="sr-only">
@@ -964,18 +959,22 @@ export default function AnalyzerManual() {
           </div>
         </DrawerContent>
       </Drawer>
-      <Sheet open={keyboardOpen} onOpenChange={setKeyboardOpen}>
-        <SheetContent
-          side="bottom"
-          className="rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:hidden"
-        >
-          <SheetHeader className="pr-10 text-left">
-            <SheetTitle>Keyboard controls</SheetTitle>
-            <SheetDescription>
+      <Drawer
+        open={isCompact && keyboardOpen}
+        onOpenChange={setKeyboardOpen}
+        autoFocus
+      >
+        <DrawerContent standard className="px-4">
+          <DrawerHeader className="shrink-0 px-0 pb-3 pt-0 text-left">
+            <DrawerTitle>Keyboard controls</DrawerTitle>
+            <DrawerDescription className="sr-only">
               Use letter keys to choose tiles while the board is active.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="mt-5">
+            </DrawerDescription>
+          </DrawerHeader>
+          <div
+            data-vaul-no-drag=""
+            className="min-h-0 touch-pan-y overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]"
+          >
             <KeyboardTileStatus
               enabled={editor.keyboardHotkeysEnabled}
               armed={editor.keyboardBoardArmed}
@@ -983,10 +982,10 @@ export default function AnalyzerManual() {
               onToggle={editor.toggleKeyboardHotkeys}
             />
           </div>
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
       <Drawer open={isCompact && jsonOpen} onOpenChange={setJsonOpen} autoFocus>
-        <DrawerContent compact className="px-4">
+        <DrawerContent standard className="px-4">
           <DrawerHeader className="shrink-0 px-0 pb-3 pt-0 text-left">
             <DrawerTitle>Paste board &amp; rack JSON</DrawerTitle>
             <DrawerDescription className="sr-only">
@@ -1015,133 +1014,136 @@ export default function AnalyzerManual() {
           </div>
         </DrawerContent>
       </Drawer>
-      <Sheet
-        open={fixtureOpen}
+      <Drawer
+        open={isCompact && fixtureOpen}
         onOpenChange={(open) => {
           if (!loadingFixture) setFixtureOpen(open);
         }}
+        autoFocus
       >
-        <SheetContent
-          side="bottom"
-          className="max-h-[88dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 lg:hidden"
-        >
-          <SheetHeader className="pr-10 text-left">
-            <SheetTitle>Load reviewed fixture</SheetTitle>
-            <SheetDescription>
+        <DrawerContent standard className="px-4">
+          <DrawerHeader className="shrink-0 px-0 pb-3 pt-0 text-left">
+            <DrawerTitle>Load reviewed fixture</DrawerTitle>
+            <DrawerDescription className="sr-only">
               Choose a reviewed board position from Fixture Lab.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="mt-5 space-y-3">
-            {fixtureListState === "loading" && (
-              <p role="status">Loading reviewed fixtures…</p>
-            )}
-            {fixtureListState === "error" && (
-              <div className="space-y-2">
-                <p role="alert" className="text-sm text-destructive">
-                  Unable to load reviewed fixtures.
-                </p>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setFixtureListState("loading");
-                    setFixtureListAttempt((attempt) => attempt + 1);
-                  }}
-                >
-                  Retry
-                </Button>
-              </div>
-            )}
-            {fixtureListState === "ready" && !fixtureNames.length && (
-              <div className="space-y-2 text-sm">
-                <p>No reviewed fixtures available.</p>
-                <div className="flex flex-wrap items-center gap-3">
+            </DrawerDescription>
+          </DrawerHeader>
+          <div
+            data-vaul-no-drag=""
+            className="min-h-0 touch-pan-y overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]"
+          >
+            <div className="space-y-3">
+              {fixtureListState === "loading" && (
+                <p role="status">Loading reviewed fixtures…</p>
+              )}
+              {fixtureListState === "error" && (
+                <div className="space-y-2">
+                  <p role="alert" className="text-sm text-destructive">
+                    Unable to load reviewed fixtures.
+                  </p>
                   <Button
                     variant="outline"
                     onClick={() => {
-                      setFixtureOpen(false);
-                      setJsonOpen(true);
+                      setFixtureListState("loading");
+                      setFixtureListAttempt((attempt) => attempt + 1);
                     }}
                   >
-                    Load JSON
+                    Retry
                   </Button>
+                </div>
+              )}
+              {fixtureListState === "ready" && !fixtureNames.length && (
+                <div className="space-y-2 text-sm">
+                  <p>No reviewed fixtures available.</p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setFixtureOpen(false);
+                        setJsonOpen(true);
+                      }}
+                    >
+                      Load JSON
+                    </Button>
+                    <Link
+                      to="/analyzer/fixtures"
+                      className="font-semibold text-primary underline"
+                    >
+                      Open Fixture Lab
+                    </Link>
+                  </div>
+                </div>
+              )}
+              {fixtureNames.length > 0 && (
+                <>
+                  <select
+                    aria-label="Reviewed fixture"
+                    value={selectedFixture}
+                    onChange={(event) => {
+                      setSelectedFixture(event.target.value);
+                      setLoadedFixture("");
+                      setFixtureError("");
+                    }}
+                    className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                    disabled={!fixtureNames.length || loadingFixture}
+                  >
+                    <option value="">Choose a fixture…</option>
+                    {fixtureNames.map((name) => (
+                      <option key={name} value={name}>
+                        {name}{" "}
+                        {fixtureReviewStatus[name]
+                          ? "· reviewed"
+                          : "· needs review"}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (hasBoardTiles || hasRack) setConfirmation("fixture");
+                      else void loadFixture();
+                    }}
+                    disabled={!selectedFixture || loadingFixture}
+                    className="h-11 w-full rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {loadingFixture
+                      ? "Loading…"
+                      : fixtureError
+                        ? "Retry load"
+                        : "Load fixture"}
+                  </button>
+                </>
+              )}
+              {fixtureError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {fixtureError}
+                </p>
+              )}
+              {loadedFixture && (
+                <p
+                  role="status"
+                  className="text-xs font-semibold text-emerald-700"
+                >
+                  Loaded reviewed fixture: {loadedFixture}
+                </p>
+              )}
+              {selectedFixture && !fixtureReviewStatus[selectedFixture] && (
+                <>
+                  <p className="text-xs font-semibold text-amber-700">
+                    Review this fixture in Fixture Lab before loading.
+                  </p>
                   <Link
                     to="/analyzer/fixtures"
-                    className="font-semibold text-primary underline"
+                    className="inline-block text-xs font-semibold text-primary underline underline-offset-2"
                   >
                     Open Fixture Lab
                   </Link>
-                </div>
-              </div>
-            )}
-            {fixtureNames.length > 0 && (
-              <>
-                <select
-                  aria-label="Reviewed fixture"
-                  value={selectedFixture}
-                  onChange={(event) => {
-                    setSelectedFixture(event.target.value);
-                    setLoadedFixture("");
-                    setFixtureError("");
-                  }}
-                  className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
-                  disabled={!fixtureNames.length || loadingFixture}
-                >
-                  <option value="">Choose a fixture…</option>
-                  {fixtureNames.map((name) => (
-                    <option key={name} value={name}>
-                      {name}{" "}
-                      {fixtureReviewStatus[name]
-                        ? "· reviewed"
-                        : "· needs review"}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (hasBoardTiles || hasRack) setConfirmation("fixture");
-                    else void loadFixture();
-                  }}
-                  disabled={!selectedFixture || loadingFixture}
-                  className="h-11 w-full rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {loadingFixture
-                    ? "Loading…"
-                    : fixtureError
-                      ? "Retry load"
-                      : "Load fixture"}
-                </button>
-              </>
-            )}
-            {fixtureError && (
-              <p role="alert" className="text-sm text-destructive">
-                {fixtureError}
-              </p>
-            )}
-            {loadedFixture && (
-              <p
-                role="status"
-                className="text-xs font-semibold text-emerald-700"
-              >
-                Loaded reviewed fixture: {loadedFixture}
-              </p>
-            )}
-            {selectedFixture && !fixtureReviewStatus[selectedFixture] && (
-              <>
-                <p className="text-xs font-semibold text-amber-700">
-                  Review this fixture in Fixture Lab before loading.
-                </p>
-                <Link
-                  to="/analyzer/fixtures"
-                  className="inline-block text-xs font-semibold text-primary underline underline-offset-2"
-                >
-                  Open Fixture Lab
-                </Link>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </div>
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
       {error && (
         <p
           role="alert"

@@ -22,7 +22,7 @@ This is a design and implementation map, not a replacement for automated tests. 
 
 | Page             | Mobile action bar                                                  | Desktop behavior                                     | Rack position                                    |
 | ---------------- | ------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------ |
-| Manual Board     | Shown below `lg` (`< 1024px`); Analyze opens a Vaul results drawer | Sidebar controls; results open in a wide right sheet | Below board on mobile/tablet; sidebar on desktop |
+| Manual Board     | Shown below `lg` (`< 1024px`); all mobile modals use the Drawer standard | Sidebar controls; results open in a wide right sheet | Below board on mobile/tablet; sidebar on desktop |
 | Ongoing Game     | Shown below `xl` (`< 1280px`)                                      | Existing desktop turn-actions panel remains          | Below board in the board flow                    |
 | Reference Games  | Existing responsive controls                                       | No shared action bar yet                             | Below board                                      |
 | Analysis Results | Existing responsive controls                                       | No shared action bar yet                             | Below board                                      |
@@ -45,6 +45,16 @@ sheets, and dialogs close back to the board context.
 
 The fixed bar uses visible text labels for primary actions and accessible
 labels/titles for icon-only actions.
+
+### Drawer standard
+
+The Manual Board mobile drawer standard is the content-sized white bottom panel
+shown in Photo 1. It has rounded top corners, a short centered gray handle, and
+the board remains visible behind the dimmed backdrop. The handle can be tapped
+or swiped down to return to the board. Every Manual Board mobile drawer,
+including Board actions, results, Add/Edit rack, Pick a tile, Keyboard controls,
+Load JSON, and Load reviewed fixture, uses this treatment. Desktop results keep
+their existing right-side sheet.
 
 ## Icon language
 
@@ -120,16 +130,16 @@ alone does not. Desktop uses its existing sidebar and wide results sheet.
 
 | Action ID | Icon and surface | Availability, nested flow, and return |
 | --- | --- | --- |
-| `edit-rack` | `Keyboard`, primary when rack is empty and Menu → Build this position. **Edit rack** also appears beside a filled rack. | Opens the focused rack sheet. Type or paste letters, use `?` for a blank, and choose **Use rack** to apply. Back or dismissal returns to the board. |
-| `quick-place` | `Hand`, action bar and Menu → Build this position | Opens a compact drawer with A–Z, blanks, typing, undo, and clear selection. Undo requires a placement, and Clear requires a selected tile. Pick a tile to return to the board, then tap a square. Tap or swipe down on the handle to dismiss. During a read-only preview, the direct shortcut becomes **Clear**. |
+| `edit-rack` | `Keyboard`, primary when rack is empty and Menu → Build this position. **Edit rack** also appears beside a filled rack. | Opens the standard Manual Board drawer. Type or paste letters, use `?` for a blank, and choose **Use rack** to apply. Tap or swipe down on the handle to return to the board. |
+| `quick-place` | `Hand`, action bar and Menu → Build this position | Opens the standard Manual Board drawer with A–Z, blanks, typing, undo, and clear selection. Undo requires a placement, and Clear requires a selected tile. Pick a tile to return to the board, then tap a square. Tap or swipe down on the handle to dismiss. During a read-only preview, the direct shortcut becomes **Clear**. |
 | `clear-board` | `RotateCcw`, Menu → Build this position and desktop sidebar | Disabled without board tiles or while analyzing. Confirm or cancel. Confirmation clears the board and keeps the source rack. |
 | `analyze` | `Sparkles`, action bar and desktop sidebar | A nonempty rack is required. Opens compact points-first results on mobile/tablet and a right sheet on desktop. Analysis shows a spinner. A dictionary warning offers **Analyze anyway** or **Go back**. A result with no plays offers **Edit rack** on mobile. |
-| `manual-results` | `ArrowLeft`, primary action bar; **Back to results** in desktop controls | Available with current results. Opens the cached drawer or sheet. Dismiss to return to the current board or select a move to preview it. |
+| `manual-results` | `ArrowLeft`, primary action bar; **Back to results** in desktop controls | Available with current results. Opens the standard drawer on mobile/tablet and the existing right sheet on desktop. Dismiss to return to the current board or select a move to preview it. |
 | `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, placement strip | Available when multiple placements are loaded. Same-board return with updated placement, score, and remaining rack. |
 | `clear-placement-preview` | `X` and **Clear** in the action bar; **Clear preview** on desktop | Available during a preview, including loading, error, and single-placement states. Returns to the source board and rack while keeping cached results. |
-| `load-json` | `Clipboard`, trailing action bar button | Opens a compact drawer for pasting and previewing JSON. A populated position requires **Review replacement** before **Replace position** is available. Invalid JSON shows an error in the drawer. Loading returns to the board with a confirmation message. Tap or swipe down on the handle to return to the board and keep the draft. |
-| `fixture` | `FolderOpen`, Menu → Load position | Choose a reviewed fixture. A populated board or rack requires confirmation on mobile. A failed load keeps the selection and shows retry in the sheet. If no fixtures are available, **Load JSON** opens the compact drawer and **Open Fixture Lab** navigates to Fixture Lab. |
-| `keyboard` | `Keyboard`, Menu → Board tools | Opens the keyboard sheet and returns to the board on dismissal. |
+| `load-json` | `Clipboard`, trailing action bar button | Opens the standard drawer for pasting and previewing JSON. A populated position requires **Review replacement** before **Replace position** is available. Invalid JSON shows an error in the drawer. Loading returns to the board with a confirmation message. Tap or swipe down on the handle to return to the board and keep the draft. |
+| `fixture` | `FolderOpen`, Menu → Load position | Opens the standard drawer for choosing a reviewed fixture. A populated board or rack requires confirmation. A failed load keeps the selection and shows retry in the drawer. If no fixtures are available, **Load JSON** opens the standard drawer and **Open Fixture Lab** navigates to Fixture Lab. |
+| `keyboard` | `Keyboard`, Menu → Board tools | Opens the standard drawer and returns to the board on dismissal. |
 | `refresh-app` | `RefreshCw`, Menu → Board tools on mobile; header on desktop | Mobile refresh asks for confirmation when a board, rack, or JSON draft would be lost. Cancel returns to the board and confirmation reloads the app. |
 | Blank tile letter | Letter grid, blank-tile dialog | Assign A–Z to the blank. Analyze reopens the dialog if an unassigned blank remains. |
 
@@ -419,7 +429,7 @@ These pages have related actions but do not yet use the shared `MobileBoardActio
 
 - Shared mobile action bar: `client/components/MobileBoardActionBar.tsx`
 - Manual Board action groups: `client/pages/AnalyzerManual.tsx`
-- Shared compact Drawer: `client/components/ui/drawer.tsx`
+- Shared Drawer standard: `client/components/ui/drawer.tsx`
 - Ongoing Game action groups: `client/pages/Game.tsx`
 - Shared tile picker: `client/components/MobileTilePicker.tsx`
 - Manual Board route: `/analyzer/manual`
@@ -594,3 +604,11 @@ for fast tile entry and keep **Browse bag** available for visual selection.
   with the muted, centered handle used by the rack editor. The drawer fits its
   content and scrolls on short screens. Tap or swipe the handle to return to
   the board.
+
+### 2026-12-08 — Manual Board Drawer standard
+
+- Defined the Photo 1 content-sized drawer with a centered gray handle as the
+  standard for every Manual Board mobile drawer, including the hamburger menu.
+- Moved rack editing, keyboard controls, reviewed fixtures, and mobile results
+  from bottom sheets to the shared Drawer standard. Desktop results remain in
+  the existing right-side sheet.

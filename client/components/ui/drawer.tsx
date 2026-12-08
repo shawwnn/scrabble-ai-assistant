@@ -38,53 +38,65 @@ DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
 type DrawerContentProps = React.ComponentPropsWithoutRef<
   typeof DrawerPrimitive.Content
 > & {
+  /** Use the Manual Board mobile drawer treatment with a content-sized panel. */
+  standard?: boolean;
+  /** @deprecated Use standard. Kept for existing callers during the rename. */
   compact?: boolean;
 };
 
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
   DrawerContentProps
->(({ className, children, compact = false, style, ...props }, ref) => (
-  <DrawerPortal>
-    <DrawerOverlay />
-    <DrawerPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-50 flex h-[var(--drawer-expanded-height)] flex-col rounded-t-3xl border-t bg-popover text-popover-foreground",
-        // Vaul positions each snap by translating a full-height panel.
-        // Reserve that offset so scrollable content ends at the visible bottom.
-        "data-[vaul-snap-points=true]:h-dvh data-[vaul-snap-points=true]:pb-[var(--snap-point-height,0px)]",
-        compact && "h-auto max-h-[85dvh] overflow-hidden",
-        className,
-      )}
-      style={
-        {
-          "--drawer-expanded-height": `${DRAWER_EXPANDED_SNAP_POINT * 100}dvh`,
-          ...style,
-        } as React.CSSProperties
-      }
-      {...props}
-    >
-      {compact ? (
-        <DrawerClose
-          aria-label="Close drawer"
-          className="group mx-auto flex h-10 w-32 shrink-0 touch-none items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+>(
+  (
+    { className, children, compact = false, standard = false, style, ...props },
+    ref,
+  ) => {
+    const useStandard = standard || compact;
+
+    return (
+      <DrawerPortal>
+        <DrawerOverlay />
+        <DrawerPrimitive.Content
+          ref={ref}
+          className={cn(
+            "fixed inset-x-0 bottom-0 z-50 flex h-[var(--drawer-expanded-height)] flex-col rounded-t-3xl border-t bg-popover text-popover-foreground",
+            // Vaul positions each snap by translating a full-height panel.
+            // Reserve that offset so scrollable content ends at the visible bottom.
+            "data-[vaul-snap-points=true]:h-dvh data-[vaul-snap-points=true]:pb-[var(--snap-point-height,0px)]",
+            useStandard && "h-auto max-h-[85dvh] overflow-hidden",
+            className,
+          )}
+          style={
+            {
+              "--drawer-expanded-height": `${DRAWER_EXPANDED_SNAP_POINT * 100}dvh`,
+              ...style,
+            } as React.CSSProperties
+          }
+          {...props}
         >
-          <span
-            aria-hidden="true"
-            className="h-2 w-[100px] rounded-full bg-muted group-hover:bg-muted-foreground/35"
-          />
-        </DrawerClose>
-      ) : (
-        <div
-          aria-hidden="true"
-          className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/80"
-        />
-      )}
-      {children}
-    </DrawerPrimitive.Content>
-  </DrawerPortal>
-));
+          {useStandard ? (
+            <DrawerClose
+              aria-label="Close drawer"
+              className="group mx-auto flex h-10 w-32 shrink-0 touch-none items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              <span
+                aria-hidden="true"
+                className="h-1 w-10 rounded-full bg-muted-foreground/70 transition-colors group-hover:bg-muted-foreground/90"
+              />
+            </DrawerClose>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/80"
+            />
+          )}
+          {children}
+        </DrawerPrimitive.Content>
+      </DrawerPortal>
+    );
+  },
+);
 DrawerContent.displayName = "DrawerContent";
 
 const DrawerHeader = ({
