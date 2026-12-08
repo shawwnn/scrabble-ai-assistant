@@ -74,7 +74,9 @@ export default function AppShell() {
   }, [pageTitle]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div
+      className={`min-h-screen bg-background text-foreground ${isManualAnalyzer ? "max-md:min-h-dvh" : ""}`}
+    >
       <aside
         aria-label="Sidebar navigation"
         className={`fixed inset-y-0 left-0 z-50 flex w-[min(16rem,calc(100vw-1rem))] flex-col bg-sidebar text-sidebar-foreground transition-transform ${isGame ? "xl:translate-x-0" : "lg:translate-x-0"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
@@ -129,7 +131,7 @@ export default function AppShell() {
       )}
       <div className={`${isGame ? "xl:pl-64" : "lg:pl-64"} min-w-0`}>
         <main
-          className="app-shell-main mx-auto w-full min-w-0 max-w-[1500px]"
+          className={`app-shell-main mx-auto w-full min-w-0 max-w-[1500px] ${isManualAnalyzer ? "max-md:flex max-md:min-h-dvh max-md:flex-col" : ""}`}
         >
           <header className="mb-2 flex items-center gap-3 md:mb-6">
             <button

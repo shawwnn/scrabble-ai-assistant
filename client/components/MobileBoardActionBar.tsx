@@ -38,7 +38,7 @@ type Props = {
   mobileBreakpoint?: "md" | "lg" | "xl";
   menuAsDrawer?: boolean;
   sticky?: boolean;
-  mobileLayout?: "stacked" | "single-row";
+  mobileLayout?: "stacked" | "single-row" | "compact-row";
   secondaryActions?: Array<{
     id: string;
     label: string;
@@ -108,7 +108,11 @@ export default function MobileBoardActionBar({
   const MenuHeader = menuAsDrawer ? DrawerHeader : SheetHeader;
   const MenuTitle = menuAsDrawer ? DrawerTitle : SheetTitle;
   const MenuDescription = menuAsDrawer ? DrawerDescription : SheetDescription;
-  const isSingleRow = mobileLayout === "single-row";
+  const isSingleRow = mobileLayout !== "stacked";
+  const isCompactRow = mobileLayout === "compact-row";
+  const rowIconButtonWidth = isCompactRow
+    ? "w-11 shrink-0"
+    : "min-w-0 basis-0 flex-[1]";
   const mobileOnlyClass =
     mobileBreakpoint === "xl"
       ? "xl:hidden"
@@ -158,7 +162,7 @@ export default function MobileBoardActionBar({
         title={trailing.title ?? trailing.label}
         className={cn(
           "inline-flex h-12 items-center justify-center rounded-xl border px-1 text-[11px] font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-          isSingleRow ? "min-w-0 basis-0 flex-[1]" : "shrink-0",
+          isSingleRow ? rowIconButtonWidth : "shrink-0",
           trailing.tone === "opponent"
             ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
             : "border-border bg-background text-foreground hover:bg-muted",
@@ -183,6 +187,7 @@ export default function MobileBoardActionBar({
       <div
         className={cn(
           "z-30 border-t border-border bg-card/95 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgb(15_23_42_/_0.12)] backdrop-blur",
+          isCompactRow && "px-2 max-[360px]:px-1",
           sticky ? "sticky bottom-0" : "relative",
           mobileOnlyClass,
         )}
@@ -203,7 +208,8 @@ export default function MobileBoardActionBar({
           )}
           <div
             className={cn(
-              "flex items-center gap-2",
+              "flex items-center",
+              isCompactRow ? "gap-1.5 max-[360px]:gap-1" : "gap-2",
               isSingleRow && "min-w-0 overflow-hidden",
             )}
           >
@@ -213,7 +219,7 @@ export default function MobileBoardActionBar({
               className={cn(
                 "inline-flex h-12 items-center justify-center rounded-xl border border-border bg-background text-[11px] font-bold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                 isSingleRow
-                  ? "min-w-0 basis-0 flex-[1] px-1"
+                  ? [rowIconButtonWidth, "px-1"]
                   : "min-w-[5.25rem] shrink-0 flex-col gap-0.5 px-3 max-[360px]:min-w-16 max-[360px]:px-1",
               )}
               aria-label="Open board actions"
@@ -232,9 +238,10 @@ export default function MobileBoardActionBar({
                 title={secondary.title ?? secondary.label}
                 className={cn(
                   "inline-flex h-12 items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-bold whitespace-nowrap shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-                  isSingleRow
-                    ? "min-w-0 basis-0 flex-[2] overflow-hidden"
-                    : "shrink-0",
+                  isSingleRow && "min-w-0 overflow-hidden",
+                  !isSingleRow && "shrink-0",
+                  isSingleRow && !isCompactRow && "basis-0 flex-[2]",
+                  isCompactRow && "grow shrink-0 px-1.5",
                   secondary.tone === "opponent"
                     ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
                     : secondary.tone === "analysis"
@@ -262,7 +269,9 @@ export default function MobileBoardActionBar({
                 primary.tone === "analysis"
                   ? "bg-sky-700 text-white hover:bg-sky-800"
                   : "bg-primary hover:bg-primary/90",
-                isSingleRow && "basis-0 flex-[2] overflow-hidden",
+                isSingleRow && "overflow-hidden",
+                isSingleRow && !isCompactRow && "basis-0 flex-[2]",
+                isCompactRow && "flex-auto gap-1 px-2",
               )}
             >
               {primary.busy ? (

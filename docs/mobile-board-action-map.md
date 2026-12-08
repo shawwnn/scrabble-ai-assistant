@@ -79,7 +79,13 @@ the rack. From left to right it shows **Menu**, **Pick tile** or **Clear**,
 shortcut for **Load JSON**. **Add rack** is green. **Analyze** and **Results**
 use the blue treatment from Ongoing Game. **Analyzing…** is disabled with a
 spinner. Failed analysis keeps the board and rack and offers **Retry** in the
-same slot. The bar accounts for the bottom safe area.
+same slot. The icon-only Menu and Load JSON buttons are each 44 px wide so
+the text actions have room to display their full labels.
+
+On phones below 768 px wide, the bar sits at the bottom of the shared page
+inset when the board and rack fit onscreen. It stays sticky when the page
+scrolls and accounts for the bottom safe area. The rack stays directly below
+the board as viewport height changes.
 
 ### Manual Board layout
 

@@ -250,6 +250,14 @@
     }
   }
 
+  @media (max-width: 767px) {
+    .app-shell-main > :has(> .manual-analyzer) {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+  }
+
   .manual-analyzer > .grid > .justify-center > div {
     display: flex;
     flex-direction: column;

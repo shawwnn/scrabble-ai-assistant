@@ -481,8 +481,8 @@ export default function AnalyzerManual() {
   ];
 
   return (
-    <section className="manual-analyzer min-w-0 space-y-3 lg:space-y-6">
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(360px,420px)_minmax(0,1fr)] lg:items-start">
+    <section className="manual-analyzer min-w-0 space-y-3 max-md:flex max-md:flex-1 max-md:flex-col lg:space-y-6">
+      <div className="grid min-w-0 gap-5 max-md:flex-1 max-md:content-start lg:grid-cols-[minmax(360px,420px)_minmax(0,1fr)] lg:items-start">
         <aside className="order-first hidden h-fit space-y-4 rounded-2xl border-2 border-primary/20 bg-card p-4 shadow-sm shadow-primary/5 lg:sticky lg:top-24 lg:block">
           <JsonBoardLoader
             onLoad={(board, rack) => {
@@ -805,7 +805,7 @@ export default function AnalyzerManual() {
       <MobileBoardActionBar
         mobileBreakpoint="lg"
         menuAsDrawer
-        mobileLayout="single-row"
+        mobileLayout="compact-row"
         sticky
         primary={{
           id: data ? "manual-results" : hasRack ? "analyze" : "edit-rack",
