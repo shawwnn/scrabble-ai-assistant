@@ -37,7 +37,7 @@ export default function GameSetup() {
   return (
     <div className="space-y-3 pb-4 sm:space-y-5">
       <section className="space-y-3 px-3 sm:px-0">
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        <div className="hidden grid-cols-2 gap-2 md:grid md:gap-3">
           <PlayerPreview
             label="You"
             name="Your game"
@@ -78,9 +78,11 @@ export default function GameSetup() {
             />
           </label>
           <div className="mt-4">
-            <fieldset>
-              <legend className="text-sm font-semibold">First turn</legend>
-              <div className="mt-2 grid grid-cols-2 gap-2">
+            <fieldset className="flex items-center gap-2 md:block">
+              <legend className="shrink-0 text-sm font-semibold">
+                First turn
+              </legend>
+              <div className="mt-0 grid min-w-0 flex-1 grid-cols-2 gap-2 md:mt-2 md:flex-none">
                 <ChoiceButton
                   selected={firstPlayer === "user"}
                   onClick={() => setFirstPlayer("user")}
@@ -176,7 +178,7 @@ function ChoiceButton({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`min-h-11 rounded-lg border px-3 text-sm font-semibold transition ${selected ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground hover:bg-muted"}`}
+      className={`min-h-11 min-w-0 whitespace-nowrap rounded-lg border px-1 text-xs font-semibold transition min-[400px]:px-3 min-[400px]:text-sm ${selected ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground hover:bg-muted"}`}
     >
       {selected && <Check className="mr-1 inline h-3.5 w-3.5" />}
       {children}
