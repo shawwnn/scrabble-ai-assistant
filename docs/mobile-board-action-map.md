@@ -351,6 +351,52 @@ These actions are part of the board/rack interaction rather than the grouped men
 | Delete confirmation           | Cancel or confirm delete                                                                                                                                            | Cancel → game; confirm → games/history list                                                                                   |
 | Blank tile dialog             | Choose the blank tile's letter                                                                                                                                      | Selection closes dialog → board                                                                                               |
 
+### How to test on a phone
+
+Use a phone in portrait mode and a separate test game with you going first,
+an empty board and rack, and a full bag. To run all three checks in one turn,
+follow **#1 → #3 → #2**. The draw check ends the turn.
+
+#### 1. Finish a partial rack
+
+- [ ] Tap **Add 7 tiles**, enter `PAI`, and tap **Apply**. The three letters
+  should appear on your rack.
+- [ ] Check that the main button says **Add 4 tiles**, **Analyze** is disabled,
+  and the action bar tells you to finish your rack before playing.
+- [ ] Tap **Add 4 tiles**, enter `NTED`, and tap **Apply**. The rack should
+  show seven tiles and **Analyze** should become available.
+- [ ] If you have a separate endgame with an empty bag and a short rack,
+  confirm you can still analyze, preview a legal move, and submit it.
+
+#### 2. Open replacement entry directly
+
+- [ ] With `PAINTED` in your rack, use **Analyze** to preview **DEPAINT**
+  on the empty board if you need to stage the move. Tap **Draw 7**. The
+  replacement picker should open immediately. The score and turn should stay
+  pending.
+- [ ] Tap **Back to board**. The draft should still be on the board and
+  editable, and it should still be **Your Turn**.
+- [ ] Tap **Draw 7** again. Type `OUGSBLC`, or use **Browse bag** and tap
+  those seven letters. Check that the rack preview shows the selected tiles
+  and **Save play & end turn** becomes available.
+- [ ] Tap **Save play & end turn**. Confirm **DEPAINT** and its score were
+  recorded, the seven new tiles are on your rack, and it is now the
+  opponent's turn.
+
+#### 3. Read and preview moves on a phone
+
+- [ ] On the fresh turn with `PAINTED` ready, tap **Analyze**. Confirm
+  **Points ↓** is selected and scores run from highest to lowest within each
+  dictionary.
+- [ ] Check that the word, score, board position, and **Preview** fit on the
+  screen without sideways scrolling.
+- [ ] Tap **Preview** for **DEPAINT**. The results should close and the word
+  should appear on the board as an editable draft.
+- [ ] Tap **Back to results**, open the numbered chevron for **DEPAINT**, and
+  preview a placement with a different location or direction. Confirm the
+  board matches the position you chose and the placement arrows still let
+  you try other positions.
+
 ## Other Board Pages
 
 These pages have related actions but do not yet use the shared `MobileBoardActionBar`.
