@@ -2282,7 +2282,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             ? {
                 id: "analyze-turn",
                 label: hasCurrentAnalysisResults
-                  ? "Back to results"
+                  ? "Results"
                   : "Analyze",
                 icon: hasCurrentAnalysisResults ? ArrowLeft : Sparkles,
                 tone: "analysis",

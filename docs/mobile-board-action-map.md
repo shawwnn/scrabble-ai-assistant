@@ -224,9 +224,9 @@ Contextual mobile actions:
 
 ```text
 Menu       Analyze disabled                Add N tiles ⌨ (user rack needs tiles)
-Menu       Analyze ✨ / Back to results ←   Draw N ⌨   Tile Bag 📦   (valid play needs replacements)
-Menu       Analyze ✨ / Back to results ←   Submit ✓   Tile Bag 📦   (no replacements needed)
-Menu       Analyze ✨ / Back to results ←   Submit ✓   Type tiles ⌨ (opponent's turn)
+Menu       Analyze ✨ / ← Results         Draw N ⌨   Tile Bag 📦   (valid play needs replacements)
+Menu       Analyze ✨ / ← Results         Submit ✓   Tile Bag 📦   (no replacements needed)
+Menu       Analyze ✨ / ← Results         Submit ✓   Type tiles ⌨ (opponent's turn)
 
 Menu → Rack actions:
   Shuffle 🔀
@@ -256,8 +256,8 @@ Menu → Rack actions:
   Each placement has its own **Preview**. Selecting either kind of row
   closes the drawer and returns to the editable board. The existing results
   table is used at wider widths.
-- After results exist, the same single-row action is labeled `Back to results`
-  (`ArrowLeft`) and reopens the preserved results table. A changed rack
+- After results exist, the same single-row action is labeled `Results` with
+  `ArrowLeft` and reopens the preserved results table. A changed rack
   invalidates the previous query immediately and changes the action back to
   `Analyze`.
 - **Previous placement** (`previous-placement`, `ChevronLeft`) and **Next
