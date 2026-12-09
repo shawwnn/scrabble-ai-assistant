@@ -5,6 +5,11 @@ import AuthButton from "@/components/auth/AuthButton";
 import GuestModeNotice from "@/components/GuestModeNotice";
 import { useAuth } from "@/auth/AuthProvider";
 import BrandLockup from "@/components/BrandLockup";
+import {
+  loadGuestPracticeSession,
+  startGuestPracticeSession,
+  touchGuestPracticeSession,
+} from "@/lib/guest-practice-store";
 
 const analyzerNav = [
   { to: "/analyzer/manual", label: "Manual board", end: false },
@@ -86,6 +91,23 @@ export default function AppShell() {
   useEffect(() => {
     document.title = `${pageTitle} | Scrabble Analyzer`;
   }, [pageTitle]);
+
+  useEffect(() => {
+    if (user) return;
+    loadGuestPracticeSession() ?? startGuestPracticeSession();
+    const touch = () => {
+      if (document.visibilityState === "visible") touchGuestPracticeSession();
+    };
+    const events = ["pointerdown", "keydown", "touchstart"] as const;
+    events.forEach((event) => window.addEventListener(event, touch));
+    window.addEventListener("focus", touch);
+    document.addEventListener("visibilitychange", touch);
+    return () => {
+      events.forEach((event) => window.removeEventListener(event, touch));
+      window.removeEventListener("focus", touch);
+      document.removeEventListener("visibilitychange", touch);
+    };
+  }, [user]);
 
   return (
     <div
