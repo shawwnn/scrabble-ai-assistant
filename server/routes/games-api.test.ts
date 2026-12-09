@@ -113,6 +113,10 @@ function queryFor(table: keyof FakeState) {
       return query;
     },
     order: () => query,
+    limit: (count: number) => {
+      query._limit = count;
+      return query;
+    },
     maybeSingle: async () => {
       const rows = executeSelect();
       return { data: rows[0] ?? null, error: null };
@@ -155,7 +159,7 @@ function queryFor(table: keyof FakeState) {
   }
 
   function executeSelect() {
-    return filteredRows();
+    return filteredRows().slice(0, query._limit ?? Infinity);
   }
 
   function executeMutation() {
@@ -1083,5 +1087,16 @@ describe("public annotated game routes", () => {
     expect(response.status).toBe(200);
     expect(body.id).toBe(gameId);
     expect(body.players).toHaveLength(2);
+  });
+
+  it("limits public game lists to five read-only summaries", async () => {
+    for (let index = 0; index < 6; index += 1)
+      state.games.push({ ...state.games[0], id: `public-${index}` });
+    const response = await request("/api/public-games?status=ongoing");
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.games).toHaveLength(5);
+    expect(body.games[0].isPinned).toBe(false);
   });
 });

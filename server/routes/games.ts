@@ -343,6 +343,43 @@ export const handlePublicGame: RequestHandler = async (req, res) => {
   }
 };
 
+export const handlePublicGames: RequestHandler = async (req, res) => {
+  try {
+    const status = String(req.query.status ?? "");
+    let query = getSupabase()
+      .from("games")
+      .select("id,updated_at")
+      .order("updated_at", { ascending: false })
+      .limit(5);
+    if (["ongoing", "completed"].includes(status))
+      query = query.eq("status", status);
+    const { data, error } = await query;
+    if (error) throw error;
+    const loaded = await Promise.all(
+      (data ?? []).map(async (row) => ({ row, game: await loadGame(String(row.id)) })),
+    );
+    return res.json({
+      games: loaded.flatMap(({ row, game }) => game ? [{
+        id: game.id,
+        status: game.status,
+        isPinned: false,
+        opponentName: game.opponentName,
+        currentPlayerId: game.currentPlayerId,
+        currentPlayerRole: game.players.find((player) => player.id === game.currentPlayerId)?.role ?? null,
+        userScore: game.players.find((player) => player.role === "user")?.score ?? 0,
+        opponentScore: game.players.find((player) => player.role === "opponent")?.score ?? 0,
+        turnCount: game.turns.length,
+        endedReason: game.endedReason as GameEndReason | null,
+        endedAt: game.endedAt,
+        updatedAt: String(row.updated_at),
+      }] : []),
+    });
+  } catch (error) {
+    console.error("Unable to list public games", error);
+    return res.status(500).json({ error: "Unable to list games." });
+  }
+};
+
 router.get("/", async (_req, res) => {
   try {
     const currentOwnerId = ownerId(res);
