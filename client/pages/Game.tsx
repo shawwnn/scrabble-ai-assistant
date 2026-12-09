@@ -27,6 +27,7 @@ import {
   useParams,
 } from "react-router-dom";
 import type { AppShellOutletContext } from "@/components/AppShell";
+import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import {
@@ -133,6 +134,7 @@ function rackSignature(value: string): string {
 export default function Game() {
   const { gameId } = useParams();
   const location = useLocation();
+  const { user } = useAuth();
   if (
     gameId &&
     (isPracticeGameId(gameId) ||
@@ -140,7 +142,12 @@ export default function Game() {
         gameId,
       ))
   ) {
-    return <PersistedActionGameShell gameId={gameId} />;
+    return (
+      <PersistedActionGameShell
+        gameId={gameId}
+        readOnly={!user && !isPracticeGameId(gameId)}
+      />
+    );
   }
   return (
     <Navigate
@@ -326,7 +333,13 @@ type GamePlacementPreview = ActiveSuggestionPlacement & {
   failed?: boolean;
 };
 
-function PersistedActionGameShell({ gameId }: { gameId: string }) {
+function PersistedActionGameShell({
+  gameId,
+  readOnly,
+}: {
+  gameId: string;
+  readOnly: boolean;
+}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { setPageTitle } = useOutletContext<AppShellOutletContext>();
@@ -747,7 +760,8 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   };
 
   const placeTile = (row: number, col: number, rackId = selectedRackId) => {
-    if (!game || game.status === "completed" || navigation.isHistorical) return;
+    if (!game || game.status === "completed" || navigation.isHistorical || !canAct)
+      return;
     if (
       row === 7 &&
       col === 7 &&
@@ -899,6 +913,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
       !game ||
       game.status === "completed" ||
       navigation.isHistorical ||
+      readOnly ||
       userNeedsRackTiles
     )
       return false;
@@ -1212,6 +1227,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
     successMessage: string,
     options: { rackCelebrationTileIds?: string[] } = {},
   ) => {
+    if (readOnly) return;
     setActionLoading(true);
     setFeedback("");
     try {
@@ -1298,7 +1314,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   };
 
   const submitPlay = () => {
-    if (actionLoading || replenishmentAction) return;
+    if (actionLoading || replenishmentAction || !canAct) return;
     if (
       !game ||
       !currentPlayer ||
@@ -1388,6 +1404,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
 
   const submitPass = (confirmEnd = false) => {
     if (
+      !canAct ||
       !currentPlayer ||
       navigation.isHistorical ||
       Object.keys(pending).length
@@ -1401,6 +1418,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
 
   const submitExchange = () => {
     if (
+      !canAct ||
       !currentPlayer ||
       navigation.isHistorical ||
       Object.keys(pending).length ||
@@ -1424,7 +1442,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   };
 
   const resign = () => {
-    if (!currentPlayer || navigation.isHistorical) return;
+    if (!canAct || !currentPlayer || navigation.isHistorical) return;
     void runAction(
       { type: "resign", playerId: currentPlayer.id },
       "The game was marked as resigned.",
@@ -1432,6 +1450,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   };
 
   const confirmDelete = async () => {
+    if (readOnly) return;
     setDeleteLoading(true);
     setDeleteError(null);
     try {
@@ -1577,6 +1596,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
   const analysisTurnKey = liveTurnKey;
   const canAct =
     Boolean(currentPlayer) &&
+    !readOnly &&
     !isCompleted &&
     !navigation.isHistorical &&
     !actionLoading &&
@@ -1791,6 +1811,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           description: "Remove this saved game after confirmation.",
           icon: Trash2,
           destructive: true,
+          disabled: readOnly,
           onSelect: () => {
             setDeleteError(null);
             setDeleteOpen(true);
@@ -1838,7 +1859,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
         <span className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
           {turnTitle}
         </span>
-        <Button
+        {!readOnly && <Button
           type="button"
           variant="outline"
           size="sm"
@@ -1849,7 +1870,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           }}
         >
           <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
-        </Button>
+        </Button>}
       </header>
       {deleteError && (
         <p role="alert" className="px-3 text-sm text-destructive sm:px-0">
@@ -1911,15 +1932,17 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
             board={displayedBoard}
             pending={pending}
             onCellClick={
-              isCompleted || navigation.isHistorical ? undefined : placeTile
+              isCompleted || navigation.isHistorical || readOnly
+                ? undefined
+                : placeTile
             }
             onPendingDragStart={
-              isCompleted || navigation.isHistorical
+              isCompleted || navigation.isHistorical || readOnly
                 ? undefined
                 : setDraggedPendingKey
             }
             onPendingTilePointerDown={
-              isCompleted || navigation.isHistorical
+              isCompleted || navigation.isHistorical || readOnly
                 ? undefined
                 : (key, event) =>
                     pointerDrag.startPointerDrag(
@@ -1928,12 +1951,12 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
                     )
             }
             shouldSuppressClick={
-              isCompleted || navigation.isHistorical
+              isCompleted || navigation.isHistorical || readOnly
                 ? undefined
                 : pointerDrag.consumeSuppressedClick
             }
             onCellDrop={
-              isCompleted || navigation.isHistorical
+              isCompleted || navigation.isHistorical || readOnly
                 ? undefined
                 : (row, col) => {
                     if (draggedPendingKey)
@@ -2138,7 +2161,7 @@ function PersistedActionGameShell({ gameId }: { gameId: string }) {
           </div>
           <RackTileRow
             tiles={workingRack}
-            readOnly={userNeedsRackTiles}
+            readOnly={readOnly || userNeedsRackTiles}
             selectedIndex={workingRack.findIndex(
               (tile) => tile.id === selectedRackId,
             )}

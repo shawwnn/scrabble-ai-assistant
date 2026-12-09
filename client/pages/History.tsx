@@ -7,13 +7,19 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/auth/AuthProvider";
 import DeleteGameDialog from "@/components/DeleteGameDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { deletePersistedGame, listPersistedGames } from "@/lib/game-api";
+import {
+  deletePersistedGame,
+  isPracticeGameId,
+  listPersistedGames,
+} from "@/lib/game-api";
 import type { UserGameSummary } from "@shared/game";
 
 export default function History() {
+  const { user } = useAuth();
   const [games, setGames] = useState<UserGameSummary[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -152,7 +158,7 @@ export default function History() {
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </Link>
-                <Button
+                {(user || isPracticeGameId(game.id)) && <Button
                   type="button"
                   variant="ghost"
                   size="sm"
@@ -165,7 +171,7 @@ export default function History() {
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span className="sr-only">Delete game</span>
-                </Button>
+                </Button>}
               </div>
             ))}
             {!filtered.length && (

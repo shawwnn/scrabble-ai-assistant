@@ -370,6 +370,8 @@ smallest next fix in the Markdown plan.
   status, with no pin or mutation capability in the response.
 - **Phase 7c complete:** Merged public real-game summaries with local Practice
   Games for guests and routed guest real-game detail reads to the public path.
+- **Phase 7d complete:** Made public real games read-only in the shared list,
+  history, and game pages; Practice Games retain local delete/edit controls.
 
 ## Browser storage versus temporary server storage
 

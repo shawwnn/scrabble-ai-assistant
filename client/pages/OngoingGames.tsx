@@ -1,6 +1,7 @@
 import { Clock3, Pin, PinOff, Plus, Trash2, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/auth/AuthProvider";
 import DeleteGameDialog from "@/components/DeleteGameDialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,7 @@ import {
 import type { UserGameSummary } from "@shared/game";
 
 export default function OngoingGames() {
+  const { user } = useAuth();
   const [games, setGames] = useState<UserGameSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -176,7 +178,7 @@ export default function OngoingGames() {
                     </span>
                   </Link>
                   <div className="absolute right-3 top-2 flex items-center gap-1 sm:right-4 sm:top-3">
-                    {!isPracticeGameId(game.id) && <Button
+                    {user && <Button
                       type="button"
                       variant="ghost"
                       size="icon"
@@ -193,7 +195,7 @@ export default function OngoingGames() {
                         <Pin className="h-4 w-4" />
                       )}
                     </Button>}
-                    <Button
+                    {(user || isPracticeGameId(game.id)) && <Button
                       type="button"
                       variant="ghost"
                       size="icon"
@@ -206,7 +208,7 @@ export default function OngoingGames() {
                       }}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    </Button>}
                   </div>
                 </article>
               );
