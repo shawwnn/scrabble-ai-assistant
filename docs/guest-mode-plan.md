@@ -347,6 +347,8 @@ smallest next fix in the Markdown plan.
   Game appears in the existing summary list and can be deleted locally.
 - **Phase 5c3 complete:** Reused the practice ID boundary to hide the owner
   pin action from Practice Games in the shared Ongoing Games page.
+- **Phase 6a complete:** Allowed the existing shared game route to accept
+  browser Practice IDs without changing the route or creating a new page.
 
 ## Browser storage versus temporary server storage
 
