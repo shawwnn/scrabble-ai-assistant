@@ -121,9 +121,13 @@ export async function loadPersistedGame(
     if (!game) throw new Error("Practice game not found or expired.");
     return game;
   }
-  const response = await authenticatedRequest(
-    `/api/games/${encodeURIComponent(gameId)}`,
-  );
+  const session = (await supabase?.auth.getSession())?.data.session;
+  const path = session
+    ? `/api/games/${encodeURIComponent(gameId)}`
+    : `/api/public-games/${encodeURIComponent(gameId)}`;
+  const response = session
+    ? await authenticatedRequest(path)
+    : await fetch(path);
   if (!response.ok) throw new Error(await readApiError(response));
   return response.json() as Promise<PersistedGame>;
 }
@@ -218,7 +222,17 @@ export async function listPersistedGames(
   status: "ongoing" | "completed",
 ): Promise<UserGameSummary[]> {
   const session = (await supabase?.auth.getSession())?.data.session;
-  if (!session) return listGuestPracticeGames(status);
+  if (!session) {
+    const practiceGames = listGuestPracticeGames(status);
+    try {
+      const response = await fetch(`/api/public-games?status=${status}`);
+      if (!response.ok) return practiceGames;
+      const body = (await response.json()) as { games?: UserGameSummary[] };
+      return [...practiceGames, ...(body.games ?? [])];
+    } catch {
+      return practiceGames;
+    }
+  }
   const response = await authenticatedRequest(`/api/games?status=${status}`);
   if (!response.ok) throw new Error(await readApiError(response));
   const body = (await response.json()) as { games?: UserGameSummary[] };

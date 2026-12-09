@@ -368,6 +368,8 @@ smallest next fix in the Markdown plan.
   the existing game loader; the owner-protected game route remains unchanged.
 - **Phase 7b complete:** Added a public summary list capped at five games per
   status, with no pin or mutation capability in the response.
+- **Phase 7c complete:** Merged public real-game summaries with local Practice
+  Games for guests and routed guest real-game detail reads to the public path.
 
 ## Browser storage versus temporary server storage
 
