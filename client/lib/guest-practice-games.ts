@@ -1,6 +1,7 @@
-import type { CreateGameInput, UserGameSummary } from "@shared/game";
+import type { CreateGameInput, GameActionInput, UserGameSummary } from "@shared/game";
 import { standardTileDistribution, tilePoints } from "@shared/tiles";
 import type { PersistedGame } from "./game-api";
+import { validateMove, type BoardTile } from "./game-data";
 import { GUEST_GAMES_KEY, loadGuestPracticeSession, startGuestPracticeSession } from "./guest-practice-store";
 
 const browserStorage = () =>
@@ -119,6 +120,52 @@ export function setGuestPracticeGameRack(
   browserStorage()?.setItem(
     GUEST_GAMES_KEY,
     JSON.stringify(readGames().map((candidate) => candidate.id === id ? nextGame : candidate)),
+  );
+  return nextGame;
+}
+export function submitGuestPracticeAction(
+  id: string,
+  input: GameActionInput,
+): PersistedGame {
+  const game = loadGuestPracticeGame(id);
+  const player = game?.players.find((candidate) => candidate.id === input.playerId);
+  if (!game || !player) throw new Error("Practice game not found or expired.");
+  if (input.type !== "play" || player.role !== "user" || !player.rack)
+    throw new Error("Practice play currently requires your known rack.");
+  const placements = input.placements ?? [];
+  const pending = Object.fromEntries(
+    placements.map(({ row, col, letter, wildcard }) => [`${row},${col}`, {
+      letter, points: wildcard ? 0 : tilePoints[letter] ?? 0,
+    }]),
+  ) as Record<string, BoardTile>;
+  const validation = validateMove(game.board, pending);
+  if (validation.status !== "valid") throw new Error(validation.reason);
+  const used = new Set(placements.map((placement) => placement.tileId));
+  const boardAfter = { ...game.board, ...pending };
+  const nextGame = {
+    ...game,
+    board: boardAfter,
+    currentPlayerId: game.players.find((candidate) => candidate.id !== player.id)?.id ?? null,
+    passStreak: 0,
+    players: game.players.map((candidate) =>
+      candidate.id === player.id
+        ? {
+            ...candidate,
+            score: candidate.score + validation.score, rack: player.rack.filter((tile) => !used.has(tile.id)),
+          }
+        : candidate,
+    ),
+    turns: [{
+      id: `turn-${randomId()}`, playerId: player.id, playerName: player.name,
+      turnNumber: (game.turns[0]?.turnNumber ?? 0) + 1, move: placements,
+      words: validation.words, score: validation.score, hook: null,
+      actionType: "play" as const, boardAfter, passStreakAfter: 0,
+      createdAt: new Date().toISOString(),
+    }, ...game.turns],
+  };
+  browserStorage()?.setItem(
+    GUEST_GAMES_KEY,
+    JSON.stringify(readGames().map((g) => g.id === id ? nextGame : g)),
   );
   return nextGame;
 }

@@ -351,6 +351,9 @@ smallest next fix in the Markdown plan.
   browser Practice IDs without changing the route or creating a new page.
 - **Phase 6b complete:** Routed rack selection for Practice Games to the
   browser store, moving selected bag tiles into the local user rack.
+- **Phase 6c complete:** Routed guest play actions through the existing client
+  move validator and saved board, score, consumed rack tiles, and turn state
+  locally. Replacement drawing remains the next action slice.
 
 ## Browser storage versus temporary server storage
 

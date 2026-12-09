@@ -5,6 +5,7 @@ import {
   listGuestPracticeGames,
   loadGuestPracticeGame,
   setGuestPracticeGameRack,
+  submitGuestPracticeAction,
 } from "./guest-practice-games";
 import type { BoardTile } from "@/lib/game-data";
 import type {
@@ -131,6 +132,7 @@ export async function submitGameAction(
   gameId: string,
   input: GameActionInput,
 ): Promise<PersistedGame> {
+  if (isPracticeGameId(gameId)) return submitGuestPracticeAction(gameId, input);
   const response = await authenticatedRequest(
     `/api/games/${encodeURIComponent(gameId)}/actions`,
     {
