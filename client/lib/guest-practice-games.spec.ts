@@ -110,4 +110,15 @@ describe("guest practice games", () => {
     expect(nextGame.players[0].rack).toHaveLength(2);
     expect(nextGame.bagCount).toBe(ready.bag.length);
   });
+
+  it("resigns a practice game locally", () => {
+    const game = createGuestPracticeGame({ opponentName: "Resign test" });
+    const nextGame = submitGuestPracticeAction(game.id, {
+      type: "resign",
+      playerId: game.players[0].id,
+    });
+    expect(nextGame.status).toBe("completed");
+    expect(nextGame.endedReason).toBe("resigned");
+    expect(nextGame.currentPlayerId).toBeNull();
+  });
 });

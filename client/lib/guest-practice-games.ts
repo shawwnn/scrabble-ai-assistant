@@ -165,6 +165,18 @@ export function submitGuestPracticeAction(
     saveGuestPracticeGame(id, nextGame);
     return nextGame;
   }
+  if (input.type === "resign") {
+    const nextGame = {
+      ...game,
+      status: "completed" as const,
+      currentPlayerId: null,
+      endedReason: "resigned",
+      endedBy: player.id,
+      endedAt: new Date().toISOString(),
+    };
+    saveGuestPracticeGame(id, nextGame);
+    return nextGame;
+  }
   if (input.type === "exchange") {
     if (player.role !== "user" || !player.rack)
       throw new Error("Practice exchange currently requires your known rack.");

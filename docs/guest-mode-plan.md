@@ -360,6 +360,8 @@ smallest next fix in the Markdown plan.
   same confirmation warning used by the shared game page.
 - **Phase 6d2 complete:** Added known-rack Practice exchanges with a browser
   shuffle and focused exchange coverage.
+- **Phase 6d3 complete:** Added local Practice resignation and focused
+  completion coverage; the full action family now stays browser-only.
 
 ## Browser storage versus temporary server storage
 
