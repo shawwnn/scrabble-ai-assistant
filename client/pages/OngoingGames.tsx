@@ -5,6 +5,7 @@ import DeleteGameDialog from "@/components/DeleteGameDialog";
 import { Button } from "@/components/ui/button";
 import {
   deletePersistedGame,
+  isPracticeGameId,
   listPersistedGames,
   setPersistedGamePin,
 } from "@/lib/game-api";
@@ -175,7 +176,7 @@ export default function OngoingGames() {
                     </span>
                   </Link>
                   <div className="absolute right-3 top-2 flex items-center gap-1 sm:right-4 sm:top-3">
-                    <Button
+                    {!isPracticeGameId(game.id) && <Button
                       type="button"
                       variant="ghost"
                       size="icon"
@@ -191,7 +192,7 @@ export default function OngoingGames() {
                       ) : (
                         <Pin className="h-4 w-4" />
                       )}
-                    </Button>
+                    </Button>}
                     <Button
                       type="button"
                       variant="ghost"

@@ -345,6 +345,8 @@ smallest next fix in the Markdown plan.
   Practice summaries reuse `UserGameSummary`; real guest reads remain Phase 7.
 - **Phase 5c2 complete:** Added focused coverage proving a browser Practice
   Game appears in the existing summary list and can be deleted locally.
+- **Phase 5c3 complete:** Reused the practice ID boundary to hide the owner
+  pin action from Practice Games in the shared Ongoing Games page.
 
 ## Browser storage versus temporary server storage
 
