@@ -349,6 +349,8 @@ smallest next fix in the Markdown plan.
   pin action from Practice Games in the shared Ongoing Games page.
 - **Phase 6a complete:** Allowed the existing shared game route to accept
   browser Practice IDs without changing the route or creating a new page.
+- **Phase 6b complete:** Routed rack selection for Practice Games to the
+  browser store, moving selected bag tiles into the local user rack.
 
 ## Browser storage versus temporary server storage
 

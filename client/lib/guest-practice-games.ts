@@ -88,3 +88,37 @@ export function deleteGuestPracticeGame(id: string) {
     JSON.stringify(readGames().filter((game) => game.id !== id)),
   );
 }
+
+export function setGuestPracticeGameRack(
+  id: string,
+  playerId: string,
+  tileIds: string[],
+): PersistedGame {
+  const game = loadGuestPracticeGame(id);
+  const player = game?.players.find((candidate) => candidate.id === playerId);
+  if (!game || !player) throw new Error("Practice game not found or expired.");
+  if (game.currentPlayerId !== playerId || player.role !== "user")
+    throw new Error("It is not this player's turn.");
+  const selected = tileIds.map((tileId) =>
+    game.bag.find((tile) => tile.id === tileId),
+  );
+  if (selected.some((tile) => !tile))
+    throw new Error("Every selected tile must come from the tile bag.");
+  const tiles = selected.filter((tile): tile is NonNullable<typeof tile> => Boolean(tile));
+  const selectedIds = new Set(tileIds);
+  const nextGame = {
+    ...game,
+    bag: game.bag.filter((tile) => !selectedIds.has(tile.id)),
+    bagCount: game.bag.length - tiles.length,
+    players: game.players.map((candidate) =>
+      candidate.id === playerId
+        ? { ...candidate, rack: [...(candidate.rack ?? []), ...tiles] }
+        : candidate,
+    ),
+  };
+  browserStorage()?.setItem(
+    GUEST_GAMES_KEY,
+    JSON.stringify(readGames().map((candidate) => candidate.id === id ? nextGame : candidate)),
+  );
+  return nextGame;
+}

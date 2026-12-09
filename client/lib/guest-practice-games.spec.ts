@@ -4,6 +4,7 @@ import {
   deleteGuestPracticeGame,
   listGuestPracticeGames,
   loadGuestPracticeGame,
+  setGuestPracticeGameRack,
 } from "./guest-practice-games";
 import { clearGuestPracticeSession } from "./guest-practice-store";
 
@@ -36,5 +37,13 @@ describe("guest practice games", () => {
     );
     deleteGuestPracticeGame(game.id);
     expect(loadGuestPracticeGame(game.id)).toBeNull();
+  });
+
+  it("moves selected bag tiles into the practice rack", () => {
+    const game = createGuestPracticeGame({ opponentName: "Rack test" });
+    const tileId = game.bag[0].id;
+    const nextGame = setGuestPracticeGameRack(game.id, game.players[0].id, [tileId]);
+    expect(nextGame.players[0].rack?.map(({ id }) => id)).toContain(tileId);
+    expect(nextGame.bag.some(({ id }) => id === tileId)).toBe(false);
   });
 });

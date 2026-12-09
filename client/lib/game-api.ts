@@ -4,6 +4,7 @@ import {
   deleteGuestPracticeGame,
   listGuestPracticeGames,
   loadGuestPracticeGame,
+  setGuestPracticeGameRack,
 } from "./guest-practice-games";
 import type { BoardTile } from "@/lib/game-data";
 import type {
@@ -169,6 +170,8 @@ export async function setPersistedGameRack(
   tileIds: string[],
   expectedLastTurnNumber?: number,
 ): Promise<PersistedGame> {
+  if (isPracticeGameId(gameId))
+    return setGuestPracticeGameRack(gameId, playerId, tileIds);
   const response = await authenticatedRequest(
     `/api/games/${encodeURIComponent(gameId)}/rack`,
     {
