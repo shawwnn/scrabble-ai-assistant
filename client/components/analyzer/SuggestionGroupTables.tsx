@@ -403,11 +403,13 @@ function MovePreviewButton({
   label,
   score,
   onClick,
+  usedTiles,
   children,
 }: {
   label: string;
   score: number;
   onClick: () => void;
+  usedTiles?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -424,6 +426,7 @@ function MovePreviewButton({
       <span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
         Preview
       </span>
+      {usedTiles}
     </button>
   );
 }
@@ -507,6 +510,18 @@ export function CompactSuggestionGroups({
                           <MovePreviewButton
                             label={`Preview ${group.word}, ${move.score} points, ${position}`}
                             score={move.score}
+                            usedTiles={
+                              <div className="col-span-3 hidden min-w-0 items-center gap-1 overflow-hidden pt-0.5 max-md:flex">
+                                <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
+                                  Used
+                                </span>
+                                <UsedTiles
+                                  tiles={move.tiles}
+                                  compact
+                                  singleLine
+                                />
+                              </div>
+                            }
                             onClick={() =>
                               (onSelectParent ?? onSelect)?.(
                                 move,

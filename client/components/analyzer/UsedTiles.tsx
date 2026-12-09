@@ -4,6 +4,7 @@ import { tilePoints } from "@shared/tiles";
 type Props = {
   tiles: PlacedTile[];
   compact?: boolean;
+  singleLine?: boolean;
 };
 
 function tileToneClass(tile: PlacedTile): string {
@@ -12,7 +13,11 @@ function tileToneClass(tile: PlacedTile): string {
     : "border-amber-200 bg-tile text-slate-900";
 }
 
-export default function UsedTiles({ tiles, compact = false }: Props) {
+export default function UsedTiles({
+  tiles,
+  compact = false,
+  singleLine = false,
+}: Props) {
   if (!tiles.length) return <span className="text-muted-foreground">—</span>;
 
   const tileSizeClass = compact
@@ -24,7 +29,7 @@ export default function UsedTiles({ tiles, compact = false }: Props) {
 
   return (
     <div
-      className={`flex flex-wrap ${compact ? "gap-0.5" : "gap-1"}`}
+      className={`flex ${singleLine ? "flex-nowrap overflow-hidden" : "flex-wrap"} ${compact ? "gap-0.5" : "gap-1"}`}
       aria-label={`Used tiles: ${tiles.map((tile) => tile.letter).join(" ")}`}
     >
       {tiles.map((tile, index) => (
