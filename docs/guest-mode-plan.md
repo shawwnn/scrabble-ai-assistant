@@ -334,6 +334,9 @@ smallest next fix in the Markdown plan.
 - **Phase 4b complete:** Added the reusable `GuestModeNotice` and grouped
   Fixtures, Reference Games, and Settings under owner-only Developer tools.
   Existing game behavior remains unchanged.
+- **Phase 5a complete:** Added browser-only Practice Game creation/loading with
+  distinct `practice_` IDs, a full initial game shape, and local storage. The
+  existing pages and API boundary are not wired to it yet.
 
 ## Browser storage versus temporary server storage
 

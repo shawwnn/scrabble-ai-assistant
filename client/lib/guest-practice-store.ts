@@ -1,4 +1,5 @@
 export const GUEST_PRACTICE_KEY = "scrabble-analyzer:guest-practice:v1";
+export const GUEST_GAMES_KEY = "scrabble-analyzer:guest-games:v1";
 export const GUEST_IDLE_MS = 30 * 60 * 1000;
 export type GuestPracticeSession = { id: string; lastActivityAt: number };
 type GuestStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -29,7 +30,9 @@ export function touchGuestPracticeSession(now = Date.now(), storage = browserSto
   return next;
 }
 export function clearGuestPracticeSession(storage = browserStorage()) {
-  memory = null; storage?.removeItem(GUEST_PRACTICE_KEY);
+  memory = null;
+  storage?.removeItem(GUEST_PRACTICE_KEY);
+  storage?.removeItem(GUEST_GAMES_KEY);
 }
 
 export function subscribeGuestPracticeSession(listener: (session: GuestPracticeSession | null) => void) {
