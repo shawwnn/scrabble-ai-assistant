@@ -343,6 +343,8 @@ smallest next fix in the Markdown plan.
 - **Phase 5c1 complete:** Routed guest list and delete calls to the browser
   Practice store while leaving owner list/delete calls on the existing API.
   Practice summaries reuse `UserGameSummary`; real guest reads remain Phase 7.
+- **Phase 5c2 complete:** Added focused coverage proving a browser Practice
+  Game appears in the existing summary list and can be deleted locally.
 
 ## Browser storage versus temporary server storage
 
