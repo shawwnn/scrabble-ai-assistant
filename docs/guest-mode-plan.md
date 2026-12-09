@@ -214,11 +214,28 @@ in one pass.
 
 - Maximum line length: 120 characters for source code and Markdown.
 - Maximum changed source code: 50 lines per phase.
+- The 50-line limit is a ceiling, not a target. Do not compress, combine, or
+  obscure code merely to pass the limit.
+- Optimize the total feature size across all phases, not only the size of each
+  individual commit.
+- Reuse existing routes, components, types, and game behavior before creating
+  new abstractions.
+- Keep code readable and remove unnecessary phase scaffolding during the final
+  consolidation pass.
 - Keep each phase buildable and testable.
 - Documentation and the change report are required for every phase.
 - Stop at each gate and request approval before starting the next phase.
 - If a phase cannot fit within 50 changed source lines, split it into smaller
   phases instead of exceeding the limit.
+
+### Final consolidation gate
+
+After the feature works end to end, perform one final review of all guest-mode
+changes. Remove duplicate helpers, unused abstractions, temporary scaffolding,
+and unnecessary files. If the total implementation is larger than needed,
+refactor it at this gate while preserving the tested behavior. Report the final
+file count and changed-line count; do not treat passing individual phase limits
+as proof that the overall design is minimal.
 
 ### Phase 0 — Planning gate
 
