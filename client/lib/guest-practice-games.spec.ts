@@ -121,4 +121,34 @@ describe("guest practice games", () => {
     expect(nextGame.endedReason).toBe("resigned");
     expect(nextGame.currentPlayerId).toBeNull();
   });
+
+  it("records an observed opponent play without drawing", () => {
+    const game = createGuestPracticeGame({ opponentName: "Opponent test" });
+    const tiles = game.bag.slice(0, 2);
+    const ready = setGuestPracticeGameRack(
+      game.id,
+      game.players[0].id,
+      tiles.map(({ id }) => id),
+    );
+    const opening = submitGuestPracticeAction(game.id, {
+      type: "play",
+      playerId: ready.players[0].id,
+      placements: tiles.map((tile, index) => ({
+        row: 7,
+        col: 7 + index,
+        tileId: tile.id,
+        letter: tile.letter,
+      })),
+    });
+    const opponent = opening.players[1];
+    const observed = opening.bag[0];
+    const nextGame = submitGuestPracticeAction(game.id, {
+      type: "play",
+      playerId: opponent.id,
+      placements: [{ row: 6, col: 7, tileId: observed.id, letter: observed.letter }],
+    });
+    expect(nextGame.turns).toHaveLength(2);
+    expect(nextGame.bagCount).toBe(opening.bag.length - 1);
+    expect(nextGame.currentPlayerId).toBe(game.players[0].id);
+  });
 });

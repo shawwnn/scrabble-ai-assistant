@@ -362,6 +362,8 @@ smallest next fix in the Markdown plan.
   shuffle and focused exchange coverage.
 - **Phase 6d3 complete:** Added local Practice resignation and focused
   completion coverage; the full action family now stays browser-only.
+- **Phase 6e complete:** Allowed the shared game page to record observed
+  opponent plays locally without exposing or persisting a hidden opponent rack.
 
 ## Browser storage versus temporary server storage
 

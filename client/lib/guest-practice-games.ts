@@ -212,7 +212,8 @@ export function submitGuestPracticeAction(
     saveGuestPracticeGame(id, nextGame);
     return nextGame;
   }
-  if (input.type !== "play" || player.role !== "user" || !player.rack)
+  if (input.type !== "play") throw new Error("Unsupported practice action.");
+  if (player.role === "user" && !player.rack)
     throw new Error("Practice play currently requires your known rack.");
   const placements = input.placements ?? [];
   const pending = Object.fromEntries(
@@ -223,25 +224,28 @@ export function submitGuestPracticeAction(
   const validation = validateMove(game.board, pending);
   if (validation.status !== "valid") throw new Error(validation.reason);
   const used = new Set(placements.map((placement) => placement.tileId));
-  const drawIds = input.replacementTileIds?.length
+  const drawIds = player.role === "user" && input.replacementTileIds?.length
     ? input.replacementTileIds
-    : game.bag.slice(0, used.size).map((tile) => tile.id);
+    : player.role === "user"
+      ? game.bag.slice(0, used.size).map((tile) => tile.id)
+      : [];
+  const consumedIds = player.role === "user" ? drawIds : [...used];
   const replacements = game.bag.filter((tile) => drawIds.includes(tile.id));
   const boardAfter = { ...game.board, ...pending };
   const nextGame = {
     ...game,
     board: boardAfter,
-    bag: game.bag.filter((tile) => !drawIds.includes(tile.id)),
-    bagCount: game.bag.length - replacements.length,
+    bag: game.bag.filter((tile) => !consumedIds.includes(tile.id)),
+    bagCount: game.bag.length - consumedIds.length,
     currentPlayerId: game.players.find((candidate) => candidate.id !== player.id)?.id ?? null,
     passStreak: 0,
     players: game.players.map((candidate) =>
-      candidate.id === player.id
+      candidate.id === player.id && player.role === "user"
         ? {
             ...candidate,
             score: candidate.score + validation.score,
             rack: [
-              ...player.rack.filter((tile) => !used.has(tile.id)),
+              ...(player.rack ?? []).filter((tile) => !used.has(tile.id)),
               ...replacements,
             ],
           }
