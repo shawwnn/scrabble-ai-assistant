@@ -378,6 +378,10 @@ smallest next fix in the Markdown plan.
   inactivity activity from meaningful input, focus, and visible-tab return.
 - **Phase 8c complete:** Recovers from malformed browser session or Practice
   Game JSON by clearing only the guest storage keys and starting clean.
+- **Phase 8 final gate complete:** `pnpm test` passed with 37 files and 243
+  tests; typecheck and production build passed; the mobile action map was
+  updated and the worktree is clean. Build emitted only existing bundle and
+  Browserslist advisories.
 
 ## Browser storage versus temporary server storage
 

@@ -1,7 +1,7 @@
 # Mobile Board Action Map
 
 Status: active UI source of truth  
-Last updated: 2026-12-08
+Last updated: 2026-12-10
 Scope: mobile and tablet board interactions for Manual Board and Ongoing Game, plus the related board pages.
 
 ## Why this document exists
@@ -39,6 +39,15 @@ has no trailing action. `Analyze` uses the blue analysis treatment with
 `Shuffle` and the user's contextual `Type tiles`/`Tile swap` action live under
 the `Rack actions` group inside the hamburger menu. Labels truncate within
 their flex slots so the row does not overflow on narrow screens.
+
+Guest scope rules:
+
+- Practice Game IDs keep the existing action groups. Rack selection, play,
+  pass, exchange, resign, and delete update only browser Practice state.
+- Real public games keep review, history, and analysis surfaces but are
+  read-only. Board placement, rack editing, turn submission, pass, exchange,
+  resign, pin, and delete controls are disabled or hidden; return paths remain
+  the same as the normal game page.
 
 The Board actions menu always provides `Return to board`. Nested drawers,
 sheets, and dialogs close back to the board context.
@@ -527,6 +536,11 @@ for fast tile entry and keep **Browse bag** available for visual selection.
 - Documented the Lucide SVG icon vocabulary.
 - Documented responsive breakpoints and board/rack placement.
 - Added the maintenance protocol for future action changes.
+
+### 2026-12-10 — Guest Practice and public real-game scopes
+
+- Documented local Practice turn actions and their browser-only persistence.
+- Documented read-only public real-game board and rack controls for guests.
 
 ### 2026-12-06 — Compact game action and bag-picker mobile flow
 
