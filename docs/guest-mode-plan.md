@@ -331,6 +331,9 @@ smallest next fix in the Markdown plan.
 - **Phase 4a complete:** Reused `AppShell` and existing routes for guest and
   owner navigation. Guests now see `New Practice Game`, guest owner-only
   analyzer links are hidden, and the `/games/new` page title is mode-aware.
+- **Phase 4b complete:** Added the reusable `GuestModeNotice` and grouped
+  Fixtures, Reference Games, and Settings under owner-only Developer tools.
+  Existing game behavior remains unchanged.
 
 ## Browser storage versus temporary server storage
 

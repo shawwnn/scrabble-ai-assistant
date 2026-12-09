@@ -2,13 +2,12 @@ import { Menu, RefreshCw } from "lucide-react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import AuthButton from "@/components/auth/AuthButton";
+import GuestModeNotice from "@/components/GuestModeNotice";
 import { useAuth } from "@/auth/AuthProvider";
 import BrandLockup from "@/components/BrandLockup";
 
 const analyzerNav = [
   { to: "/analyzer/manual", label: "Manual board", end: false },
-  { to: "/analyzer/references", label: "Reference Games", end: false },
-  { to: "/analyzer/fixtures", label: "Fixtures", end: false },
 ];
 
 const guestAnalyzerNav = [analyzerNav[0]];
@@ -23,6 +22,12 @@ const guestGameNav = [
   { to: "/games", label: "Ongoing Games", end: true },
   { to: "/games/new", label: "New Practice Game", end: true },
   { to: "/history", label: "Game History", end: true },
+];
+
+const developerNav = [
+  { to: "/analyzer/references", label: "Reference Games", end: false },
+  { to: "/analyzer/fixtures", label: "Fixtures", end: false },
+  { to: "/settings", label: "Settings", end: true },
 ];
 
 export type AppShellOutletContext = {
@@ -119,6 +124,29 @@ export default function AppShell() {
                     end={end}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
+                      `flex h-12 w-full items-center rounded-xl border px-3 text-sm font-semibold transition-colors ${
+                        isActive
+                          ? "border-sidebar-primary bg-sidebar-primary text-sidebar-primary-foreground"
+                          : "border-sidebar-border bg-sidebar-accent text-sidebar-foreground/70"
+                      }`
+                    }
+                  >
+                    {label}
+                  </NavLink>
+                ))}
+              </div>
+            {user && (
+              <div className="mt-6 space-y-2 border-t border-sidebar-border pt-6">
+                <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/45">
+                  Developer tools
+                </p>
+                {developerNav.map(({ to, label, end }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) =>
                       `flex h-12 w-full items-center rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar ${isActive ? "border-sidebar-primary bg-sidebar-primary text-sidebar-primary-foreground shadow-lg shadow-sidebar-primary/20" : "border-sidebar-border bg-sidebar-accent text-sidebar-foreground/70 hover:border-sidebar-primary/60 hover:text-sidebar-primary"}`
                     }
                   >
@@ -126,6 +154,7 @@ export default function AppShell() {
                   </NavLink>
                 ))}
               </div>
+            )}
           </div>
         </nav>
         <div className="border-t border-sidebar-border p-5">
@@ -178,6 +207,7 @@ export default function AppShell() {
             )}
           </header>
           <Outlet context={{ setPageTitle }} />
+          {!user && <GuestModeNotice />}
         </main>
       </div>
     </div>
