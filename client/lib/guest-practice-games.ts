@@ -8,6 +8,8 @@ const browserStorage = () =>
   typeof window === "undefined" ? null : window.localStorage;
 const randomId = () =>
   globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
+const shuffleTiles = <T,>(tiles: T[]) =>
+  [...tiles].sort(() => Math.random() - 0.5);
 const readGames = () => {
   const raw = browserStorage()?.getItem(GUEST_GAMES_KEY);
   return raw ? (JSON.parse(raw) as PersistedGame[]) : [];
@@ -158,6 +160,41 @@ export function submitGuestPracticeAction(
         score: 0, hook: null, actionType: "pass" as const,
         boardAfter: game.board, passStreakAfter: passStreak,
         createdAt: new Date().toISOString(),
+      }, ...game.turns],
+    };
+    saveGuestPracticeGame(id, nextGame);
+    return nextGame;
+  }
+  if (input.type === "exchange") {
+    if (player.role !== "user" || !player.rack)
+      throw new Error("Practice exchange currently requires your known rack.");
+    const tileIds = input.tileIds ?? [];
+    const selected = player.rack.filter((tile) => tileIds.includes(tile.id));
+    if (!selected.length || selected.length !== tileIds.length)
+      throw new Error("Every exchanged tile must come from the acting player's rack.");
+    if (game.bag.length < 7)
+      throw new Error("There must be at least seven tiles in the bag to exchange.");
+    const pool = shuffleTiles([...game.bag, ...selected]);
+    const replacements = pool.slice(0, selected.length);
+    const nextGame = {
+      ...game,
+      bag: pool.slice(selected.length),
+      bagCount: game.bag.length,
+      currentPlayerId: game.players.find((candidate) => candidate.id !== player.id)?.id ?? null,
+      passStreak: 0,
+      players: game.players.map((candidate) => candidate.id === player.id
+        ? { ...candidate, rack: [...player.rack.filter((tile) => !tileIds.includes(tile.id)), ...replacements] }
+        : candidate),
+      turns: [{
+        id: `turn-${randomId()}`, playerId: player.id, playerName: player.name,
+        turnNumber: (game.turns[0]?.turnNumber ?? 0) + 1,
+        move: {
+          tileIds,
+          returned: selected.map((tile) => tile.letter),
+          drawn: replacements.map((tile) => tile.letter),
+        },
+        words: [], score: 0, hook: null, actionType: "exchange" as const,
+        boardAfter: game.board, passStreakAfter: 0, createdAt: new Date().toISOString(),
       }, ...game.turns],
     };
     saveGuestPracticeGame(id, nextGame);

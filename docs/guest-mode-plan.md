@@ -358,6 +358,8 @@ smallest next fix in the Markdown plan.
   play and focused coverage for a valid opening move.
 - **Phase 6d1 complete:** Added local pass turns, two-pass completion, and the
   same confirmation warning used by the shared game page.
+- **Phase 6d2 complete:** Added known-rack Practice exchanges with a browser
+  shuffle and focused exchange coverage.
 
 ## Browser storage versus temporary server storage
 

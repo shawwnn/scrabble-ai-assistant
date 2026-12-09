@@ -92,4 +92,22 @@ describe("guest practice games", () => {
     expect(ended.status).toBe("completed");
     expect(ended.endedReason).toBe("pass_deadlock");
   });
+
+  it("exchanges known rack tiles locally", () => {
+    const game = createGuestPracticeGame({ opponentName: "Exchange test" });
+    const tiles = game.bag.slice(0, 2);
+    const ready = setGuestPracticeGameRack(
+      game.id,
+      game.players[0].id,
+      tiles.map(({ id }) => id),
+    );
+    const nextGame = submitGuestPracticeAction(game.id, {
+      type: "exchange",
+      playerId: ready.players[0].id,
+      tileIds: tiles.map(({ id }) => id),
+    });
+    expect(nextGame.turns[0]?.actionType).toBe("exchange");
+    expect(nextGame.players[0].rack).toHaveLength(2);
+    expect(nextGame.bagCount).toBe(ready.bag.length);
+  });
 });
