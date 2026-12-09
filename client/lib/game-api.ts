@@ -8,6 +8,21 @@ import type {
   UserGameSummary,
 } from "@shared/game";
 
+export type GameMode = "owner" | "practice" | "public";
+export type GameCapabilities = {
+  canEdit: boolean;
+  canDelete: boolean;
+  canPersist: boolean;
+};
+
+export function getGameCapabilities(mode: GameMode): GameCapabilities {
+  return {
+    canEdit: mode !== "public",
+    canDelete: mode !== "public",
+    canPersist: mode === "owner",
+  };
+}
+
 export type PersistedGame = {
   id: string;
   status: GameStatus;

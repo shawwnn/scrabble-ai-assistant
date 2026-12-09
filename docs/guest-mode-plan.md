@@ -324,6 +324,10 @@ smallest next fix in the Markdown plan.
 - **Phase 2 complete:** Added cross-tab subscription handling through the
   browser `storage` event. Two focused tests and typecheck passed. UI, game
   actions, and API routes remain unchanged.
+- **Phase 3 complete:** Added and tested the shared owner/Practice/public
+  capability model in `client/lib/game-api.ts`. Existing requests and pages
+  remain unchanged; no guest mutation can be treated as persistent by the
+  capability model.
 
 ## Browser storage versus temporary server storage
 
