@@ -376,6 +376,8 @@ smallest next fix in the Markdown plan.
   session passes server verification; OAuth cancel or rejected login does not.
 - **Phase 8b complete:** Starts the guest session on AppShell entry and refreshes
   inactivity activity from meaningful input, focus, and visible-tab return.
+- **Phase 8c complete:** Recovers from malformed browser session or Practice
+  Game JSON by clearing only the guest storage keys and starting clean.
 
 ## Browser storage versus temporary server storage
 

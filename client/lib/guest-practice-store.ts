@@ -11,7 +11,13 @@ function write(session: GuestPracticeSession, storage: GuestStorage | null) {
 }
 export function loadGuestPracticeSession(now = Date.now(), storage = browserStorage()) {
   const raw = storage?.getItem(GUEST_PRACTICE_KEY);
-  const session = raw ? (JSON.parse(raw) as GuestPracticeSession) : storage ? null : memory;
+  let session: GuestPracticeSession | null;
+  try {
+    session = raw ? (JSON.parse(raw) as GuestPracticeSession) : storage ? null : memory;
+  } catch {
+    clearGuestPracticeSession(storage);
+    return null;
+  }
   if (!session) return null;
   if (now - session.lastActivityAt >= GUEST_IDLE_MS) { clearGuestPracticeSession(storage); return null; }
   memory = session; return session;

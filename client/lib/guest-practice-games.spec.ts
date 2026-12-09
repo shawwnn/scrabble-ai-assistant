@@ -31,6 +31,12 @@ describe("guest practice games", () => {
     expect(game.id.startsWith("practice_")).toBe(true);
   });
 
+  it("clears malformed practice-game storage", () => {
+    values.set("scrabble-analyzer:guest-games:v1", "not-json");
+    expect(listGuestPracticeGames("ongoing")).toEqual([]);
+    expect(values.has("scrabble-analyzer:guest-games:v1")).toBe(false);
+  });
+
   it("lists and deletes only browser practice games", () => {
     const game = createGuestPracticeGame({ opponentName: "Sam" });
     expect(listGuestPracticeGames("ongoing").map(({ id }) => id)).toContain(

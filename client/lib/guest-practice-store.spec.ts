@@ -34,3 +34,9 @@ it("notifies a tab when another tab changes the session", () => {
   stop();
   vi.unstubAllGlobals();
 });
+
+it("clears malformed session storage", () => {
+  storage.setItem(store.GUEST_PRACTICE_KEY, "not-json");
+  expect(store.loadGuestPracticeSession(Date.now(), storage)).toBeNull();
+  expect(values.size).toBe(0);
+});

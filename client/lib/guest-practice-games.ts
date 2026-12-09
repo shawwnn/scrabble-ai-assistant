@@ -11,8 +11,14 @@ const randomId = () =>
 const shuffleTiles = <T,>(tiles: T[]) =>
   [...tiles].sort(() => Math.random() - 0.5);
 const readGames = () => {
-  const raw = browserStorage()?.getItem(GUEST_GAMES_KEY);
-  return raw ? (JSON.parse(raw) as PersistedGame[]) : [];
+  const storage = browserStorage();
+  const raw = storage?.getItem(GUEST_GAMES_KEY);
+  try {
+    return raw ? (JSON.parse(raw) as PersistedGame[]) : [];
+  } catch {
+    storage?.removeItem(GUEST_GAMES_KEY);
+    return [];
+  }
 };
 const saveGuestPracticeGame = (id: string, game: PersistedGame) => {
   const games = readGames().map((candidate) => candidate.id === id ? game : candidate);
