@@ -141,17 +141,27 @@ export function submitGuestPracticeAction(
   const validation = validateMove(game.board, pending);
   if (validation.status !== "valid") throw new Error(validation.reason);
   const used = new Set(placements.map((placement) => placement.tileId));
+  const drawIds = input.replacementTileIds?.length
+    ? input.replacementTileIds
+    : game.bag.slice(0, used.size).map((tile) => tile.id);
+  const replacements = game.bag.filter((tile) => drawIds.includes(tile.id));
   const boardAfter = { ...game.board, ...pending };
   const nextGame = {
     ...game,
     board: boardAfter,
+    bag: game.bag.filter((tile) => !drawIds.includes(tile.id)),
+    bagCount: game.bag.length - replacements.length,
     currentPlayerId: game.players.find((candidate) => candidate.id !== player.id)?.id ?? null,
     passStreak: 0,
     players: game.players.map((candidate) =>
       candidate.id === player.id
         ? {
             ...candidate,
-            score: candidate.score + validation.score, rack: player.rack.filter((tile) => !used.has(tile.id)),
+            score: candidate.score + validation.score,
+            rack: [
+              ...player.rack.filter((tile) => !used.has(tile.id)),
+              ...replacements,
+            ],
           }
         : candidate,
     ),

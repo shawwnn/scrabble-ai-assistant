@@ -354,6 +354,8 @@ smallest next fix in the Markdown plan.
 - **Phase 6c complete:** Routed guest play actions through the existing client
   move validator and saved board, score, consumed rack tiles, and turn state
   locally. Replacement drawing remains the next action slice.
+- **Phase 6c2 complete:** Added local bag replacement drawing after a Practice
+  play and focused coverage for a valid opening move.
 
 ## Browser storage versus temporary server storage
 

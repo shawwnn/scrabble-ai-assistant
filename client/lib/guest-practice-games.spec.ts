@@ -5,6 +5,7 @@ import {
   listGuestPracticeGames,
   loadGuestPracticeGame,
   setGuestPracticeGameRack,
+  submitGuestPracticeAction,
 } from "./guest-practice-games";
 import { clearGuestPracticeSession } from "./guest-practice-store";
 
@@ -45,5 +46,28 @@ describe("guest practice games", () => {
     const nextGame = setGuestPracticeGameRack(game.id, game.players[0].id, [tileId]);
     expect(nextGame.players[0].rack?.map(({ id }) => id)).toContain(tileId);
     expect(nextGame.bag.some(({ id }) => id === tileId)).toBe(false);
+  });
+
+  it("records a valid opening play and draws a replacement", () => {
+    const game = createGuestPracticeGame({ opponentName: "Play test" });
+    const tiles = game.bag.slice(0, 2);
+    const ready = setGuestPracticeGameRack(
+      game.id,
+      game.players[0].id,
+      tiles.map(({ id }) => id),
+    );
+    const nextGame = submitGuestPracticeAction(game.id, {
+      type: "play",
+      playerId: ready.players[0].id,
+      placements: tiles.map((tile, index) => ({
+        row: 7,
+        col: 7 + index,
+        tileId: tile.id,
+        letter: tile.letter,
+      })),
+    });
+    expect(nextGame.board["7,7"]).toBeDefined();
+    expect(nextGame.turns).toHaveLength(1);
+    expect(nextGame.bagCount).toBe(ready.bag.length - 2);
   });
 });
