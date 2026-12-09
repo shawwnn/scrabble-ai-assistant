@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Router, type Response } from "express";
+import { Router, type RequestHandler, type Response } from "express";
 import { getSupabase } from "../db/supabase.js";
 import { checkWordsInDictionaries } from "../lib/dictionary.js";
 import type {
@@ -244,15 +244,15 @@ async function cleanupCreatedGame(gameId: string, playerIds: string[]) {
     );
 }
 
-async function loadGame(gameId: string, currentOwnerId: string) {
-  const { data: gameData, error: gameError } = await getSupabase()
+async function loadGame(gameId: string, currentOwnerId?: string) {
+  let gameQuery = getSupabase()
     .from("games")
     .select(
       "id,status,dictionary,opponent_name,current_player_id,board,bag,pass_streak,ended_reason,ended_by,ended_at",
     )
-    .eq("id", gameId)
-    .eq("owner_id", currentOwnerId)
-    .maybeSingle();
+    .eq("id", gameId);
+  if (currentOwnerId) gameQuery = gameQuery.eq("owner_id", currentOwnerId);
+  const { data: gameData, error: gameError } = await gameQuery.maybeSingle();
   if (gameError) throw gameError;
   if (!gameData) return null;
   const game = gameData as GameRow;
@@ -331,6 +331,17 @@ async function loadGame(gameId: string, currentOwnerId: string) {
     }),
   };
 }
+
+export const handlePublicGame: RequestHandler = async (req, res) => {
+  try {
+    const game = await loadGame(req.params.gameId);
+    if (!game) return res.status(404).json({ error: "Game not found." });
+    return res.json(game);
+  } catch (error) {
+    console.error("Unable to load public game", error);
+    return res.status(500).json({ error: "Unable to load game." });
+  }
+};
 
 router.get("/", async (_req, res) => {
   try {

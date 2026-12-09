@@ -1074,3 +1074,14 @@ describe("private annotated game routes", () => {
     });
   });
 });
+
+describe("public annotated game routes", () => {
+  it("loads game detail without owner authentication", async () => {
+    const response = await request(`/api/public-games/${gameId}`);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.id).toBe(gameId);
+    expect(body.players).toHaveLength(2);
+  });
+});

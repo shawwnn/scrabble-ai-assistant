@@ -364,6 +364,8 @@ smallest next fix in the Markdown plan.
   completion coverage; the full action family now stays browser-only.
 - **Phase 6e complete:** Allowed the shared game page to record observed
   opponent plays locally without exposing or persisting a hidden opponent rack.
+- **Phase 7a in progress:** Added a read-only public detail handler that reuses
+  the existing game loader; the owner-protected game route remains unchanged.
 
 ## Browser storage versus temporary server storage
 

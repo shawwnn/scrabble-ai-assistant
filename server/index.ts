@@ -5,7 +5,7 @@ import cors from "cors";
 import { handleDemo } from "./routes/demo.js";
 import { handleAnalyze, handleAnalyzePlacements, handleImageAnalyze } from "./routes/analyze.js";
 import { handleAnalyzerWarmup } from "./routes/analyzer-warmup.js";
-import gamesRouter from "./routes/games.js";
+import gamesRouter, { handlePublicGame } from "./routes/games.js";
 import validateMoveRouter from "./routes/validateMove.js";
 import { handleGeminiHealth } from "./routes/gemini-health.js";
 import { handleFixture, handleFixtures, updateFixture } from "./routes/fixtures.js";
@@ -40,6 +40,7 @@ export function createServer() {
   app.get("/api/gameplay-references", handleGameplayReferences);
   app.get("/api/gameplay-references/:gameId", handleGameplayReference);
   app.put("/api/gameplay-references/:gameId/turns/:turnNumber", updateGameplayTurn);
+  app.get("/api/public-games/:gameId", handlePublicGame);
   app.use("/api/games", requireOwner, gamesRouter);
   app.use("/api/validate-move", validateMoveRouter);
 
