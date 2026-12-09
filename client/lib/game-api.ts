@@ -1,4 +1,8 @@
 import { supabase } from "@/lib/supabase";
+import {
+  createGuestPracticeGame,
+  loadGuestPracticeGame,
+} from "./guest-practice-games";
 import type { BoardTile } from "@/lib/game-data";
 import type {
   CreateGameInput,
@@ -22,6 +26,8 @@ export function getGameCapabilities(mode: GameMode): GameCapabilities {
     canPersist: mode === "owner",
   };
 }
+
+export const isPracticeGameId = (gameId: string) => gameId.startsWith("practice_");
 
 export type PersistedGame = {
   id: string;
@@ -93,6 +99,8 @@ async function readApiError(response: Response) {
 export async function createPersistedGame(
   input: CreateGameInput,
 ): Promise<PersistedGame> {
+  const session = (await supabase?.auth.getSession())?.data.session;
+  if (!session) return createGuestPracticeGame(input);
   const response = await authenticatedRequest("/api/games", {
     method: "POST",
     body: JSON.stringify(input),
@@ -104,6 +112,11 @@ export async function createPersistedGame(
 export async function loadPersistedGame(
   gameId: string,
 ): Promise<PersistedGame> {
+  if (isPracticeGameId(gameId)) {
+    const game = loadGuestPracticeGame(gameId);
+    if (!game) throw new Error("Practice game not found or expired.");
+    return game;
+  }
   const response = await authenticatedRequest(
     `/api/games/${encodeURIComponent(gameId)}`,
   );

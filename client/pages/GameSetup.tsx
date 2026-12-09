@@ -5,10 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import { createPersistedGame } from "@/lib/game-api";
+import { useAuth } from "@/auth/AuthProvider";
 import type { FirstPlayerRole } from "@shared/game";
 
 export default function GameSetup() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [opponentName, setOpponentName] = useState("Opponent");
   const [firstPlayer, setFirstPlayer] = useState<FirstPlayerRole>("user");
   const [creating, setCreating] = useState(false);
@@ -130,7 +132,7 @@ export default function GameSetup() {
           disabled={creating}
           className="h-12 w-full rounded-xl text-base font-extrabold shadow-lg sm:w-auto sm:px-7"
         >
-          <Play className="h-4 w-4" /> {creating ? "Starting…" : "Start game"}
+          <Play className="h-4 w-4" /> {creating ? "Starting…" : user ? "Start game" : "Start practice game"}
         </Button>
       </div>
     </div>

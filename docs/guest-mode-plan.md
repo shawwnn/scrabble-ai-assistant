@@ -337,6 +337,9 @@ smallest next fix in the Markdown plan.
 - **Phase 5a complete:** Added browser-only Practice Game creation/loading with
   distinct `practice_` IDs, a full initial game shape, and local storage. The
   existing pages and API boundary are not wired to it yet.
+- **Phase 5b complete:** Connected the existing New Game route and game-detail
+  loader to browser Practice Games for guests. Owner creation/loading continues
+  through the existing API; list, delete, and turn actions remain future slices.
 
 ## Browser storage versus temporary server storage
 

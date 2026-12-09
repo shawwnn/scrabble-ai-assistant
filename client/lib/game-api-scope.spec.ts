@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getGameCapabilities,
+  isPracticeGameId,
   type GameCapabilities,
   type GameMode,
 } from "./game-api";
@@ -13,4 +14,9 @@ describe("game mode capabilities", () => {
   ])("maps %s to safe capabilities", (mode, expected) => {
     expect(getGameCapabilities(mode)).toEqual(expected);
   });
+});
+
+it("identifies browser Practice IDs", () => {
+  expect(isPracticeGameId("practice_abc")).toBe(true);
+  expect(isPracticeGameId("real-game")).toBe(false);
 });
