@@ -70,4 +70,26 @@ describe("guest practice games", () => {
     expect(nextGame.turns).toHaveLength(1);
     expect(nextGame.bagCount).toBe(ready.bag.length - 2);
   });
+
+  it("passes twice only after confirming the deadlock", () => {
+    const game = createGuestPracticeGame({ opponentName: "Pass test" });
+    const first = submitGuestPracticeAction(game.id, {
+      type: "pass",
+      playerId: game.players[0].id,
+    });
+    expect(first.passStreak).toBe(1);
+    expect(() =>
+      submitGuestPracticeAction(game.id, {
+        type: "pass",
+        playerId: game.players[1].id,
+      }),
+    ).toThrow("Both players have passed twice");
+    const ended = submitGuestPracticeAction(game.id, {
+      type: "pass",
+      playerId: game.players[1].id,
+      confirmEnd: true,
+    });
+    expect(ended.status).toBe("completed");
+    expect(ended.endedReason).toBe("pass_deadlock");
+  });
 });

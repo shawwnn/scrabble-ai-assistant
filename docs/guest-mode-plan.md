@@ -356,6 +356,8 @@ smallest next fix in the Markdown plan.
   locally. Replacement drawing remains the next action slice.
 - **Phase 6c2 complete:** Added local bag replacement drawing after a Practice
   play and focused coverage for a valid opening move.
+- **Phase 6d1 complete:** Added local pass turns, two-pass completion, and the
+  same confirmation warning used by the shared game page.
 
 ## Browser storage versus temporary server storage
 

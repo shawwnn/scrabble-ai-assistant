@@ -12,6 +12,10 @@ const readGames = () => {
   const raw = browserStorage()?.getItem(GUEST_GAMES_KEY);
   return raw ? (JSON.parse(raw) as PersistedGame[]) : [];
 };
+const saveGuestPracticeGame = (id: string, game: PersistedGame) => {
+  const games = readGames().map((candidate) => candidate.id === id ? game : candidate);
+  browserStorage()?.setItem(GUEST_GAMES_KEY, JSON.stringify(games));
+};
 function createBag() {
   return Object.entries(standardTileDistribution).flatMap(([letter, count]) =>
     Array.from({ length: count }, () => ({
@@ -130,6 +134,35 @@ export function submitGuestPracticeAction(
   const game = loadGuestPracticeGame(id);
   const player = game?.players.find((candidate) => candidate.id === input.playerId);
   if (!game || !player) throw new Error("Practice game not found or expired.");
+  if (input.type === "pass") {
+    const passStreak = game.passStreak + 1;
+    if (passStreak >= 2 && !input.confirmEnd) {
+      const error = Object.assign(
+        new Error("Both players have passed twice in succession."),
+        { code: "pass_deadlock_warning" },
+      );
+      throw error;
+    }
+    const ended = passStreak >= 2;
+    const nextGame = {
+      ...game,
+      status: ended ? ("completed" as const) : game.status,
+      currentPlayerId: ended ? null : game.players.find((candidate) => candidate.id !== player.id)?.id ?? null,
+      passStreak,
+      endedReason: ended ? "pass_deadlock" : null,
+      endedBy: ended ? player.id : null,
+      endedAt: ended ? new Date().toISOString() : null,
+      turns: [{
+        id: `turn-${randomId()}`, playerId: player.id, playerName: player.name,
+        turnNumber: (game.turns[0]?.turnNumber ?? 0) + 1, move: [], words: [],
+        score: 0, hook: null, actionType: "pass" as const,
+        boardAfter: game.board, passStreakAfter: passStreak,
+        createdAt: new Date().toISOString(),
+      }, ...game.turns],
+    };
+    saveGuestPracticeGame(id, nextGame);
+    return nextGame;
+  }
   if (input.type !== "play" || player.role !== "user" || !player.rack)
     throw new Error("Practice play currently requires your known rack.");
   const placements = input.placements ?? [];
@@ -173,9 +206,6 @@ export function submitGuestPracticeAction(
       createdAt: new Date().toISOString(),
     }, ...game.turns],
   };
-  browserStorage()?.setItem(
-    GUEST_GAMES_KEY,
-    JSON.stringify(readGames().map((g) => g.id === id ? nextGame : g)),
-  );
+  saveGuestPracticeGame(id, nextGame);
   return nextGame;
 }
