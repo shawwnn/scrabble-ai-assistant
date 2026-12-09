@@ -340,6 +340,9 @@ smallest next fix in the Markdown plan.
 - **Phase 5b complete:** Connected the existing New Game route and game-detail
   loader to browser Practice Games for guests. Owner creation/loading continues
   through the existing API; list, delete, and turn actions remain future slices.
+- **Phase 5c1 complete:** Routed guest list and delete calls to the browser
+  Practice store while leaving owner list/delete calls on the existing API.
+  Practice summaries reuse `UserGameSummary`; real guest reads remain Phase 7.
 
 ## Browser storage versus temporary server storage
 

@@ -1,4 +1,4 @@
-import type { CreateGameInput } from "@shared/game";
+import type { CreateGameInput, UserGameSummary } from "@shared/game";
 import { standardTileDistribution, tilePoints } from "@shared/tiles";
 import type { PersistedGame } from "./game-api";
 import { GUEST_GAMES_KEY, loadGuestPracticeSession, startGuestPracticeSession } from "./guest-practice-store";
@@ -49,4 +49,42 @@ export function loadGuestPracticeGame(id: string) {
   return loadGuestPracticeSession()
     ? readGames().find((game) => game.id === id) ?? null
     : null;
+}
+
+export function listGuestPracticeGames(
+  status: "ongoing" | "completed",
+): UserGameSummary[] {
+  if (!loadGuestPracticeSession()) return [];
+  return readGames()
+    .filter((game) => game.status === status)
+    .map((game) => {
+      const user = game.players.find((player) => player.role === "user");
+      const opponent = game.players.find((player) => player.role === "opponent");
+      const current = game.players.find(
+        (player) => player.id === game.currentPlayerId,
+      );
+      return {
+        id: game.id,
+        status: game.status,
+        isPinned: false,
+        opponentName: game.opponentName,
+        currentPlayerId: game.currentPlayerId,
+        currentPlayerRole: current?.role ?? null,
+        userScore: user?.score ?? 0,
+        opponentScore: opponent?.score ?? 0,
+        turnCount: game.turns.length,
+        endedReason: null,
+        endedAt: game.endedAt,
+        updatedAt:
+          game.turns[game.turns.length - 1]?.createdAt ?? new Date().toISOString(),
+      };
+    });
+}
+
+export function deleteGuestPracticeGame(id: string) {
+  if (!loadGuestPracticeSession()) return;
+  browserStorage()?.setItem(
+    GUEST_GAMES_KEY,
+    JSON.stringify(readGames().filter((game) => game.id !== id)),
+  );
 }

@@ -1,6 +1,8 @@
 import { supabase } from "@/lib/supabase";
 import {
   createGuestPracticeGame,
+  deleteGuestPracticeGame,
+  listGuestPracticeGames,
   loadGuestPracticeGame,
 } from "./guest-practice-games";
 import type { BoardTile } from "@/lib/game-data";
@@ -183,6 +185,7 @@ export async function setPersistedGameRack(
 }
 
 export async function deletePersistedGame(gameId: string): Promise<void> {
+  if (isPracticeGameId(gameId)) return deleteGuestPracticeGame(gameId);
   const response = await authenticatedRequest(
     `/api/games/${encodeURIComponent(gameId)}`,
     { method: "DELETE" },
@@ -209,6 +212,8 @@ export async function setPersistedGamePin(
 export async function listPersistedGames(
   status: "ongoing" | "completed",
 ): Promise<UserGameSummary[]> {
+  const session = (await supabase?.auth.getSession())?.data.session;
+  if (!session) return listGuestPracticeGames(status);
   const response = await authenticatedRequest(`/api/games?status=${status}`);
   if (!response.ok) throw new Error(await readApiError(response));
   const body = (await response.json()) as { games?: UserGameSummary[] };
