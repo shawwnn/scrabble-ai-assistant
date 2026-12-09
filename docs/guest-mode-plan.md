@@ -372,6 +372,8 @@ smallest next fix in the Markdown plan.
   Games for guests and routed guest real-game detail reads to the public path.
 - **Phase 7d complete:** Made public real games read-only in the shared list,
   history, and game pages; Practice Games retain local delete/edit controls.
+- **Phase 8a complete:** Clears browser Practice state only after the owner
+  session passes server verification; OAuth cancel or rejected login does not.
 
 ## Browser storage versus temporary server storage
 

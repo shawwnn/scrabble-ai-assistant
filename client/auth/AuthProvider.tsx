@@ -13,6 +13,7 @@ import {
   supabase,
 } from "@/lib/supabase";
 import { readOAuthCallbackError } from "@/lib/auth-config";
+import { clearGuestPracticeSession } from "@/lib/guest-practice-store";
 
 type AuthContextValue = {
   configured: boolean;
@@ -99,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSession(null);
           setError(sessionErrorMessage(validation));
         } else {
+          clearGuestPracticeSession();
           setSession(nextSession);
           setError(null);
         }
