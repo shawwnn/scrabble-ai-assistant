@@ -328,6 +328,9 @@ smallest next fix in the Markdown plan.
   capability model in `client/lib/game-api.ts`. Existing requests and pages
   remain unchanged; no guest mutation can be treated as persistent by the
   capability model.
+- **Phase 4a complete:** Reused `AppShell` and existing routes for guest and
+  owner navigation. Guests now see `New Practice Game`, guest owner-only
+  analyzer links are hidden, and the `/games/new` page title is mode-aware.
 
 ## Browser storage versus temporary server storage
 

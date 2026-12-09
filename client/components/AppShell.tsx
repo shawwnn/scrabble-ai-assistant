@@ -11,9 +11,17 @@ const analyzerNav = [
   { to: "/analyzer/fixtures", label: "Fixtures", end: false },
 ];
 
+const guestAnalyzerNav = [analyzerNav[0]];
+
 const privateNav = [
   { to: "/games", label: "Ongoing Games", end: true },
   { to: "/games/new", label: "New Game", end: true },
+  { to: "/history", label: "Game History", end: true },
+];
+
+const guestGameNav = [
+  { to: "/games", label: "Ongoing Games", end: true },
+  { to: "/games/new", label: "New Practice Game", end: true },
   { to: "/history", label: "Game History", end: true },
 ];
 
@@ -21,7 +29,7 @@ export type AppShellOutletContext = {
   setPageTitle: (title: string | null) => void;
 };
 
-function getPageTitle(pathname: string): string {
+function getPageTitle(pathname: string, isOwner: boolean): string {
   if (pathname === "/analyzer") return "Dashboard / Practice Hub / Analysis History";
   if (pathname === "/analyzer/manual") return "Manual board";
   if (pathname === "/analyzer/references") return "Reference Games";
@@ -30,7 +38,8 @@ function getPageTitle(pathname: string): string {
   if (pathname === "/analyzer/processing") return "Processing";
   if (pathname === "/analyzer/results") return "Analysis results";
   if (pathname === "/analyzer/error") return "Analysis error";
-  if (pathname === "/games/new") return "New game";
+  if (pathname === "/games/new")
+    return isOwner ? "New game" : "New practice game";
   if (pathname.startsWith("/games/")) return "Ongoing game";
   if (pathname.startsWith("/history")) return "Game history";
   if (pathname === "/settings") return "Settings";
@@ -49,7 +58,7 @@ export default function AppShell() {
   const isGame = location.pathname.startsWith("/games/");
   const isManualAnalyzer = location.pathname === "/analyzer/manual";
   const mobileBreakpoint = isGame ? "xl:hidden" : "lg:hidden";
-  const defaultPageTitle = getPageTitle(location.pathname);
+  const defaultPageTitle = getPageTitle(location.pathname, Boolean(user));
   const pageTitle =
     pageTitleOverride?.pathname === location.pathname
       ? pageTitleOverride.title
@@ -86,7 +95,8 @@ export default function AppShell() {
         </div>
         <nav className="flex-1 px-4 py-7" aria-label="Primary navigation">
           <div className="space-y-2">
-            {analyzerNav.map(({ to, label, end }) => (
+            {(user ? analyzerNav : guestAnalyzerNav).map(
+              ({ to, label, end }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -99,9 +109,10 @@ export default function AppShell() {
                 {label}
               </NavLink>
             ))}
-            {user && (
-              <div className="mt-6 space-y-2 border-t border-sidebar-border pt-6">
-                {privateNav.map(({ to, label, end }) => (
+            <div
+              className={`${user ? "mt-6 border-t border-sidebar-border pt-6" : "mt-2"} space-y-2`}
+            >
+                {(user ? privateNav : guestGameNav).map(({ to, label, end }) => (
                   <NavLink
                     key={to}
                     to={to}
@@ -115,7 +126,6 @@ export default function AppShell() {
                   </NavLink>
                 ))}
               </div>
-            )}
           </div>
         </nav>
         <div className="border-t border-sidebar-border p-5">
