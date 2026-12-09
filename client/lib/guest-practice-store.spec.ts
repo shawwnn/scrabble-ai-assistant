@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as store from "./guest-practice-store";
 
 const values = new Map<string, string>();
@@ -16,3 +16,21 @@ describe("guest practice store", () => it("persists, touches, expires, and clear
   expect(store.loadGuestPracticeSession(200 + store.GUEST_IDLE_MS, storage)).toBeNull();
   expect(values.size).toBe(0);
 }));
+
+it("notifies a tab when another tab changes the session", () => {
+  let handler: ((event: StorageEvent) => void) | undefined;
+  vi.stubGlobal("window", {
+    localStorage: storage,
+    addEventListener: (_: string, fn: typeof handler) => { handler = fn; },
+    removeEventListener: vi.fn(),
+  });
+  store.startGuestPracticeSession(300, storage);
+  const listener = vi.fn();
+  const stop = store.subscribeGuestPracticeSession(listener);
+  const recent = Date.now();
+  storage.setItem(store.GUEST_PRACTICE_KEY, JSON.stringify({ id: "other", lastActivityAt: recent }));
+  handler?.({ key: store.GUEST_PRACTICE_KEY } as StorageEvent);
+  expect(listener).toHaveBeenCalledWith({ id: "other", lastActivityAt: recent });
+  stop();
+  vi.unstubAllGlobals();
+});

@@ -10,7 +10,7 @@ function write(session: GuestPracticeSession, storage: GuestStorage | null) {
 }
 export function loadGuestPracticeSession(now = Date.now(), storage = browserStorage()) {
   const raw = storage?.getItem(GUEST_PRACTICE_KEY);
-  const session = raw ? (JSON.parse(raw) as GuestPracticeSession) : memory;
+  const session = raw ? (JSON.parse(raw) as GuestPracticeSession) : storage ? null : memory;
   if (!session) return null;
   if (now - session.lastActivityAt >= GUEST_IDLE_MS) { clearGuestPracticeSession(storage); return null; }
   memory = session; return session;
@@ -30,4 +30,13 @@ export function touchGuestPracticeSession(now = Date.now(), storage = browserSto
 }
 export function clearGuestPracticeSession(storage = browserStorage()) {
   memory = null; storage?.removeItem(GUEST_PRACTICE_KEY);
+}
+
+export function subscribeGuestPracticeSession(listener: (session: GuestPracticeSession | null) => void) {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === GUEST_PRACTICE_KEY) listener(loadGuestPracticeSession());
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
 }

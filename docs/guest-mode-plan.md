@@ -299,6 +299,15 @@ changed. Finish with the required file/component/function change report.
 Do not proceed to the next phase if a gate fails. Record the failure and the
 smallest next fix in the Markdown plan.
 
+## Implementation log
+
+- **Phase 1 complete:** Added the browser Practice-session store with
+  `localStorage`, inactivity checks, and clear behavior. Focused test and
+  typecheck passed. Commit: `40936f5`.
+- **Phase 2 complete:** Added cross-tab subscription handling through the
+  browser `storage` event. Two focused tests and typecheck passed. UI, game
+  actions, and API routes remain unchanged.
+
 ## Browser storage versus temporary server storage
 
 This is the main technical tradeoff.
