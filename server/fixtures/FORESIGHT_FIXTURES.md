@@ -14,3 +14,24 @@ Use one *-board.json file for each Foresight position.
   include a connected play_from_favorable_tile_draw with exact coordinates.
 - Set reviewed to true only after the board, rack, play, and Foresight
   continuation have been checked.
+
+## Loading fixtures
+
+The JSON files are the source data in Git.
+
+- With no Supabase server configuration, the API reads `server/fixtures`
+  directly.
+- With `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` configured, the API
+  reads the Supabase `reference_documents` table instead of the local files.
+- Apply the `reference_documents` SQL migration once when setting up a new
+  database. Do not run a migration for every new fixture.
+- After adding or editing JSON, run this idempotent sync from a trusted shell:
+
+  ```bash
+  pnpm db:seed-references
+  ```
+
+  The command upserts all fixture and gameplay-reference JSON into Supabase.
+  It is safe to run again after every batch of fixture changes.
+- Refresh the Fixtures page after seeding. The API lists fixture IDs without
+  the `-board.json` suffix, such as `foresight-gor-j8`.
