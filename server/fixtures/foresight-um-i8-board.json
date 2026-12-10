@@ -1,0 +1,147 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": null,
+  "words": [],
+  "occupied_tiles": {
+    "J2": "Y",
+    "I3": "B",
+    "J3": "O",
+    "H4": "J",
+    "I4": "O",
+    "J4": "G",
+    "H5": "O",
+    "I5": "Y",
+    "H6": "L",
+    "I6": "O",
+    "J6": "P",
+    "H7": "T",
+    "J7": "E",
+    "H8": "Y",
+    "J8": "P"
+  },
+  "rack": [
+    "A",
+    "D",
+    "E",
+    "I",
+    "M",
+    "S",
+    "U"
+  ],
+  "is_foresight": true,
+  "foresight": {
+    "question": "What is the best play here as Foresight?",
+    "answer": {
+      "word": "UM",
+      "direction": "down",
+      "start_coord": "I8",
+      "score": 15,
+      "tiles_used": [
+        {
+          "coord": "I8",
+          "letter": "U"
+        },
+        {
+          "coord": "I9",
+          "letter": "M"
+        }
+      ],
+      "hooks": [
+        {
+          "coord": "H8",
+          "letter": "Y"
+        },
+        {
+          "coord": "J8",
+          "letter": "P"
+        }
+      ],
+      "formed_words": [
+        "UM",
+        "YUP"
+      ],
+      "leave": [
+        "A",
+        "D",
+        "E",
+        "I",
+        "S"
+      ]
+    },
+    "reason": "This is a two-turn play: it scores 15 now, uses the awkward U and M, and leaves ADEIS. A, E, I, and S are one-point tiles while D is two points, preserving high bingo potential after the next two draws.",
+    "next_turn_goal": "Maximize the chance of a bingo from the ADEIS leave.",
+    "after": {
+      "score_before": 76,
+      "score_delta": 15,
+      "score_after": 91,
+      "rack": [
+        "A",
+        "D",
+        "E",
+        "I",
+        "S"
+      ],
+      "occupied_tiles": {
+        "J2": "Y",
+        "I3": "B",
+        "J3": "O",
+        "H4": "J",
+        "I4": "O",
+        "J4": "G",
+        "H5": "O",
+        "I5": "Y",
+        "H6": "L",
+        "I6": "O",
+        "J6": "P",
+        "H7": "T",
+        "J7": "E",
+        "H8": "Y",
+        "I8": "U",
+        "J8": "P",
+        "I9": "M"
+      }
+    }
+  },
+  "user_suggested_best_word": {
+    "word": "UM",
+    "direction": "down",
+    "score": 15,
+    "reason": "Two-turn setup that leaves ADEIS for high bingo potential.",
+    "tiles": [
+      {
+        "coord": "I8",
+        "letter": "U",
+        "placed": true
+      },
+      {
+        "coord": "I9",
+        "letter": "M",
+        "placed": true
+      }
+    ],
+    "hook": {
+      "word": "YUP",
+      "letters": [
+        "Y",
+        "P"
+      ],
+      "coords": [
+        "H8",
+        "J8"
+      ]
+    }
+  },
+  "reviewed": true,
+  "source": {
+    "event": "2024 Word Cup",
+    "round": 29,
+    "player": "Jackson Smylie",
+    "screenshots": [
+      "before",
+      "after"
+    ]
+  }
+}
