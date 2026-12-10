@@ -1,0 +1,408 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": null,
+  "words": [],
+  "occupied_tiles": {
+    "A1": "H",
+    "O1": "F",
+    "A2": "E",
+    "B2": "M",
+    "F2": "C",
+    "O2": "I",
+    "A3": "X",
+    "B3": "I",
+    "F3": "A",
+    "O3": "C",
+    "B4": "N",
+    "D4": "E",
+    "F4": "N",
+    "H4": "G",
+    "K4": "O",
+    "L4": "V",
+    "M4": "U",
+    "N4": "L",
+    "O4": "E",
+    "B5": "U",
+    "D5": "R",
+    "E5": "E",
+    "F5": "D",
+    "G5": "B",
+    "H5": "A",
+    "I5": "I",
+    "J5": "T",
+    "K5": "S",
+    "B6": "E",
+    "D6": "O",
+    "F6": "Y",
+    "H6": "M",
+    "L6": "Y",
+    "M6": "A",
+    "N6": "W",
+    "O6": "P",
+    "B7": "T",
+    "C7": "O",
+    "D7": "D",
+    "H7": "B",
+    "K7": "Q",
+    "M7": "W",
+    "N7": "O",
+    "O7": "O",
+    "B8": "S",
+    "C8": "A",
+    "D8": "E",
+    "G8": "T",
+    "H8": "E",
+    "I8": "R",
+    "J8": "G",
+    "K8": "I",
+    "L8": "T",
+    "M8": "E",
+    "N8": "S",
+    "C9": "F"
+  },
+  "rack": [
+    "A",
+    "E",
+    "N",
+    "O",
+    "R",
+    "R",
+    "T"
+  ],
+  "is_foresight": true,
+  "foresight": {
+    "question": "Why is GOR a good Foresight play?",
+    "board_coordinates": {
+      "A1": "H",
+      "O1": "F",
+      "A2": "E",
+      "B2": "M",
+      "F2": "C",
+      "O2": "I",
+      "A3": "X",
+      "B3": "I",
+      "F3": "A",
+      "O3": "C",
+      "B4": "N",
+      "D4": "E",
+      "F4": "N",
+      "H4": "G",
+      "K4": "O",
+      "L4": "V",
+      "M4": "U",
+      "N4": "L",
+      "O4": "E",
+      "B5": "U",
+      "D5": "R",
+      "E5": "E",
+      "F5": "D",
+      "G5": "B",
+      "H5": "A",
+      "I5": "I",
+      "J5": "T",
+      "K5": "S",
+      "B6": "E",
+      "D6": "O",
+      "F6": "Y",
+      "H6": "M",
+      "L6": "Y",
+      "M6": "A",
+      "N6": "W",
+      "O6": "P",
+      "B7": "T",
+      "C7": "O",
+      "D7": "D",
+      "H7": "B",
+      "K7": "Q",
+      "M7": "W",
+      "N7": "O",
+      "O7": "O",
+      "B8": "S",
+      "C8": "A",
+      "D8": "E",
+      "G8": "T",
+      "H8": "E",
+      "I8": "R",
+      "J8": "G",
+      "K8": "I",
+      "L8": "T",
+      "M8": "E",
+      "N8": "S",
+      "C9": "F"
+    },
+    "current_rack": [
+      "A",
+      "E",
+      "N",
+      "O",
+      "R",
+      "R",
+      "T"
+    ],
+    "submitted_play": {
+      "word": "GOR",
+      "direction": "down",
+      "start_coord": "J8",
+      "score": 6,
+      "tiles": [
+        {
+          "coord": "J8",
+          "letter": "G",
+          "placed": false
+        },
+        {
+          "coord": "J9",
+          "letter": "O",
+          "placed": true
+        },
+        {
+          "coord": "J10",
+          "letter": "R",
+          "placed": true
+        }
+      ],
+      "formed_words": [
+        "GOR"
+      ],
+      "connected_to": {
+        "coord": "J8",
+        "letter": "G"
+      }
+    },
+    "rack_before": [
+      "A",
+      "E",
+      "N",
+      "O",
+      "R",
+      "R",
+      "T"
+    ],
+    "rack_after": [
+      "A",
+      "E",
+      "N",
+      "R",
+      "T"
+    ],
+    "reason": "The board is clunky and has few open lines for an immediate new play. GOR uses the rack O and R while preserving the flexible AENRT leave, which has strong bingo potential on the next turn.",
+    "favorable_tile_draws": [
+      {
+        "tiles": [
+          "I",
+          "R"
+        ],
+        "resulting_rack": [
+          "A",
+          "E",
+          "I",
+          "N",
+          "R",
+          "R",
+          "T"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "TRAINER",
+          "direction": "horizontal",
+          "start_coord": "E11",
+          "score": 83,
+          "bingo": true,
+          "tiles": [
+            { "coord": "E11", "letter": "T", "placed": true },
+            { "coord": "F11", "letter": "R", "placed": true },
+            { "coord": "G11", "letter": "A", "placed": true },
+            { "coord": "H11", "letter": "I", "placed": true },
+            { "coord": "I11", "letter": "N", "placed": true },
+            { "coord": "J11", "letter": "E", "placed": true },
+            { "coord": "K11", "letter": "R", "placed": true }
+          ],
+          "connected_to": {
+            "cross_words": [
+              "GORE"
+            ]
+          }
+        }
+      },
+      {
+        "tiles": [
+          "D",
+          "G"
+        ],
+        "resulting_rack": [
+          "A",
+          "D",
+          "E",
+          "G",
+          "N",
+          "R",
+          "T"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "DRAGNET",
+          "direction": "horizontal",
+          "start_coord": "E11",
+          "score": 91,
+          "bingo": true,
+          "tiles": [
+            { "coord": "E11", "letter": "D", "placed": true },
+            { "coord": "F11", "letter": "R", "placed": true },
+            { "coord": "G11", "letter": "A", "placed": true },
+            { "coord": "H11", "letter": "G", "placed": true },
+            { "coord": "I11", "letter": "N", "placed": true },
+            { "coord": "J11", "letter": "E", "placed": true },
+            { "coord": "K11", "letter": "T", "placed": true }
+          ],
+          "connected_to": {
+            "cross_words": [
+              "GORE"
+            ]
+          }
+        }
+      },
+      {
+        "tiles": [
+          "A",
+          "G"
+        ],
+        "resulting_rack": [
+          "A",
+          "A",
+          "E",
+          "G",
+          "N",
+          "R",
+          "T"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "TANAGER",
+          "direction": "horizontal",
+          "start_coord": "E11",
+          "score": 87,
+          "bingo": true,
+          "tiles": [
+            { "coord": "E11", "letter": "T", "placed": true },
+            { "coord": "F11", "letter": "A", "placed": true },
+            { "coord": "G11", "letter": "N", "placed": true },
+            { "coord": "H11", "letter": "A", "placed": true },
+            { "coord": "I11", "letter": "G", "placed": true },
+            { "coord": "J11", "letter": "E", "placed": true },
+            { "coord": "K11", "letter": "R", "placed": true }
+          ],
+          "connected_to": {
+            "cross_words": [
+              "GORE"
+            ]
+          }
+        }
+      }
+    ],
+    "after": {
+      "score_before": 230,
+      "score_delta": 6,
+      "score_after": 236,
+      "rack": [
+        "A",
+        "E",
+        "N",
+        "R",
+        "T"
+      ],
+      "occupied_tiles": {
+        "A1": "H",
+        "O1": "F",
+        "A2": "E",
+        "B2": "M",
+        "F2": "C",
+        "O2": "I",
+        "A3": "X",
+        "B3": "I",
+        "F3": "A",
+        "O3": "C",
+        "B4": "N",
+        "D4": "E",
+        "F4": "N",
+        "H4": "G",
+        "K4": "O",
+        "L4": "V",
+        "M4": "U",
+        "N4": "L",
+        "O4": "E",
+        "B5": "U",
+        "D5": "R",
+        "E5": "E",
+        "F5": "D",
+        "G5": "B",
+        "H5": "A",
+        "I5": "I",
+        "J5": "T",
+        "K5": "S",
+        "B6": "E",
+        "D6": "O",
+        "F6": "Y",
+        "H6": "M",
+        "L6": "Y",
+        "M6": "A",
+        "N6": "W",
+        "O6": "P",
+        "B7": "T",
+        "C7": "O",
+        "D7": "D",
+        "H7": "B",
+        "J8": "G",
+        "K7": "Q",
+        "M7": "W",
+        "N7": "O",
+        "O7": "O",
+        "B8": "S",
+        "C8": "A",
+        "D8": "E",
+        "G8": "T",
+        "H8": "E",
+        "I8": "R",
+        "K8": "I",
+        "L8": "T",
+        "M8": "E",
+        "N8": "S",
+        "C9": "F",
+        "J9": "O",
+        "J10": "R"
+      }
+    }
+  },
+  "user_suggested_best_word": {
+    "word": "GOR",
+    "direction": "down",
+    "score": 6,
+    "reason": "The board is clunky, so GOR uses O and R while preserving AENRT for strong bingo potential.",
+    "tiles": [
+      {
+        "coord": "J8",
+        "letter": "G",
+        "placed": false
+      },
+      {
+        "coord": "J9",
+        "letter": "O",
+        "placed": true
+      },
+      {
+        "coord": "J10",
+        "letter": "R",
+        "placed": true
+      }
+    ]
+  },
+  "reviewed": false,
+  "source": {
+    "event": "2024 Word Cup",
+    "round": 30,
+    "player": "Rafi Stern",
+    "screenshots": [
+      "board-before-GOR",
+      "board-after-GOR"
+    ]
+  }
+}

@@ -121,6 +121,7 @@ Initial reference case:
 
 - [2024 Word Cup, Round 29 — UM at I8](../server/fixtures/foresight-um-i8-board.json)
 - [2024 Word Cup, Round 30 — QI at K7](../server/fixtures/foresight-qi-k7-board.json)
+- [2024 Word Cup, Round 30 — GOR at J8](../server/fixtures/foresight-gor-j8-board.json)
 
 ## Scope for the first implementation
 
