@@ -123,6 +123,19 @@ Initial reference case:
 - [2024 Word Cup, Round 30 — QI at K7](../server/fixtures/foresight-qi-k7-board.json)
 - [2024 Word Cup, Round 30 — GOR at J8](../server/fixtures/foresight-gor-j8-board.json)
 
+## Current phase: data collection
+
+For now, Foresight is a reference-data collection effort rather than an
+implemented gameplay feature. Continue uploading Foresight fixture JSONs as
+new positions and photo series become available. Keep the board coordinates,
+rack transition, submitted play, textual reason, specific favorable tile
+draws, and connected follow-up plays in each record.
+
+The implementation should wait until the fixture set is large and varied
+enough to reveal reliable patterns for future-turn value, rack leave quality,
+board openness, and opponent risk. At that point, use the collected examples
+to define and validate the Foresight search and scoring model.
+
 ## Scope for the first implementation
 
 The first implementation should focus on a clear two-turn comparison and an

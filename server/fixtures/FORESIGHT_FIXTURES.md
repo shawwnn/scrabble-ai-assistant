@@ -35,3 +35,12 @@ The JSON files are the source data in Git.
   It is safe to run again after every batch of fixture changes.
 - Refresh the Fixtures page after seeding. The API lists fixture IDs without
   the `-board.json` suffix, such as `foresight-gor-j8`.
+
+## Current collection phase
+
+Keep adding and syncing fixture JSONs while the Foresight dataset is being
+built. Do not implement the Foresight gameplay calculation yet. Leave new
+records as `reviewed: false` until their board coordinates, rack transition,
+submitted play, reason, favorable draws, and connected follow-up plays have
+been checked. The eventual feature should be designed from the patterns in
+this collected dataset.
