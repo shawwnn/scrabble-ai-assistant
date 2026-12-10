@@ -10,8 +10,8 @@ export default function ScrabbleTileLogoLegacy() {
         <span className="absolute right-2.5 top-2.5 h-3 w-3 rounded-sm bg-slate-300" />
       </div>
       <div className="absolute left-1/2 top-2 grid h-20 w-20 -translate-x-1/2 rotate-[4deg] place-items-center rounded-xl bg-[#e8c28f] shadow-lg ring-1 ring-amber-700/30">
-        <span className="text-4xl font-extrabold text-slate-900">S</span>
-        <span className="absolute bottom-1.5 right-2 text-xs font-bold text-slate-900">1</span>
+        <span className="text-4xl font-extrabold text-[#2e2d38]">S</span>
+        <span className="absolute bottom-1.5 right-2 text-xs font-bold text-[#2e2d38]">1</span>
       </div>
     </div>
   );

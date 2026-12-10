@@ -3586,7 +3586,7 @@ function PrototypeGame() {
             {Object.entries(counts).map(([letter, count]) => (
               <div
                 key={letter}
-                className={`rounded-lg border p-2 text-center ${count ? "border-amber-200 bg-tile" : "border-border bg-muted text-muted-foreground"}`}
+                className={`rounded-lg border p-2 text-center ${count ? "border-[#d6b477] bg-tile text-[#2e2d38]" : "border-border bg-muted text-muted-foreground"}`}
               >
                 <strong className="text-lg">{letter}</strong>
                 <p className="text-[10px] font-bold">{count} left</p>
@@ -3677,7 +3677,7 @@ function PrototypeGame() {
                     onClick={() =>
                       setManualSelection((current) => [...current, letter])
                     }
-                    className="rounded border border-amber-200 bg-tile py-2 text-sm font-bold disabled:opacity-40"
+                    className="rounded border border-[#d6b477] bg-tile py-2 text-sm font-bold text-[#2e2d38] disabled:opacity-40"
                   >
                     {letter}
                     <small className="block text-[9px]">
@@ -3803,7 +3803,7 @@ function PrototypeGame() {
                 {selectedMove.tiles.map((letter, index) => (
                   <span
                     key={`${letter}-${index}`}
-                    className="grid h-11 w-9 place-items-center rounded-lg border border-amber-200 bg-tile text-lg font-extrabold text-slate-800"
+                    className="grid h-11 w-9 place-items-center rounded-lg border border-[#d6b477] bg-tile text-lg font-extrabold text-[#2e2d38]"
                   >
                     {letter}
                   </span>

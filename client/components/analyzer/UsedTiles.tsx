@@ -10,7 +10,7 @@ type Props = {
 function tileToneClass(tile: PlacedTile): string {
   return tile.blank
     ? "border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
-    : "border-amber-200 bg-tile text-slate-900";
+    : "border-[#d6b477] bg-tile text-[#2e2d38]";
 }
 
 export default function UsedTiles({

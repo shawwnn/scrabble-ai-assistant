@@ -31,8 +31,13 @@ The token source is [client/global.css](../client/global.css), inside the
 - Converted hardcoded light upload, empty-state, status, and result colors to
   theme-aware colors or dark equivalents.
 - Changed the board shell and empty board cells to dark surfaces.
-- Kept Scrabble tiles and premium squares colorful so the game state remains
-  easy to scan.
+- Changed empty rack shells and slots to dark charcoal surfaces with subtle
+  dashed borders.
+- Kept Scrabble tile faces, letters, scores, borders, and premium squares
+  theme-agnostic so game objects remain visually identical in light and dark
+  mode.
+- Scoped the dark text rules so JSON-loaded tile letters remain black on the
+  unchanged warm tile face.
 - Unified Settings with `next-themes` using the existing `scrabble-theme`
   storage key.
 - Added an early theme bootstrap in [index.html](../index.html) so a saved dark
@@ -60,7 +65,9 @@ do not alter runtime layout.
    focus rings.
 3. Use white for essential text and muted gray for context.
 4. Preserve colorful game objects such as tiles and premium squares.
-5. Prefer semantic theme tokens over new hardcoded light or dark colors.
+5. Keep tile face colors and tile typography independent from app theme tokens.
+6. Prefer semantic theme tokens over new hardcoded light or dark colors for
+   app surfaces.
 
 ## Verification
 
