@@ -1,0 +1,375 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": null,
+  "words": [],
+  "occupied_tiles": {
+    "D4": "E",
+    "H4": "G",
+    "K4": "O",
+    "L4": "V",
+    "M4": "U",
+    "N4": "L",
+    "O4": "E",
+    "D5": "R",
+    "E5": "E",
+    "F5": "D",
+    "G5": "B",
+    "H5": "A",
+    "I5": "I",
+    "J5": "T",
+    "K5": "S",
+    "D6": "O",
+    "H6": "M",
+    "L6": "Y",
+    "M6": "A",
+    "N6": "W",
+    "O6": "P",
+    "C7": "O",
+    "D7": "D",
+    "H7": "B",
+    "M7": "W",
+    "N7": "O",
+    "O7": "O",
+    "C8": "A",
+    "D8": "E",
+    "G8": "T",
+    "H8": "E",
+    "I8": "R",
+    "J8": "G",
+    "K8": "I",
+    "L8": "T",
+    "M8": "E",
+    "N8": "S",
+    "C9": "F"
+  },
+  "rack": [
+    "A",
+    "C",
+    "E",
+    "N",
+    "N",
+    "Q",
+    "Y"
+  ],
+  "is_foresight": true,
+  "foresight": {
+    "question": "Why is QI at K7 a good Foresight play?",
+    "board_coordinates": {
+      "D4": "E",
+      "H4": "G",
+      "K4": "O",
+      "L4": "V",
+      "M4": "U",
+      "N4": "L",
+      "O4": "E",
+      "D5": "R",
+      "E5": "E",
+      "F5": "D",
+      "G5": "B",
+      "H5": "A",
+      "I5": "I",
+      "J5": "T",
+      "K5": "S",
+      "D6": "O",
+      "H6": "M",
+      "L6": "Y",
+      "M6": "A",
+      "N6": "W",
+      "O6": "P",
+      "C7": "O",
+      "D7": "D",
+      "H7": "B",
+      "M7": "W",
+      "N7": "O",
+      "O7": "O",
+      "C8": "A",
+      "D8": "E",
+      "G8": "T",
+      "H8": "E",
+      "I8": "R",
+      "J8": "G",
+      "K8": "I",
+      "L8": "T",
+      "M8": "E",
+      "N8": "S",
+      "C9": "F"
+    },
+    "current_rack": [
+      "A",
+      "C",
+      "E",
+      "N",
+      "N",
+      "Q",
+      "Y"
+    ],
+    "submitted_play": {
+      "word": "QI",
+      "direction": "down",
+      "start_coord": "K7",
+      "score": 11,
+      "tiles": [
+        {
+          "coord": "K7",
+          "letter": "Q",
+          "placed": true
+        },
+        {
+          "coord": "K8",
+          "letter": "I",
+          "placed": false
+        }
+      ],
+      "formed_words": [
+        "QI"
+      ],
+      "connected_to": {
+        "coord": "K8",
+        "letter": "I"
+      }
+    },
+    "rack_before": [
+      "A",
+      "C",
+      "E",
+      "N",
+      "N",
+      "Q",
+      "Y"
+    ],
+    "rack_after": [
+      "A",
+      "C",
+      "E",
+      "N",
+      "N",
+      "Y"
+    ],
+    "reason": "QI scores 11 while leaving ACENNY. Any of four specific one-tile draws can complete a seven-tile bingo down column B while connecting with OAF in column C.",
+    "favorable_tile_draws": [
+      {
+        "tiles": [
+          "E"
+        ],
+        "resulting_rack": [
+          "A",
+          "C",
+          "E",
+          "E",
+          "N",
+          "N",
+          "Y"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "CAYENNE",
+          "direction": "down",
+          "start_coord": "B3",
+          "bingo": true,
+          "tiles": [
+            { "coord": "B3", "letter": "C", "placed": true },
+            { "coord": "B4", "letter": "A", "placed": true },
+            { "coord": "B5", "letter": "Y", "placed": true },
+            { "coord": "B6", "letter": "E", "placed": true },
+            { "coord": "B7", "letter": "N", "placed": true },
+            { "coord": "B8", "letter": "N", "placed": true },
+            { "coord": "B9", "letter": "E", "placed": true }
+          ],
+          "connected_to": {
+            "word": "OAF",
+            "column": "C"
+          }
+        }
+      },
+      {
+        "tiles": [
+          "T"
+        ],
+        "resulting_rack": [
+          "A",
+          "C",
+          "E",
+          "N",
+          "N",
+          "T",
+          "Y"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "TENANCY",
+          "direction": "down",
+          "start_coord": "B1",
+          "bingo": true,
+          "tiles": [
+            { "coord": "B1", "letter": "T", "placed": true },
+            { "coord": "B2", "letter": "E", "placed": true },
+            { "coord": "B3", "letter": "N", "placed": true },
+            { "coord": "B4", "letter": "A", "placed": true },
+            { "coord": "B5", "letter": "N", "placed": true },
+            { "coord": "B6", "letter": "C", "placed": true },
+            { "coord": "B7", "letter": "Y", "placed": true }
+          ],
+          "connected_to": {
+            "word": "OAF",
+            "column": "C"
+          }
+        }
+      },
+      {
+        "tiles": [
+          "R"
+        ],
+        "resulting_rack": [
+          "A",
+          "C",
+          "E",
+          "N",
+          "N",
+          "R",
+          "Y"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "CANNERY",
+          "direction": "down",
+          "start_coord": "B1",
+          "bingo": true,
+          "tiles": [
+            { "coord": "B1", "letter": "C", "placed": true },
+            { "coord": "B2", "letter": "A", "placed": true },
+            { "coord": "B3", "letter": "N", "placed": true },
+            { "coord": "B4", "letter": "N", "placed": true },
+            { "coord": "B5", "letter": "E", "placed": true },
+            { "coord": "B6", "letter": "R", "placed": true },
+            { "coord": "B7", "letter": "Y", "placed": true }
+          ],
+          "connected_to": {
+            "word": "OAF",
+            "column": "C"
+          }
+        }
+      },
+      {
+        "tiles": [
+          "L"
+        ],
+        "resulting_rack": [
+          "A",
+          "C",
+          "E",
+          "L",
+          "N",
+          "N",
+          "Y"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "LYNCEAN",
+          "direction": "down",
+          "start_coord": "B1",
+          "bingo": true,
+          "tiles": [
+            { "coord": "B1", "letter": "L", "placed": true },
+            { "coord": "B2", "letter": "Y", "placed": true },
+            { "coord": "B3", "letter": "N", "placed": true },
+            { "coord": "B4", "letter": "C", "placed": true },
+            { "coord": "B5", "letter": "E", "placed": true },
+            { "coord": "B6", "letter": "A", "placed": true },
+            { "coord": "B7", "letter": "N", "placed": true }
+          ],
+          "connected_to": {
+            "word": "OAF",
+            "column": "C"
+          }
+        }
+      }
+    ],
+    "after": {
+      "score_before": 170,
+      "score_delta": 11,
+      "score_after": 181,
+      "rack": [
+        "A",
+        "C",
+        "E",
+        "N",
+        "N",
+        "Y"
+      ],
+      "occupied_tiles": {
+        "D4": "E",
+        "H4": "G",
+        "K4": "O",
+        "L4": "V",
+        "M4": "U",
+        "N4": "L",
+        "O4": "E",
+        "D5": "R",
+        "E5": "E",
+        "F5": "D",
+        "G5": "B",
+        "H5": "A",
+        "I5": "I",
+        "J5": "T",
+        "K5": "S",
+        "D6": "O",
+        "H6": "M",
+        "L6": "Y",
+        "M6": "A",
+        "N6": "W",
+        "O6": "P",
+        "C7": "O",
+        "D7": "D",
+        "H7": "B",
+        "K7": "Q",
+        "M7": "W",
+        "N7": "O",
+        "O7": "O",
+        "C8": "A",
+        "D8": "E",
+        "G8": "T",
+        "H8": "E",
+        "I8": "R",
+        "J8": "G",
+        "K8": "I",
+        "L8": "T",
+        "M8": "E",
+        "N8": "S",
+        "C9": "F"
+      }
+    }
+  },
+  "user_suggested_best_word": {
+    "word": "QI",
+    "direction": "down",
+    "score": 11,
+    "reason": "Leaves ACENNY with four favorable one-tile draws that produce bingos in column B.",
+    "tiles": [
+      {
+        "coord": "K7",
+        "letter": "Q",
+        "placed": true
+      },
+      {
+        "coord": "K8",
+        "letter": "I",
+        "placed": false
+      }
+    ],
+    "hook": {
+      "word": "QI",
+      "letter": "I",
+      "coord": "K8"
+    }
+  },
+  "reviewed": false,
+  "source": {
+    "event": "2024 Word Cup",
+    "round": 30,
+    "player": "Jackson Smylie",
+    "screenshots": [
+      "board-before-QI",
+      "board-after-QI",
+      "bingo-draw-scenarios"
+    ]
+  }
+}

@@ -34,20 +34,52 @@
   "is_foresight": true,
   "foresight": {
     "question": "What is the best play here as Foresight?",
-    "answer": {
+    "board_coordinates": {
+      "J2": "Y",
+      "I3": "B",
+      "J3": "O",
+      "H4": "J",
+      "I4": "O",
+      "J4": "G",
+      "H5": "O",
+      "I5": "Y",
+      "H6": "L",
+      "I6": "O",
+      "J6": "P",
+      "H7": "T",
+      "J7": "E",
+      "H8": "Y",
+      "J8": "P"
+    },
+    "current_rack": [
+      "A",
+      "D",
+      "E",
+      "I",
+      "M",
+      "S",
+      "U"
+    ],
+    "submitted_play": {
       "word": "UM",
       "direction": "down",
       "start_coord": "I8",
       "score": 15,
-      "tiles_used": [
+      "tiles": [
         {
           "coord": "I8",
-          "letter": "U"
+          "letter": "U",
+          "placed": true
         },
         {
           "coord": "I9",
-          "letter": "M"
+          "letter": "M",
+          "placed": true
         }
+      ],
+      "formed_words": [
+        "UM",
+        "YUP"
       ],
       "hooks": [
         {
@@ -58,21 +90,79 @@
           "coord": "J8",
           "letter": "P"
         }
-      ],
-      "formed_words": [
-        "UM",
-        "YUP"
-      ],
-      "leave": [
-        "A",
-        "D",
-        "E",
-        "I",
-        "S"
       ]
     },
-    "reason": "This is a two-turn play: it scores 15 now, uses the awkward U and M, and leaves ADEIS. A, E, I, and S are one-point tiles while D is two points, preserving high bingo potential after the next two draws.",
-    "next_turn_goal": "Maximize the chance of a bingo from the ADEIS leave.",
+    "rack_before": [
+      "A",
+      "D",
+      "E",
+      "I",
+      "M",
+      "S",
+      "U"
+    ],
+    "rack_after": [
+      "A",
+      "D",
+      "E",
+      "I",
+      "S"
+    ],
+    "reason": "UM scores 15 now, removes the awkward U and M, and leaves ADEIS. The five-tile leave can become a seven-tile bingo after two favorable draws.",
+    "favorable_tile_draws": [
+      {
+        "tiles": [
+          "I",
+          "S"
+        ],
+        "resulting_rack": [
+          "A",
+          "D",
+          "E",
+          "I",
+          "I",
+          "S",
+          "S"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "DAISIES",
+          "direction": "down",
+          "start_coord": "K1",
+          "score": 96,
+          "bingo": true,
+          "tiles": [
+            { "coord": "K1", "letter": "D", "placed": true },
+            { "coord": "K2", "letter": "A", "placed": true },
+            { "coord": "K3", "letter": "I", "placed": true },
+            { "coord": "K4", "letter": "S", "placed": true },
+            { "coord": "K5", "letter": "I", "placed": true },
+            { "coord": "K6", "letter": "E", "placed": true },
+            { "coord": "K7", "letter": "S", "placed": true }
+          ],
+          "connected_to": {
+            "existing_tiles": [
+              "J2",
+              "I3",
+              "J3",
+              "H4",
+              "I4",
+              "J4",
+              "H6",
+              "I6",
+              "J6",
+              "J7"
+            ],
+            "cross_words": [
+              "YA",
+              "BOI",
+              "JOGS",
+              "LOPE",
+              "ES"
+            ]
+          }
+        }
+      }
+    ],
     "after": {
       "score_before": 76,
       "score_delta": 15,
@@ -134,7 +224,7 @@
       ]
     }
   },
-  "reviewed": true,
+  "reviewed": false,
   "source": {
     "event": "2024 Word Cup",
     "round": 29,
