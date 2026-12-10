@@ -468,7 +468,7 @@ function PersistedActionGameShell({
     (player) => player.id === game.currentPlayerId,
   );
   const knownUserRack =
-    currentPlayer?.role === "user" ? (currentPlayer.rack ?? []) : [];
+    game?.players.find((player) => player.role === "user")?.rack ?? [];
   const userRackSlots =
     currentPlayer?.role === "user" ? Math.max(0, 7 - knownUserRack.length) : 0;
   const userRackDrawLimit = Math.min(userRackSlots, game?.bag?.length ?? 0);
@@ -512,11 +512,6 @@ function PersistedActionGameShell({
     setPageTitle(turnTitle);
     return () => setPageTitle(null);
   }, [game, setPageTitle, turnTitle]);
-
-  useEffect(() => {
-    if (currentPlayer?.role === "user") return;
-    setTileBagOpen(false);
-  }, [currentPlayer?.role]);
 
   const displayedBoard =
     game && navigation.isCurrent
@@ -1719,18 +1714,6 @@ function PersistedActionGameShell({
       description: "Set the rack or record observed tiles from the bag.",
       icon: PackageOpen,
       actions: [
-        ...(userNeedsRackTiles
-          ? [
-              {
-                id: "tile-bag",
-                label: "Tile Bag",
-                description: "View the known tile inventory.",
-                icon: PackageOpen,
-                disabled: isCompleted || navigation.isHistorical,
-                onSelect: openTileBag,
-              },
-            ]
-          : []),
         {
           id: "pick-rack",
           label: "Pick from bag",
@@ -2296,7 +2279,7 @@ function PersistedActionGameShell({
           >
             <Shuffle className="h-4 w-4" /> Shuffle
           </Button>
-          {currentPlayer?.role === "user" && (
+          {currentPlayer && (
             <Button
               variant="outline"
               className="h-11"
@@ -2327,6 +2310,7 @@ function PersistedActionGameShell({
                   ? "Results"
                   : "Analyze",
                 icon: hasCurrentAnalysisResults ? ArrowLeft : Sparkles,
+                iconOnly: true,
                 tone: "analysis",
                 disabled: !canPlay || !analysisRack.length,
                 onClick: () => setAnalysisOpen(true),
@@ -2356,14 +2340,14 @@ function PersistedActionGameShell({
                 busyLabel: "Saving…",
                 disabled: !canSubmitPlay,
                 icon: playNeedsDraw ? Keyboard : Check,
+                iconOnly: !playNeedsDraw,
                 onClick: submitPlay,
               }
         }
         trailing={
           !isCompleted &&
           !navigation.isHistorical &&
-          currentPlayer &&
-          !userNeedsRackTiles
+          currentPlayer
             ? currentPlayer.role === "opponent"
               ? {
                   id: "observed-opponent-tiles",
@@ -2383,11 +2367,24 @@ function PersistedActionGameShell({
                 }
             : undefined
         }
+        trailingActions={
+          currentPlayer?.role === "opponent"
+            ? [
+                {
+                  id: "tile-bag",
+                  label: "Tile Bag",
+                  icon: PackageOpen,
+                  title: "Tile bag",
+                  onClick: openTileBag,
+                },
+              ]
+            : []
+        }
         groups={mobileActionGroups}
         status={!isCompleted && !navigation.isHistorical ? turnPlan : undefined}
       />
       <Sheet
-        open={!isMobile && currentPlayer?.role === "user" && tileBagOpen}
+        open={!isMobile && !isCompleted && !navigation.isHistorical && Boolean(currentPlayer && tileBagOpen)}
         onOpenChange={setTileBagOpen}
       >
         <SheetContent
@@ -2416,7 +2413,7 @@ function PersistedActionGameShell({
         </SheetContent>
       </Sheet>
       <Drawer
-        open={isMobile && currentPlayer?.role === "user" && tileBagOpen}
+        open={isMobile && !isCompleted && !navigation.isHistorical && Boolean(currentPlayer && tileBagOpen)}
         onOpenChange={setTileBagOpen}
         snapPoints={DRAWER_SNAP_POINTS}
         activeSnapPoint={tileBagSnapPoint ?? DRAWER_EXPANDED_SNAP_POINT}

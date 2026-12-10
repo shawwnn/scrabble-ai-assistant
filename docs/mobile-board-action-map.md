@@ -28,13 +28,13 @@ This is a design and implementation map, not a replacement for automated tests. 
 | Analysis Results | Existing responsive controls                                       | No shared action bar yet                             | Below board                                      |
 | Fixture Lab      | Existing responsive controls                                       | No shared action bar yet                             | Below board when a fixture is loaded             |
 
-The Ongoing Game mobile action bar is a single persistent row with a 1:2:2:1
-flex ratio when all four actions are present: icon-only `Menu`, labeled
-`Analyze`/`Back to results`, the green primary `Submit` action, and an
-icon-only `Type tiles` or `Tile Bag` action. While the user's rack needs
-tiles, the green primary action is `Add N tiles` (`Keyboard`) and the row
-has no trailing action. `Analyze` uses the blue analysis treatment with
-`Sparkles` or `ArrowLeft`. `Submit` uses the green treatment and `Check`.
+The Ongoing Game mobile action bar is a single persistent row. On the user's
+turn it shows icon-only `Menu`, `Analyze`/`Results`, `Submit`/`Draw N`, and
+`Tile Bag`. On the opponent's turn it adds icon-only `Type tiles` (`Keyboard`)
+and `Tile Bag` as the two trailing actions. While the user's rack needs tiles,
+the green primary action is `Add N tiles` (`Keyboard`); Tile Bag remains
+available for checking the live inventory. `Analyze` uses the blue treatment
+with `Sparkles` or `ArrowLeft`. `Submit` uses the green treatment and `Check`.
 
 `Shuffle` and the user's contextual `Type tiles`/`Tile swap` action live under
 the `Rack actions` group inside the hamburger menu. Labels truncate within
@@ -93,13 +93,10 @@ Icons are rendered as SVGs through `lucide-react`. The icon should communicate t
 ## Manual Board
 
 On mobile and tablet, Manual Board uses a sticky single-row action bar below
-the rack. From left to right it shows **Menu**, **Pick tile** or **Clear**,
-**Add rack**, **Analyze**, or **Results** in the primary slot, and the clipboard
-shortcut for **Load JSON**. **Add rack** is green. **Analyze** and **Results**
-use the blue treatment from Ongoing Game. **Analyzing…** is disabled with a
-spinner. Failed analysis keeps the board and rack and offers **Retry** in the
-same slot. The icon-only Menu and Load JSON buttons are each 44 px wide so
-the text actions have room to display their full labels.
+the rack. From left to right it shows **Menu**, **Load JSON**, **Add rack** or
+**Edit rack**, and **Tile Bag**. **Pick tile** stays inside Menu → Build this
+position. Tile Bag opens the read-only unseen/seen inventory while keeping the
+board and rack visible behind the drawer.
 
 On phones below 768 px wide, the bar sits at the bottom of the shared page
 inset when the board and rack fit onscreen. It stays sticky when the page
@@ -117,7 +114,7 @@ Board
 ↓
 Seven rack slots (Current rack or Remaining rack)
 ↓
-Menu / Pick tile or Clear / Add rack, Analyze, or Results / Load JSON
+Menu / Load JSON / Add rack or Edit rack / Tile Bag
 ```
 
 The placement strip sits directly above the board at the board's width. Idle,
@@ -143,10 +140,11 @@ alone does not. Desktop uses its existing sidebar and wide results sheet.
 | `quick-place` | `Hand`, action bar and Menu → Build this position | Opens the standard Manual Board drawer with A–Z, blanks, typing, undo, and clear selection. Undo requires a placement, and Clear requires a selected tile. Pick a tile to return to the board, then tap a square. Tap or swipe down on the handle to dismiss. During a read-only preview, the direct shortcut becomes **Clear**. |
 | `clear-board` | `RotateCcw`, Menu → Build this position and desktop sidebar | Disabled without board tiles or while analyzing. Confirm or cancel. Confirmation clears the board and keeps the source rack. |
 | `analyze` | `Sparkles`, action bar and desktop sidebar | A nonempty rack is required. Opens compact points-first results on mobile/tablet and a right sheet on desktop. Analysis shows a spinner. A dictionary warning offers **Analyze anyway** or **Go back**. A result with no plays offers **Edit rack** on mobile. |
-| `manual-results` | `ArrowLeft`, primary action bar; **Back to results** in desktop controls | Available with current results. Opens the standard drawer on mobile/tablet and the existing right sheet on desktop. Dismiss to return to the current board or select a move to preview it. |
+| `manual-results` | `ArrowLeft`, Menu | Reopens saved results; dismiss returns to board. |
 | `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, placement strip | Available when multiple placements are loaded. Same-board return with updated placement, score, and remaining rack. |
 | `clear-placement-preview` | `X` and **Clear** in the action bar; **Clear preview** on desktop | Available during a preview, including loading, error, and single-placement states. Returns to the source board and rack while keeping cached results. |
-| `load-json` | `Clipboard`, trailing action bar button | Opens the standard drawer for pasting and previewing JSON. A populated position requires **Review replacement** before **Replace position** is available. Invalid JSON shows an error in the drawer. Loading returns to the board with a confirmation message. Tap or swipe down on the handle to return to the board and keep the draft. |
+| `load-json` | `Clipboard`, primary action bar button | Opens the JSON drawer for review before applying a position. |
+| `tile-bag` | `PackageOpen`, action bar and desktop sidebar | Opens read-only unseen/seen inventory. |
 | `fixture` | `FolderOpen`, Menu → Load position | Opens the standard drawer for choosing a reviewed fixture. A populated board or rack requires confirmation. A failed load keeps the selection and shows retry in the drawer. If no fixtures are available, **Load JSON** opens the standard drawer and **Open Fixture Lab** navigates to Fixture Lab. |
 | `keyboard` | `Keyboard`, Menu → Board tools | Opens the standard drawer and returns to the board on dismissal. |
 | `refresh-app` | `RefreshCw`, Menu → Board tools on mobile; header on desktop | Mobile refresh asks for confirmation when a board, rack, or JSON draft would be lost. Cancel returns to the board and confirmation reloads the app. |
@@ -209,10 +207,10 @@ Submit play ✓
 Contextual mobile actions:
 
 ```text
-Menu       Analyze disabled                Add N tiles ⌨ (user rack needs tiles)
-Menu       Analyze ✨ / ← Results         Draw N ⌨   Tile Bag 📦   (valid play needs replacements)
-Menu       Analyze ✨ / ← Results         Submit ✓   Tile Bag 📦   (no replacements needed)
-Menu       Analyze ✨ / ← Results         Submit ✓   Type tiles ⌨ (opponent's turn)
+Menu       Analyze disabled              Add N tiles ⌨   Tile Bag 📦 (user rack needs tiles)
+Menu       Analyze ✨ / ← Results         Draw N ⌨       Tile Bag 📦 (valid play needs replacements)
+Menu       Analyze ✨ / ← Results         Submit ✓       Tile Bag 📦 (user turn)
+Menu       Analyze ✨ / ← Results         Submit ✓       Type tiles ⌨  Tile Bag 📦 (opponent)
 
 Menu → Rack actions:
   Shuffle 🔀
@@ -258,6 +256,8 @@ Menu → Rack actions:
 - **Type tiles** (`observed-opponent-tiles`, `Keyboard`) is the amber trailing
   action on the opponent's turn. It checks unseen tiles as letters are typed.
   The sheet identifies **Opponent’s turn** and **Opponent’s played tiles**.
+  **Tile Bag** remains beside it so the live unseen count can be checked before
+  or after entering the observed tiles.
   **Continue to placement** replaces the temporary rack with matched tiles and
   clears the board draft. **Submit** rechecks the inventory for the tiles
   actually played.
@@ -286,13 +286,11 @@ Menu → Rack actions:
   tiles are available; it returns immediately to the board.
 - `Tile Bag` (`tile-bag`, `PackageOpen`) shows the complete known inventory:
   full-color unseen `game.bag` tiles plus muted board and current-user-rack
-  copies. Under 768px it opens a 96% bottom drawer with a scrollable list and
-  12px of space below the last row, plus the device safe-area inset. Drag the
-  handle down to collapse to 32%, or up to expand again. At 768px and above it
-  opens a right-side sheet. The action is available in the desktop Turn
-  actions panel. On the user's turn it is the trailing mobile/tablet action
-  whenever rack entry is unnecessary. While **Add N tiles** is the primary
-  action, **Tile Bag** is under **Tiles & bag**. The inventory is read-only.
+  copies. Under 768px it opens a bottom drawer with a scrollable list and the
+  device safe-area inset. At 768px and above it opens a right-side sheet. The
+  action is available in the desktop Turn actions panel, on every active
+  user-turn row, and beside **Type tiles** on the opponent row. The inventory
+  is read-only.
 - `Tile swap` (`tile-swap`) opens the exchange dialog from the mobile/tablet
   `Rack actions` menu during the user's turn; disabled while a move is pending
   or the rack is empty. The desktop Turn actions panel remains unchanged.
@@ -528,6 +526,13 @@ for fast tile entry and keep **Browse bag** available for visual selection.
   entry.
 
 ## Changelog
+
+### 2026-12-10 — Tile Bag on Manual Board and every active game row
+
+- Manual mobile actions are `Menu / Load JSON / Add or Edit rack / Tile Bag`.
+- Pick tile and View results remain inside the hamburger menu.
+- Ongoing opponent rows show both Type tiles and Tile Bag; the inventory stays
+  read-only and marks unseen tiles separately from board and rack tiles.
 
 ### 2026-12-06 — Initial action map
 

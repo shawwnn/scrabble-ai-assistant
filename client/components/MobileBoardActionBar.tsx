@@ -34,11 +34,22 @@ export type MobileBoardActionGroup = {
   actions: MobileBoardAction[];
 };
 
+type MobileBoardTrailingAction = {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  onClick: () => void;
+  disabled?: boolean;
+  tone?: "default" | "opponent";
+  title?: string;
+};
+
 type Props = {
   mobileBreakpoint?: "md" | "lg" | "xl";
   menuAsDrawer?: boolean;
   sticky?: boolean;
   mobileLayout?: "stacked" | "single-row" | "compact-row";
+  primaryFirst?: boolean;
   secondaryActions?: Array<{
     id: string;
     label: string;
@@ -52,21 +63,15 @@ type Props = {
     id?: string;
     label: string;
     shortLabel?: string;
+    iconOnly?: boolean;
     icon: LucideIcon;
     onClick: () => void;
     disabled?: boolean;
     tone?: "default" | "opponent" | "analysis";
     title?: string;
   };
-  trailing?: {
-    id: string;
-    label: string;
-    icon: LucideIcon;
-    onClick: () => void;
-    disabled?: boolean;
-    tone?: "default" | "opponent";
-    title?: string;
-  };
+  trailing?: MobileBoardTrailingAction;
+  trailingActions?: MobileBoardTrailingAction[];
   primary: {
     id?: string;
     label: string;
@@ -74,6 +79,7 @@ type Props = {
     busy?: boolean;
     disabled?: boolean;
     icon: LucideIcon;
+    iconOnly?: boolean;
     tone?: "analysis";
     onClick: () => void;
   };
@@ -92,9 +98,11 @@ export default function MobileBoardActionBar({
   menuAsDrawer = false,
   sticky = false,
   mobileLayout = "stacked",
+  primaryFirst = false,
   secondaryActions = [],
   secondary,
   trailing,
+  trailingActions = [],
   primary,
   groups,
   status,
@@ -149,32 +157,36 @@ export default function MobileBoardActionBar({
     );
   }
 
-  function renderTrailingAction() {
-    if (!trailing) return null;
-    const TrailingIcon = trailing.icon;
+  function renderTrailingAction(action: MobileBoardTrailingAction) {
+    const TrailingIcon = action.icon;
     return (
       <button
         type="button"
-        onClick={trailing.onClick}
-        disabled={trailing.disabled}
-        data-action-id={trailing.id}
-        aria-label={trailing.label}
-        title={trailing.title ?? trailing.label}
+        onClick={action.onClick}
+        disabled={action.disabled}
+        data-action-id={action.id}
+        aria-label={action.label}
+        title={action.title ?? action.label}
         className={cn(
           "inline-flex h-12 items-center justify-center rounded-xl border px-1 text-[11px] font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
           isSingleRow ? rowIconButtonWidth : "shrink-0",
-          trailing.tone === "opponent"
+          primaryFirst && "order-4",
+          action.tone === "opponent"
             ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
             : "border-border bg-background text-foreground hover:bg-muted",
         )}
       >
         <TrailingIcon className="h-5 w-5" aria-hidden="true" />
         {!isSingleRow && (
-          <span className="min-w-0 truncate">{trailing.label}</span>
+          <span className="min-w-0 truncate">{action.label}</span>
         )}
       </button>
     );
   }
+
+  const visibleTrailingActions = trailing
+    ? [trailing, ...trailingActions]
+    : trailingActions;
 
   function selectAction(action: MobileBoardAction): void {
     if (action.disabled) return;
@@ -242,6 +254,8 @@ export default function MobileBoardActionBar({
                   !isSingleRow && "shrink-0",
                   isSingleRow && !isCompactRow && "basis-0 flex-[2]",
                   isCompactRow && "grow shrink-0 px-1.5",
+                  primaryFirst && "order-3",
+                  secondary.iconOnly && "gap-0 px-1",
                   secondary.tone === "opponent"
                     ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
                     : secondary.tone === "analysis"
@@ -253,15 +267,18 @@ export default function MobileBoardActionBar({
                   className="h-4 w-4 shrink-0"
                   aria-hidden="true"
                 />
-                <span className="min-w-0 truncate">
-                  {secondary.shortLabel ?? secondary.label}
-                </span>
+                {!secondary.iconOnly && (
+                  <span className="min-w-0 truncate">
+                    {secondary.shortLabel ?? secondary.label}
+                  </span>
+                )}
               </button>
             )}
             <button
               type="button"
               onClick={primary.onClick}
               data-action-id={primary.id}
+              aria-label={primary.label}
               disabled={primary.disabled || primary.busy}
               aria-busy={primary.busy}
               className={cn(
@@ -272,6 +289,8 @@ export default function MobileBoardActionBar({
                 isSingleRow && "overflow-hidden",
                 isSingleRow && !isCompactRow && "basis-0 flex-[2]",
                 isCompactRow && "flex-auto gap-1 px-2",
+                primaryFirst && "order-2",
+                primary.iconOnly && "gap-0 px-1",
               )}
             >
               {primary.busy ? (
@@ -285,13 +304,15 @@ export default function MobileBoardActionBar({
                   aria-hidden="true"
                 />
               )}
-              <span className="min-w-0 truncate whitespace-nowrap">
-                {primary.busy
-                  ? (primary.busyLabel ?? "Working…")
-                  : primary.label}
-              </span>
+              {!primary.iconOnly && (
+                <span className="min-w-0 truncate whitespace-nowrap">
+                  {primary.busy
+                    ? (primary.busyLabel ?? "Working…")
+                    : primary.label}
+                </span>
+              )}
             </button>
-            {renderTrailingAction()}
+            {visibleTrailingActions.map((action) => renderTrailingAction(action))}
           </div>
         </div>
         {status && (

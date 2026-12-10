@@ -5,10 +5,9 @@ import {
   FolderOpen,
   Hand,
   Keyboard,
+  PackageOpen,
   RefreshCw,
   RotateCcw,
-  Sparkles,
-  X,
 } from "lucide-react";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
@@ -17,6 +16,7 @@ import MobileBoardActionBar, {
   type MobileBoardActionGroup,
 } from "@/components/MobileBoardActionBar";
 import MobileTilePicker from "@/components/MobileTilePicker";
+import ManualTileBagSurface from "@/components/analyzer/ManualTileBagSurface";
 import RackInputTiles from "@/components/RackInputTiles";
 import PlacementCycler from "@/components/PlacementCycler";
 import AnalysisSuggestions, {
@@ -45,6 +45,7 @@ import { waitForAnalyzerWarmup } from "@/lib/analyzer-warmup";
 import { fixtureToBoard, type AnalyzerFixture } from "@/lib/analyzer-fixture";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { normalizeRack } from "@/lib/rack";
+import { buildManualTileInventory } from "@/lib/manual-tile-inventory";
 import { tilePoints } from "@shared/tiles";
 import JsonBoardLoader from "@/components/analyzer/JsonBoardLoader";
 import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
@@ -94,6 +95,10 @@ export default function AnalyzerManual() {
     [data, preview?.move],
   );
   const rackValue = projected?.rack ?? editor.rack;
+  const manualInventory = useMemo(
+    () => buildManualTileInventory(editor.board, editor.rack),
+    [editor.board, editor.rack],
+  );
   const hasRack = Boolean(normalizeRack(editor.rack));
   const hasBoardTiles = Object.keys(editor.board).length > 0;
   const canDragBoard = !preview && !hasCoarsePointer;
@@ -126,6 +131,7 @@ export default function AnalyzerManual() {
   >([]);
   const [fixtureExpanded, setFixtureExpanded] = useState(false);
   const [tilePickerOpen, setTilePickerOpen] = useState(false);
+  const [tileBagOpen, setTileBagOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [jsonOpen, setJsonOpen] = useState(false);
   const [jsonDraft, setJsonDraft] = useState("");
@@ -432,6 +438,17 @@ export default function AnalyzerManual() {
           disabled: analyzing,
           onSelect: openRackEditor,
         },
+        ...(data
+          ? [
+              {
+                id: "manual-results",
+                label: "View results",
+                description: "Open the latest analysis results.",
+                icon: ArrowLeft,
+                onSelect: () => setAnalysisOpen(true),
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -528,6 +545,17 @@ export default function AnalyzerManual() {
                 analyzing || Object.keys(editor.board).length === 0
               }
             />
+            <button
+              type="button"
+              className={[
+                "flex h-11 w-full items-center justify-center gap-2 rounded-lg",
+                "border border-border bg-background px-3 text-sm font-semibold",
+              ].join(" ")}
+              onClick={() => setTileBagOpen(true)}
+            >
+              <PackageOpen className="h-4 w-4" aria-hidden="true" />
+              Tile Bag
+            </button>
           </form>
           <RackTileRow
             value={rackValue}
@@ -805,35 +833,25 @@ export default function AnalyzerManual() {
         mobileBreakpoint="lg"
         menuAsDrawer
         mobileLayout="compact-row"
+        primaryFirst
         sticky
         primary={{
-          id: data ? "manual-results" : hasRack ? "analyze" : "edit-rack",
-          label: data
-            ? "Results"
-            : hasRack
-              ? error
-                ? "Retry"
-                : "Analyze"
-              : "Add rack",
-          tone: hasRack ? "analysis" : undefined,
-          busy: analyzing,
-          busyLabel: "Analyzing…",
-          disabled: analyzing,
-          icon: data ? ArrowLeft : hasRack ? Sparkles : Keyboard,
-          onClick: hasRack ? () => void analyzeCurrentBoard() : openRackEditor,
-        }}
-        secondary={{
-          id: preview ? "clear-placement-preview" : "quick-place",
-          label: preview ? "Clear preview" : "Pick tile",
-          shortLabel: preview ? "Clear" : undefined,
-          icon: preview ? X : Hand,
-          onClick: preview ? analysis.clearPreview : openTilePicker,
-        }}
-        trailing={{
           id: "load-json",
           label: "Load JSON",
           icon: Clipboard,
           onClick: () => setJsonOpen(true),
+        }}
+        secondary={{
+          id: "edit-rack",
+          label: hasRack ? "Edit rack" : "Add rack",
+          icon: Keyboard,
+          onClick: openRackEditor,
+        }}
+        trailing={{
+          id: "tile-bag",
+          label: "Tile Bag",
+          icon: PackageOpen,
+          onClick: () => setTileBagOpen(true),
         }}
         groups={mobileActionGroups}
         status={
@@ -845,6 +863,15 @@ export default function AnalyzerManual() {
             <p role="status">{status}</p>
           ) : undefined
         }
+      />
+      <ManualTileBagSurface
+        open={tileBagOpen}
+        onOpenChange={setTileBagOpen}
+        compact={isCompact}
+        bag={manualInventory.bag}
+        board={editor.board}
+        rack={manualInventory.rack}
+        remaining={manualInventory.remaining}
       />
       {isCompact ? (
         <Drawer open={analysisOpen} onOpenChange={setAnalysisOpen} autoFocus>
