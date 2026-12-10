@@ -29,6 +29,7 @@ import AnalyzerManual from "./pages/AnalyzerManual";
 import AnalyzerGameplay from "./pages/AnalyzerGameplay";
 import AnalyzerHome from "./pages/AnalyzerHome";
 import { AuthProvider } from "./auth/AuthProvider";
+import { ThemeProvider } from "next-themes";
 
 function LegacyGameplayRedirect() {
   const location = useLocation();
@@ -52,47 +53,48 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route element={<AppShell />}>
-              <Route
-                path="/"
-                element={<Navigate to="/analyzer" replace />}
-              />
-              <Route path="/analyzer" element={<AnalyzerLayout />}>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      enableSystem={false}
+      storageKey="scrabble-theme"
+    >
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route element={<AppShell />}>
+                <Route path="/" element={<Navigate to="/analyzer" replace />} />
+                <Route path="/analyzer" element={<AnalyzerLayout />}>
+                  <Route index element={<AnalyzerHome />} />
+                  <Route path="upload" element={<AnalyzerUpload />} />
+                  <Route path="fixtures" element={<AnalyzerFixtures />} />
+                  <Route path="references" element={<AnalyzerGameplay />} />
+                  <Route path="gameplay" element={<LegacyGameplayRedirect />} />
+                  <Route path="manual" element={<AnalyzerManual />} />
+                  <Route path="processing" element={<AnalyzerProcessing />} />
+                  <Route path="results" element={<AnalyzerResults />} />
+                  <Route path="error" element={<AnalyzerError />} />
+                </Route>
                 <Route
-                  index
-                  element={<AnalyzerHome />}
+                  path="/new-game"
+                  element={<Navigate to="/games/new" replace />}
                 />
-                <Route path="upload" element={<AnalyzerUpload />} />
-                <Route path="fixtures" element={<AnalyzerFixtures />} />
-                <Route path="references" element={<AnalyzerGameplay />} />
-                <Route path="gameplay" element={<LegacyGameplayRedirect />} />
-                <Route path="manual" element={<AnalyzerManual />} />
-                <Route path="processing" element={<AnalyzerProcessing />} />
-                <Route path="results" element={<AnalyzerResults />} />
-                <Route path="error" element={<AnalyzerError />} />
+                <Route path="/games" element={<OngoingGames />} />
+                <Route path="/games/new" element={<GameSetup />} />
+                <Route path="/games/:gameId" element={<Game />} />
+                <Route path="/history" element={<History />} />
+                <Route path="/history/:gameId" element={<Game />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="*" element={<NotFound />} />
               </Route>
-              <Route
-                path="/new-game"
-                element={<Navigate to="/games/new" replace />}
-              />
-              <Route path="/games" element={<OngoingGames />} />
-              <Route path="/games/new" element={<GameSetup />} />
-              <Route path="/games/:gameId" element={<Game />} />
-              <Route path="/history" element={<History />} />
-              <Route path="/history/:gameId" element={<Game />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-    </AuthProvider>
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </AuthProvider>
+    </ThemeProvider>
   </QueryClientProvider>
 );
 

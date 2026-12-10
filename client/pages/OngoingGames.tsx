@@ -150,9 +150,9 @@ export default function OngoingGames() {
                         <span
                           className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             game.currentPlayerRole === "user"
-                              ? "bg-[#DDF7EE] text-[#087F5B]"
+                              ? "bg-primary/15 text-primary"
                               : game.currentPlayerRole === "opponent"
-                                ? "bg-[#E8EEFF] text-[#3157A6]"
+                                ? "bg-secondary text-secondary-foreground"
                                 : "bg-muted text-muted-foreground"
                           }`}
                         >
@@ -178,37 +178,41 @@ export default function OngoingGames() {
                     </span>
                   </Link>
                   <div className="absolute right-3 top-2 flex items-center gap-1 sm:right-4 sm:top-3">
-                    {user && <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`${game.isPinned ? "Unpin" : "Pin"} game against ${game.opponentName}`}
-                      aria-pressed={game.isPinned}
-                      title={game.isPinned ? "Unpin game" : "Pin game"}
-                      disabled={pinLoadingId === game.id}
-                      className={`h-8 w-8 rounded-lg ${game.isPinned ? "text-primary hover:text-primary" : "text-muted-foreground"}`}
-                      onClick={() => void togglePin(game.id, game.isPinned)}
-                    >
-                      {game.isPinned ? (
-                        <PinOff className="h-4 w-4" />
-                      ) : (
-                        <Pin className="h-4 w-4" />
-                      )}
-                    </Button>}
-                    {(user || isPracticeGameId(game.id)) && <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Delete game against ${game.opponentName}`}
-                      title="Delete game"
-                      className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive"
-                      onClick={() => {
-                        setDeleteError(null);
-                        setDeleteTarget(game);
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>}
+                    {user && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${game.isPinned ? "Unpin" : "Pin"} game against ${game.opponentName}`}
+                        aria-pressed={game.isPinned}
+                        title={game.isPinned ? "Unpin game" : "Pin game"}
+                        disabled={pinLoadingId === game.id}
+                        className={`h-8 w-8 rounded-lg ${game.isPinned ? "text-primary hover:text-primary" : "text-muted-foreground"}`}
+                        onClick={() => void togglePin(game.id, game.isPinned)}
+                      >
+                        {game.isPinned ? (
+                          <PinOff className="h-4 w-4" />
+                        ) : (
+                          <Pin className="h-4 w-4" />
+                        )}
+                      </Button>
+                    )}
+                    {(user || isPracticeGameId(game.id)) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Delete game against ${game.opponentName}`}
+                        title="Delete game"
+                        className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive"
+                        onClick={() => {
+                          setDeleteError(null);
+                          setDeleteTarget(game);
+                        }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
                   </div>
                 </article>
               );

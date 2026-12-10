@@ -52,14 +52,18 @@ function hooks(move: Move): string {
 }
 
 function rankRowClass(rank: number): string {
-  if (rank === 1) return "border-l-4 border-l-amber-400 bg-amber-50/80";
-  if (rank === 2) return "border-l-4 border-l-slate-400 bg-slate-50/80";
-  if (rank === 3) return "border-l-4 border-l-orange-400 bg-orange-50/80";
+  if (rank === 1)
+    return "border-l-4 border-l-amber-400 bg-amber-50/80 dark:bg-amber-950/30";
+  if (rank === 2)
+    return "border-l-4 border-l-slate-400 bg-slate-50/80 dark:bg-slate-50/10";
+  if (rank === 3)
+    return "border-l-4 border-l-orange-400 bg-orange-50/80 dark:bg-orange-950/30";
   if (rank >= 4 && rank <= 5)
-    return "border-l-4 border-l-violet-300 bg-violet-50/50";
-  if (rank >= 6 && rank <= 7) return "border-l-4 border-l-sky-300 bg-sky-50/50";
+    return "border-l-4 border-l-violet-300 bg-violet-50/50 dark:bg-violet-950/25";
+  if (rank >= 6 && rank <= 7)
+    return "border-l-4 border-l-sky-300 bg-sky-50/50 dark:bg-sky-950/25";
   if (rank >= 8 && rank <= 10)
-    return "border-l-4 border-l-emerald-300 bg-emerald-50/50";
+    return "border-l-4 border-l-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/25";
   return "";
 }
 

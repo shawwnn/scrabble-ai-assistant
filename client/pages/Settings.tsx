@@ -1,15 +1,8 @@
 import { Check, Moon, Palette, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useTheme } from "next-themes";
 
 export default function Settings() {
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("scrabble-theme") || "light",
-  );
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    localStorage.setItem("scrabble-theme", theme);
-  }, [theme]);
+  const { theme, setTheme } = useTheme();
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -38,7 +31,7 @@ export default function Settings() {
           ].map(([value, label, Icon]) => (
             <button
               key={value as string}
-              onClick={() => setTheme(value as string)}
+              onClick={() => setTheme(value as "light" | "dark")}
               className={`relative flex items-center gap-3 rounded-xl border p-4 text-left ${theme === value ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}
             >
               <span className="grid h-9 w-9 place-items-center rounded-lg bg-muted">

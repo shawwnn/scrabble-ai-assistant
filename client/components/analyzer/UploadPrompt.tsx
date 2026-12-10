@@ -15,8 +15,8 @@ export default function UploadPrompt({ onBrowse }: UploadPromptProps) {
         <Upload className="h-7 w-7" strokeWidth={2.5} />
         Select Image
       </button>
-      <p className="text-base text-slate-500">or drag and drop here</p>
-      <p className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-center text-sm text-slate-600">
+      <p className="text-base text-muted-foreground">or drag and drop here</p>
+      <p className="inline-flex items-center gap-2 rounded-full bg-muted px-4 py-2 text-center text-sm text-muted-foreground">
         <Camera className="h-4 w-4 shrink-0" />
         Supports JPG, JPEG, PNG, WEBP up to 10 MB • Clear image for best results
       </p>

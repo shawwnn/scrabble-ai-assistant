@@ -9,7 +9,7 @@ type Props = {
 
 function tileToneClass(tile: PlacedTile): string {
   return tile.blank
-    ? "border-sky-300 bg-sky-50 text-sky-700"
+    ? "border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
     : "border-amber-200 bg-tile text-slate-900";
 }
 
@@ -46,7 +46,7 @@ export default function UsedTiles({
           <small
             className={`absolute font-bold leading-none ${tilePointClass}`}
           >
-            {tile.blank ? 0 : tilePoints[tile.letter] ?? 0}
+            {tile.blank ? 0 : (tilePoints[tile.letter] ?? 0)}
           </small>
         </span>
       ))}

@@ -65,33 +65,34 @@
   }
 
   .dark {
-    --background: 222 36% 10%;
-    --foreground: 160 25% 95%;
-    --card: 222 30% 14%;
-    --card-foreground: 160 25% 95%;
-    --popover: 222 30% 14%;
-    --popover-foreground: 160 25% 95%;
-    --primary: 169 75% 52%;
-    --primary-foreground: 222 36% 10%;
-    --secondary: 222 25% 20%;
-    --secondary-foreground: 160 25% 95%;
-    --muted: 222 25% 20%;
-    --muted-foreground: 215 16% 65%;
+    color-scheme: dark;
+    --background: 0 0% 4.5%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 8%;
+    --card-foreground: 0 0% 96%;
+    --popover: 0 0% 10.5%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 77 100% 55%;
+    --primary-foreground: 80 30% 8%;
+    --secondary: 0 0% 14%;
+    --secondary-foreground: 0 0% 92%;
+    --muted: 0 0% 13%;
+    --muted-foreground: 0 0% 67%;
     --accent: 43 96% 59%;
-    --accent-foreground: 222 36% 10%;
-    --destructive: 0 62.8% 40%;
+    --accent-foreground: 80 30% 8%;
+    --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 222 22% 25%;
-    --input: 222 22% 25%;
-    --ring: 169 75% 52%;
-    --sidebar-background: 222 36% 7%;
-    --sidebar-foreground: 160 25% 95%;
-    --sidebar-primary: 169 75% 52%;
-    --sidebar-primary-foreground: 222 36% 10%;
-    --sidebar-accent: 222 30% 15%;
-    --sidebar-accent-foreground: 160 25% 95%;
-    --sidebar-border: 222 22% 19%;
-    --sidebar-ring: 169 75% 52%;
+    --border: 0 0% 18%;
+    --input: 0 0% 22%;
+    --ring: 77 100% 55%;
+    --sidebar-background: 0 0% 6%;
+    --sidebar-foreground: 0 0% 96%;
+    --sidebar-primary: 77 100% 55%;
+    --sidebar-primary-foreground: 80 30% 8%;
+    --sidebar-accent: 0 0% 11%;
+    --sidebar-accent-foreground: 0 0% 96%;
+    --sidebar-border: 0 0% 18%;
+    --sidebar-ring: 77 100% 55%;
   }
 
   @media (min-width: 1280px) {
@@ -246,7 +247,10 @@
     }
 
     .scrabble-board-split-grid {
-      grid-template-columns: minmax(0, var(--scrabble-board-width)) minmax(0, 1fr);
+      grid-template-columns: minmax(0, var(--scrabble-board-width)) minmax(
+          0,
+          1fr
+        );
     }
   }
 
@@ -766,9 +770,9 @@
       box-shadow 160ms ease;
   }
   .board-shell {
-    background: #ffffff;
-    border: 1px solid #dfe3ec;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 6px 16px hsl(0 0% 0% / 0.12);
   }
   ::selection {
     background: hsl(var(--primary) / 0.18);
@@ -783,5 +787,130 @@
   code {
     overflow-x: auto;
     white-space: pre;
+  }
+}
+
+@layer utilities {
+  /*
+   * A few legacy status surfaces use Tailwind's light semantic utilities
+   * directly. Keep their meaning in dark mode without leaking bright cards
+   * into the charcoal visual system.
+   */
+  .dark .bg-rose-50 {
+    background-color: hsl(0 66% 18% / 0.55);
+  }
+  .dark .bg-rose-100 {
+    background-color: hsl(0 62% 23% / 0.6);
+  }
+  .dark .text-rose-700 {
+    color: hsl(0 90% 78%);
+  }
+  .dark .text-rose-800 {
+    color: hsl(0 88% 83%);
+  }
+  .dark .text-rose-900 {
+    color: hsl(0 80% 90%);
+  }
+  .dark .border-rose-200 {
+    border-color: hsl(0 70% 40% / 0.72);
+  }
+
+  .dark .bg-amber-50 {
+    background-color: hsl(43 70% 18% / 0.58);
+  }
+  .dark .bg-amber-100 {
+    background-color: hsl(43 68% 24% / 0.64);
+  }
+  .dark .text-amber-700 {
+    color: hsl(43 96% 72%);
+  }
+  .dark .text-amber-800 {
+    color: hsl(43 96% 78%);
+  }
+  .dark .text-amber-900 {
+    color: hsl(43 85% 88%);
+  }
+  .dark .border-amber-200 {
+    border-color: hsl(43 75% 42% / 0.72);
+  }
+  .dark .border-amber-300 {
+    border-color: hsl(43 88% 55% / 0.78);
+  }
+
+  .dark .bg-emerald-50 {
+    background-color: hsl(158 64% 15% / 0.58);
+  }
+  .dark .bg-emerald-100 {
+    background-color: hsl(158 62% 21% / 0.64);
+  }
+  .dark .text-emerald-700 {
+    color: hsl(158 74% 70%);
+  }
+  .dark .border-emerald-200 {
+    border-color: hsl(158 62% 38% / 0.72);
+  }
+
+  .dark .bg-sky-50 {
+    background-color: hsl(201 72% 17% / 0.58);
+  }
+  .dark .text-sky-700 {
+    color: hsl(201 90% 76%);
+  }
+  .dark .text-sky-800 {
+    color: hsl(201 88% 82%);
+  }
+  .dark .text-sky-900 {
+    color: hsl(201 80% 90%);
+  }
+  .dark .border-sky-200 {
+    border-color: hsl(201 70% 42% / 0.72);
+  }
+
+  .dark .bg-teal-50 {
+    background-color: hsl(169 60% 16% / 0.58);
+  }
+  .dark .text-teal-700 {
+    color: hsl(169 76% 72%);
+  }
+  .dark .border-teal-200 {
+    border-color: hsl(169 62% 38% / 0.72);
+  }
+
+  .dark .bg-violet-50\/50 {
+    background-color: hsl(270 45% 21% / 0.45);
+  }
+  .dark .bg-sky-50\/50 {
+    background-color: hsl(201 52% 19% / 0.45);
+  }
+  .dark .bg-emerald-50\/50 {
+    background-color: hsl(158 52% 17% / 0.45);
+  }
+  .dark .bg-slate-50\/80 {
+    background-color: hsl(215 20% 20% / 0.72);
+  }
+  .dark .text-slate-500 {
+    color: hsl(215 14% 68%);
+  }
+  .dark .text-slate-600 {
+    color: hsl(215 14% 75%);
+  }
+  .dark .text-slate-700 {
+    color: hsl(215 14% 82%);
+  }
+  .dark .text-slate-900 {
+    color: hsl(0 0% 96%);
+  }
+  .dark .bg-slate-100 {
+    background-color: hsl(0 0% 13%);
+  }
+
+  .dark .bg-board {
+    background-color: hsl(0 0% 16%);
+  }
+  .dark .bg-board-deep {
+    background-color: hsl(0 0% 11%);
+  }
+  .dark .border-board-edge {
+    border-color: hsl(0 0% 24%);
   }
 }
