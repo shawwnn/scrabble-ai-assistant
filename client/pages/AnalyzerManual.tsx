@@ -8,6 +8,8 @@ import {
   PackageOpen,
   RefreshCw,
   RotateCcw,
+  Sparkles,
+  X,
 } from "lucide-react";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
@@ -833,26 +835,44 @@ export default function AnalyzerManual() {
         mobileBreakpoint="lg"
         menuAsDrawer
         mobileLayout="compact-row"
-        primaryFirst
         sticky
         primary={{
+          id: data ? "manual-results" : hasRack ? "analyze" : "edit-rack",
+          label: data
+            ? "Results"
+            : hasRack
+              ? error
+                ? "Retry"
+                : "Analyze"
+              : "Add rack",
+          tone: hasRack ? "analysis" : undefined,
+          busy: analyzing,
+          busyLabel: "Analyzing…",
+          disabled: analyzing,
+          icon: data ? ArrowLeft : hasRack ? Sparkles : Keyboard,
+          onClick: hasRack ? () => void analyzeCurrentBoard() : openRackEditor,
+        }}
+        secondary={{
+          id: preview ? "clear-placement-preview" : "quick-place",
+          label: preview ? "Clear preview" : "Pick tile",
+          shortLabel: preview ? "Clear" : undefined,
+          icon: preview ? X : Hand,
+          onClick: preview ? analysis.clearPreview : openTilePicker,
+        }}
+        trailing={{
           id: "load-json",
           label: "Load JSON",
           icon: Clipboard,
           onClick: () => setJsonOpen(true),
         }}
-        secondary={{
-          id: "edit-rack",
-          label: hasRack ? "Edit rack" : "Add rack",
-          icon: Keyboard,
-          onClick: openRackEditor,
-        }}
-        trailing={{
-          id: "tile-bag",
-          label: "Tile Bag",
-          icon: PackageOpen,
-          onClick: () => setTileBagOpen(true),
-        }}
+        trailingActions={[
+          {
+            id: "tile-bag",
+            label: "Tile Bag",
+            icon: PackageOpen,
+            onClick: () => setTileBagOpen(true),
+          },
+        ]}
         groups={mobileActionGroups}
         status={
           error ? (

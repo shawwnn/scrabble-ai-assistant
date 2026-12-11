@@ -93,10 +93,11 @@ Icons are rendered as SVGs through `lucide-react`. The icon should communicate t
 ## Manual Board
 
 On mobile and tablet, Manual Board uses a sticky single-row action bar below
-the rack. From left to right it shows **Menu**, **Load JSON**, **Add rack** or
-**Edit rack**, and **Tile Bag**. **Pick tile** stays inside Menu → Build this
-position. Tile Bag opens the read-only unseen/seen inventory while keeping the
-board and rack visible behind the drawer.
+the rack. From left to right it shows **Menu**, **Pick tile** or **Clear**,
+**Add rack**, **Analyze**, or **Results**, then **Load JSON** and **Tile Bag**.
+**Edit rack** stays beside the current seven-tile rack; it is not duplicated in
+the primary action row. Tile Bag opens the read-only unseen/seen inventory
+while keeping the board and rack visible behind the drawer.
 
 On phones below 768 px wide, the bar sits at the bottom of the shared page
 inset when the board and rack fit onscreen. It stays sticky when the page
@@ -114,7 +115,9 @@ Board
 ↓
 Seven rack slots (Current rack or Remaining rack)
 ↓
-Menu / Load JSON / Add rack or Edit rack / Tile Bag
+Edit rack (beside current rack)
+↓
+Menu / Pick tile or Clear / Add rack, Analyze, or Results / Load JSON / Tile Bag
 ```
 
 The placement strip sits directly above the board at the board's width. Idle,
@@ -140,10 +143,10 @@ alone does not. Desktop uses its existing sidebar and wide results sheet.
 | `quick-place` | `Hand`, action bar and Menu → Build this position | Opens the standard Manual Board drawer with A–Z, blanks, typing, undo, and clear selection. Undo requires a placement, and Clear requires a selected tile. Pick a tile to return to the board, then tap a square. Tap or swipe down on the handle to dismiss. During a read-only preview, the direct shortcut becomes **Clear**. |
 | `clear-board` | `RotateCcw`, Menu → Build this position and desktop sidebar | Disabled without board tiles or while analyzing. Confirm or cancel. Confirmation clears the board and keeps the source rack. |
 | `analyze` | `Sparkles`, action bar and desktop sidebar | A nonempty rack is required. Opens compact points-first results on mobile/tablet and a right sheet on desktop. Analysis shows a spinner. A dictionary warning offers **Analyze anyway** or **Go back**. A result with no plays offers **Edit rack** on mobile. |
-| `manual-results` | `ArrowLeft`, Menu | Reopens saved results; dismiss returns to board. |
+| `manual-results` | `ArrowLeft`, primary action bar and Menu | Reopens saved results; dismiss returns to board. |
 | `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, placement strip | Available when multiple placements are loaded. Same-board return with updated placement, score, and remaining rack. |
 | `clear-placement-preview` | `X` and **Clear** in the action bar; **Clear preview** on desktop | Available during a preview, including loading, error, and single-placement states. Returns to the source board and rack while keeping cached results. |
-| `load-json` | `Clipboard`, primary action bar button | Opens the JSON drawer for review before applying a position. |
+| `load-json` | `Clipboard`, trailing action bar button | Opens the JSON drawer for review before applying a position. |
 | `tile-bag` | `PackageOpen`, action bar and desktop sidebar | Opens read-only unseen/seen inventory. |
 | `fixture` | `FolderOpen`, Menu → Load position | Opens the standard drawer for choosing a reviewed fixture. A populated board or rack requires confirmation. A failed load keeps the selection and shows retry in the drawer. If no fixtures are available, **Load JSON** opens the standard drawer and **Open Fixture Lab** navigates to Fixture Lab. |
 | `keyboard` | `Keyboard`, Menu → Board tools | Opens the standard drawer and returns to the board on dismissal. |
