@@ -121,7 +121,7 @@ export default function MobileBoardActionBar({
   const isSingleRow = mobileLayout !== "stacked";
   const isCompactRow = mobileLayout === "compact-row";
   const rowIconButtonWidth = isCompactRow
-    ? "w-11 shrink-0"
+    ? "min-w-0 flex-[2_1_0%]"
     : "min-w-0 basis-0 flex-[1]";
   const mobileOnlyClass =
     mobileBreakpoint === "xl"
@@ -268,7 +268,7 @@ export default function MobileBoardActionBar({
                   isSingleRow && "min-w-0 overflow-hidden",
                   !isSingleRow && "shrink-0",
                   isSingleRow && !isCompactRow && "basis-0 flex-[2]",
-                  isCompactRow && "grow shrink-0 px-1.5",
+                  isCompactRow && "min-w-0 flex-[3_1_0%] px-1.5",
                   primaryFirst && "order-3",
                   secondary.iconOnly && "gap-0 px-1",
                   secondary.tone === "opponent"
@@ -303,7 +303,7 @@ export default function MobileBoardActionBar({
                   : "bg-primary hover:bg-primary/90",
                 isSingleRow && "overflow-hidden",
                 isSingleRow && !isCompactRow && "basis-0 flex-[2]",
-                isCompactRow && "flex-auto gap-1 px-2",
+                isCompactRow && "min-w-0 flex-[3_1_0%] gap-1 px-2",
                 primaryFirst && "order-2",
                 primary.iconOnly && "gap-0 px-1",
               )}

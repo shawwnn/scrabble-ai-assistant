@@ -9,7 +9,6 @@ import {
   RefreshCw,
   RotateCcw,
   Sparkles,
-  X,
 } from "lucide-react";
 import BlankTileDialog from "@/components/BlankTileDialog";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
@@ -1013,26 +1012,17 @@ export default function AnalyzerManual() {
           onClick: hasRack ? () => void analyzeCurrentBoard() : openRackEditor,
         }}
         secondary={{
-          id: preview ? "clear-placement-preview" : "quick-place",
-          label: preview ? "Clear preview" : "Pick tile",
-          shortLabel: preview ? "Clear" : undefined,
-          icon: preview ? X : Hand,
-          onClick: preview ? analysis.clearPreview : openTilePicker,
-        }}
-        trailing={{
           id: "load-json",
           label: "Load JSON",
           icon: Clipboard,
           onClick: () => setJsonOpen(true),
         }}
-        trailingActions={[
-          {
-            id: "tile-bag",
-            label: "Tile Bag",
-            icon: PackageOpen,
-            onClick: () => setTileBagOpen(true),
-          },
-        ]}
+        trailing={{
+          id: "tile-bag",
+          label: "Tile Bag",
+          icon: PackageOpen,
+          onClick: () => setTileBagOpen(true),
+        }}
         groups={mobileActionGroups}
         status={
           error ? (
