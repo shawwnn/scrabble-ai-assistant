@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Clipboard,
@@ -206,7 +206,7 @@ export default function AnalyzerManual() {
     }, 180);
   }
 
-  function handlePullRefreshStart(event: PointerEvent<HTMLElement>): void {
+  function handlePullRefreshStart(event: PointerEvent): void {
     if (
       !isCompact ||
       pullRefreshBlocked ||
@@ -222,10 +222,9 @@ export default function AnalyzerManual() {
       x: event.clientX,
       y: event.clientY,
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function handlePullRefreshMove(event: PointerEvent<HTMLElement>): void {
+  function handlePullRefreshMove(event: PointerEvent): void {
     const start = pullStartRef.current;
     if (
       !start ||
@@ -255,15 +254,12 @@ export default function AnalyzerManual() {
     );
   }
 
-  function handlePullRefreshEnd(event: PointerEvent<HTMLElement>): void {
+  function handlePullRefreshEnd(event: PointerEvent): void {
     if (
       !pullStartRef.current ||
       event.pointerId !== pullStartRef.current.pointerId
     )
       return;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
     const shouldRefresh = pullDistance >= MANUAL_PULL_REFRESH_THRESHOLD;
     if (shouldRefresh) {
       requestPullRefresh();
@@ -280,6 +276,30 @@ export default function AnalyzerManual() {
     },
     [],
   );
+
+  useEffect(() => {
+    if (!isCompact) return;
+
+    document.addEventListener("pointerdown", handlePullRefreshStart);
+    document.addEventListener("pointermove", handlePullRefreshMove, {
+      passive: false,
+    });
+    document.addEventListener("pointerup", handlePullRefreshEnd);
+    document.addEventListener("pointercancel", resetPullRefreshGesture);
+    return () => {
+      document.removeEventListener("pointerdown", handlePullRefreshStart);
+      document.removeEventListener("pointermove", handlePullRefreshMove);
+      document.removeEventListener("pointerup", handlePullRefreshEnd);
+      document.removeEventListener("pointercancel", resetPullRefreshGesture);
+    };
+  }, [
+    hasBoardTiles,
+    hasRack,
+    isCompact,
+    jsonDraft,
+    pullDistance,
+    pullRefreshBlocked,
+  ]);
 
   function loadPosition(board: Record<string, BoardTile>, rack: string) {
     analysis.reset();
@@ -627,10 +647,6 @@ export default function AnalyzerManual() {
   return (
     <section
       className="manual-analyzer relative min-w-0 space-y-3 max-md:flex max-md:flex-1 max-md:flex-col lg:space-y-6"
-      onPointerDown={handlePullRefreshStart}
-      onPointerMove={handlePullRefreshMove}
-      onPointerUp={handlePullRefreshEnd}
-      onPointerCancel={resetPullRefreshGesture}
     >
       <div
         className="pointer-events-none flex overflow-hidden transition-[height] duration-150 ease-out lg:hidden"
