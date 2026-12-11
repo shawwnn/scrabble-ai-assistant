@@ -136,6 +136,39 @@ enough to reveal reliable patterns for future-turn value, rack leave quality,
 board openness, and opponent risk. At that point, use the collected examples
 to define and validate the Foresight search and scoring model.
 
+## Draft working definition — subject to revision
+
+Foresight selects the current move with the strongest combined value across
+the current turn and a projected future turn. It is not simply a search for
+the highest immediate score or a generic prediction of a future bingo.
+
+The current fixtures suggest these repeatable patterns:
+
+1. A modest current score can be correct when the move creates stronger
+   next-turn value.
+2. The move often removes awkward or expensive tiles and preserves a flexible
+   rack leave.
+3. Board structure matters: clunky positions, existing anchors, open lines,
+   premium access, and opponent access all affect future value.
+4. Favorable draws must be specific tiles, not a vague claim that the rack is
+   “good for a bingo.”
+5. Each favorable draw should include an exact, legal, connected follow-up
+   play with coordinates.
+6. The number of future draws depends on the rack transition: a six-tile leave
+   may need one draw, while a five-tile leave needs two.
+7. The result should explain the tradeoff between points scored now, rack
+   quality, board position, future upside, and risk.
+
+Every Foresight result should eventually be explainable in this form:
+
+> Play this now because it improves the current position and preserves one or
+> more concrete, connected scoring lines for the next turn.
+
+The final feature should eventually compare these future scenarios with
+immediate-score alternatives and account for unseen-bag probability and
+opponent responses. The current fixtures do not yet provide enough data for
+those calculations, so this definition remains a working hypothesis.
+
 ## Scope for the first implementation
 
 The first implementation should focus on a clear two-turn comparison and an
