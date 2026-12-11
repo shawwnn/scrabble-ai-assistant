@@ -154,7 +154,7 @@ alone does not. Desktop uses its existing sidebar and wide results sheet.
 | `tile-bag` | `PackageOpen`, rightmost action bar button and desktop sidebar | Opens read-only unseen/seen inventory. |
 | `fixture` | `FolderOpen`, Menu → Load position | Opens the standard drawer for choosing a reviewed fixture. A populated board or rack requires confirmation. A failed load keeps the selection and shows retry in the drawer. If no fixtures are available, **Load JSON** opens the standard drawer and **Open Fixture Lab** navigates to Fixture Lab. |
 | `keyboard` | `Keyboard`, Menu → Board tools | Opens the standard drawer and returns to the board on dismissal. |
-| `refresh-app` | `RefreshCw`, pull gesture at the top of the Manual Board on mobile/tablet; header on desktop | Pull down from the top of the Manual Board and release after the indicator reaches **Release to refresh**. A clean position reloads with a spinner. A board, rack, or JSON draft opens the existing confirmation; cancel returns to the board and confirmation reloads the app. The gesture is disabled while a drawer, sheet, picker, warning, or confirmation is open. |
+| `refresh-app` | `RefreshCw`, pull from the Manual Board header on mobile/tablet or use the desktop header button | With the page at the top, pull down from the **Manual board** title. Lift your finger when **Release to refresh** appears. An empty position shows a spinner and reloads. With board tiles, a rack, or a JSON draft, **Cancel** keeps your work and **Refresh app** reloads. The gesture is disabled while a drawer, sheet, picker, warning, or confirmation is open. |
 | Blank tile letter | Letter grid, blank-tile dialog | Assign A–Z to the blank. Analyze reopens the dialog if an unassigned blank remains. |
 
 ## Ongoing Game

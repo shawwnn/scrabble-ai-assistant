@@ -4,6 +4,20 @@ Status: implemented on `docs/mobile-manual-board-audit`
 Commit: `020c181`
 Scope: Manual Board on mobile and tablet, using Ongoing Game as the interaction reference.
 
+## TL;DR — Why pulling moved the page but never refreshed it
+
+The update reached production. When you pulled down on the **Manual board**
+title, the phone’s browser treated the swipe as scrolling. It stopped sending
+finger movements to the app, so the refresh indicator disappeared before you
+could release it. A mouse drag in a phone-sized window missed this because a
+mouse drag and a finger swipe behave differently.
+
+The fix lets the mobile Manual Board header handle the vertical swipe while
+keeping pinch-to-zoom available. To check it, scroll to the top, pull down
+from the title until **Release to refresh** appears, then lift your finger.
+An empty board shows **Refreshing…** and reloads. If you have tiles, a rack,
+or a JSON draft, the app asks before discarding your work.
+
 ## Outcome
 
 Manual Board now follows the mobile patterns established in Ongoing Game.
