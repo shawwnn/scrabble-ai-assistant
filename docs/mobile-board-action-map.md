@@ -1,7 +1,7 @@
 # Mobile Board Action Map
 
 Status: active UI source of truth  
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 Scope: mobile and tablet board interactions for Manual Board and Ongoing Game, plus the related board pages.
 
 ## Why this document exists
@@ -31,7 +31,9 @@ This is a design and implementation map, not a replacement for automated tests. 
 The Ongoing Game mobile action bar is a single persistent row. On the user's
 turn it shows icon-only `Menu`, `Analyze`/`Results`, `Submit`/`Draw N`, and
 `Tile Bag`. On the opponent's turn it adds icon-only `Type tiles` (`Keyboard`)
-and `Tile Bag` as the two trailing actions. While the user's rack needs tiles,
+and `Tile Bag` as the two trailing actions. In dark mode, the opponent action
+also shows a compact **Type** label and keeps a readable dark icon/text color
+when disabled; light mode keeps the existing icon-only treatment. While the user's rack needs tiles,
 the green primary action is `Add N tiles` (`Keyboard`); Tile Bag remains
 available for checking the live inventory. `Analyze` uses the blue treatment
 with `Sparkles` or `ArrowLeft`. `Submit` uses the green treatment and `Check`.
@@ -82,6 +84,7 @@ Icons are rendered as SVGs through `lucide-react`. The icon should communicate t
 | `FolderOpen`     | Load a fixture or saved position    |
 | `Clipboard`      | Paste or load JSON                  |
 | `Keyboard`       | Keyboard and hotkey controls        |
+| `RefreshCw`      | Pull down to refresh the Manual Board |
 | `Palette`        | Letter palette                      |
 | `Clock3`         | Saved turns or history              |
 | `BookOpen`       | Review a previous or next turn      |
@@ -150,7 +153,7 @@ alone does not. Desktop uses its existing sidebar and wide results sheet.
 | `tile-bag` | `PackageOpen`, action bar and desktop sidebar | Opens read-only unseen/seen inventory. |
 | `fixture` | `FolderOpen`, Menu → Load position | Opens the standard drawer for choosing a reviewed fixture. A populated board or rack requires confirmation. A failed load keeps the selection and shows retry in the drawer. If no fixtures are available, **Load JSON** opens the standard drawer and **Open Fixture Lab** navigates to Fixture Lab. |
 | `keyboard` | `Keyboard`, Menu → Board tools | Opens the standard drawer and returns to the board on dismissal. |
-| `refresh-app` | `RefreshCw`, Menu → Board tools on mobile; header on desktop | Mobile refresh asks for confirmation when a board, rack, or JSON draft would be lost. Cancel returns to the board and confirmation reloads the app. |
+| `refresh-app` | `RefreshCw`, pull gesture at the top of the Manual Board on mobile/tablet; header on desktop | Pull down from the top of the Manual Board and release after the indicator reaches **Release to refresh**. A clean position reloads with a spinner. A board, rack, or JSON draft opens the existing confirmation; cancel returns to the board and confirmation reloads the app. The gesture is disabled while a drawer, sheet, picker, warning, or confirmation is open. |
 | Blank tile letter | Letter grid, blank-tile dialog | Assign A–Z to the blank. Analyze reopens the dialog if an unassigned blank remains. |
 
 ## Ongoing Game
@@ -258,6 +261,9 @@ Menu → Rack actions:
   replay restores the last-play strip. Use **Back to results** to switch words.
 - **Type tiles** (`observed-opponent-tiles`, `Keyboard`) is the amber trailing
   action on the opponent's turn. It checks unseen tiles as letters are typed.
+  In dark mode the action shows the compact **Type** label and uses a readable
+  disabled contrast treatment; light mode remains icon-only. The full
+  accessible label and title remain **Type tiles**.
   The sheet identifies **Opponent’s turn** and **Opponent’s played tiles**.
   **Tile Bag** remains beside it so the live unseen count can be checked before
   or after entering the observed tiles.
@@ -536,6 +542,15 @@ for fast tile entry and keep **Browse bag** available for visual selection.
 - Pick tile and View results remain inside the hamburger menu.
 - Ongoing opponent rows show both Type tiles and Tile Bag; the inventory stays
   read-only and marks unseen tiles separately from board and rack tiles.
+
+### 2026-12-11 — Manual Board pull-to-refresh
+
+- Removed mobile **Refresh app** from **Menu → Board tools**.
+- Added a top-of-page pull gesture to the Manual Board mobile/tablet surface.
+- The gesture shows **Pull to refresh**, **Release to refresh**, and
+  **Refreshing…** states, and keeps the existing confirmation when board, rack,
+  or JSON draft work would be discarded.
+- Desktop keeps the existing header refresh control.
 
 ### 2026-12-06 — Initial action map
 

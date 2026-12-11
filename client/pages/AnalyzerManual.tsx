@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
   ArrowLeft,
   Clipboard,
@@ -81,6 +81,26 @@ type ManualRestoreState = {
   rack?: string;
 };
 
+const MANUAL_PULL_REFRESH_THRESHOLD = 72;
+const MANUAL_PULL_REFRESH_MAX = 112;
+
+type ManualPullRefreshState = "idle" | "pulling" | "ready" | "refreshing";
+
+function isPullRefreshInteractiveTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    Boolean(
+      target.closest(
+        "button, a, input, textarea, select, [contenteditable='true']",
+      ),
+    )
+  );
+}
+
+function getDocumentScrollTop(): number {
+  return document.scrollingElement?.scrollTop ?? window.scrollY;
+}
+
 export default function AnalyzerManual() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -143,6 +163,124 @@ export default function AnalyzerManual() {
   const [confirmation, setConfirmation] = useState<
     "clear" | "refresh" | "fixture" | null
   >(null);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [pullRefreshState, setPullRefreshState] =
+    useState<ManualPullRefreshState>("idle");
+  const pullStartRef = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const pullRefreshTimeoutRef = useRef<number | null>(null);
+
+  const pullRefreshBlocked =
+    analysisOpen ||
+    tileBagOpen ||
+    keyboardOpen ||
+    jsonOpen ||
+    fixtureOpen ||
+    rackOpen ||
+    Boolean(editor.wildcardKey) ||
+    dictionaryOverrideIssues.length > 0 ||
+    confirmation !== null ||
+    pullRefreshState === "refreshing";
+
+  function resetPullRefreshGesture(): void {
+    pullStartRef.current = null;
+    setPullDistance(0);
+    setPullRefreshState("idle");
+  }
+
+  function requestPullRefresh(): void {
+    pullStartRef.current = null;
+    if (hasRack || hasBoardTiles || jsonDraft) {
+      setPullDistance(0);
+      setPullRefreshState("idle");
+      setConfirmation("refresh");
+      return;
+    }
+
+    setPullDistance(MANUAL_PULL_REFRESH_THRESHOLD);
+    setPullRefreshState("refreshing");
+    pullRefreshTimeoutRef.current = window.setTimeout(() => {
+      window.location.reload();
+    }, 180);
+  }
+
+  function handlePullRefreshStart(event: PointerEvent<HTMLElement>): void {
+    if (
+      !isCompact ||
+      pullRefreshBlocked ||
+      (event.pointerType === "mouse" && event.button !== 0) ||
+      getDocumentScrollTop() > 0 ||
+      isPullRefreshInteractiveTarget(event.target)
+    ) {
+      return;
+    }
+
+    pullStartRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handlePullRefreshMove(event: PointerEvent<HTMLElement>): void {
+    const start = pullStartRef.current;
+    if (
+      !start ||
+      !isCompact ||
+      pullRefreshBlocked ||
+      event.pointerId !== start.pointerId ||
+      getDocumentScrollTop() > 0
+    ) {
+      return;
+    }
+
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    if (deltaY <= 0 || Math.abs(deltaX) > Math.abs(deltaY)) {
+      resetPullRefreshGesture();
+      return;
+    }
+
+    event.preventDefault();
+    const distance = Math.min(
+      MANUAL_PULL_REFRESH_MAX,
+      Math.round(deltaY * 0.55),
+    );
+    setPullDistance(distance);
+    setPullRefreshState(
+      distance >= MANUAL_PULL_REFRESH_THRESHOLD ? "ready" : "pulling",
+    );
+  }
+
+  function handlePullRefreshEnd(event: PointerEvent<HTMLElement>): void {
+    if (
+      !pullStartRef.current ||
+      event.pointerId !== pullStartRef.current.pointerId
+    )
+      return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    const shouldRefresh = pullDistance >= MANUAL_PULL_REFRESH_THRESHOLD;
+    if (shouldRefresh) {
+      requestPullRefresh();
+    } else {
+      resetPullRefreshGesture();
+    }
+  }
+
+  useEffect(
+    () => () => {
+      if (pullRefreshTimeoutRef.current !== null) {
+        window.clearTimeout(pullRefreshTimeoutRef.current);
+      }
+    },
+    [],
+  );
 
   function loadPosition(board: Record<string, BoardTile>, rack: string) {
     analysis.reset();
@@ -483,23 +621,45 @@ export default function AnalyzerManual() {
           icon: Keyboard,
           onSelect: () => setKeyboardOpen(true),
         },
-        {
-          id: "refresh-app",
-          label: "Refresh app",
-          description: "Reload the app.",
-          icon: RefreshCw,
-          onSelect: () => {
-            if (hasRack || hasBoardTiles || jsonDraft)
-              setConfirmation("refresh");
-            else window.location.reload();
-          },
-        },
       ],
     },
   ];
 
   return (
-    <section className="manual-analyzer min-w-0 space-y-3 max-md:flex max-md:flex-1 max-md:flex-col lg:space-y-6">
+    <section
+      className="manual-analyzer relative min-w-0 space-y-3 max-md:flex max-md:flex-1 max-md:flex-col lg:space-y-6"
+      onPointerDown={handlePullRefreshStart}
+      onPointerMove={handlePullRefreshMove}
+      onPointerUp={handlePullRefreshEnd}
+      onPointerCancel={resetPullRefreshGesture}
+    >
+      <div
+        className="pointer-events-none flex overflow-hidden transition-[height] duration-150 ease-out lg:hidden"
+        style={{ height: `${pullDistance}px` }}
+        data-pull-refresh-state={pullRefreshState}
+        role="status"
+        aria-live="polite"
+        aria-hidden={pullDistance === 0 && pullRefreshState === "idle"}
+      >
+        <div
+          className="mx-auto flex items-center gap-2 self-end pb-3 text-xs font-bold text-muted-foreground"
+          style={{
+            opacity: Math.min(1, pullDistance / MANUAL_PULL_REFRESH_THRESHOLD),
+          }}
+        >
+          <RefreshCw
+            className={`h-4 w-4 ${pullRefreshState === "refreshing" ? "animate-spin text-primary" : pullRefreshState === "ready" ? "rotate-180 text-primary" : ""}`}
+            aria-hidden="true"
+          />
+          <span>
+            {pullRefreshState === "refreshing"
+              ? "Refreshing…"
+              : pullRefreshState === "ready"
+                ? "Release to refresh"
+                : "Pull to refresh"}
+          </span>
+        </div>
+      </div>
       <div className="grid min-w-0 gap-5 max-md:flex-1 max-md:content-start lg:grid-cols-[minmax(360px,420px)_minmax(0,1fr)] lg:items-start">
         <aside className="order-first hidden h-fit space-y-4 rounded-2xl border-2 border-primary/20 bg-card p-4 shadow-sm shadow-primary/5 lg:sticky lg:top-24 lg:block">
           <JsonBoardLoader

@@ -48,8 +48,10 @@ Status: complete.
 - **Analyze** is the short blue primary action when a rack exists.
 - **Results** reopens the cached analysis without running it again.
 - **Pick tile**, **Clear**, and **Load JSON** stay in the same action area.
-- **Refresh app** moved from the mobile header into **Menu → Board tools**.
-- Refresh asks for confirmation when a board, rack, or JSON draft would be
+- Mobile refresh is a pull-down gesture at the top of the Manual Board. The
+  indicator changes from **Pull to refresh** to **Release to refresh**, then
+  shows **Refreshing…** while the app reloads.
+- Pull refresh asks for confirmation when a board, rack, or JSON draft would be
   lost. Desktop keeps the header refresh control.
 
 The action IDs and return paths are recorded in the
