@@ -87,7 +87,7 @@ The loader also accepts these common variants:
 
 Rack input can be a compact string, a letter array, or `{ "tiles": [...] }`; use `?` for a blank rack tile. Existing blank board tiles can use `{ "letter": "Q", "blank": true }`. Use **Preview** to validate the position. On mobile, **Review replacement** shows the new position before **Replace position** applies it over an existing board or rack.
 
-On mobile, **Refresh app** lives under **Menu → Board tools**. It asks for confirmation when reloading would discard the current board, rack, or unfinished JSON. On desktop, **Refresh app** is in the header.
+On mobile, pull down from the top of the Manual Board and release when the **Release to refresh** indicator appears. It asks for confirmation when reloading would discard the current board, rack, or unfinished JSON. On desktop, **Refresh app** is in the header.
 
 After analysis, Results exposes **Edit position**. It returns to Manual Analyzer with the analyzed board and rack restored, clears the old recommendations, and makes the existing Paste JSON, fixture, hotkey, and quick-place controls available again. This keeps position editing in one place instead of duplicating editing controls on the read-only Results screen.
 
