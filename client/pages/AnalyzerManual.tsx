@@ -83,12 +83,19 @@ type ManualRestoreState = {
 const MANUAL_PULL_REFRESH_THRESHOLD = 72;
 const MANUAL_PULL_REFRESH_MAX = 112;
 const MANUAL_PULL_REFRESH_START_SLOP = 4;
+const MANUAL_PULL_REFRESH_START_ZONE = 0.5;
 
 type ManualPullRefreshState = "idle" | "pulling" | "ready" | "refreshing";
 
-function isPullRefreshInteractiveTarget(target: EventTarget | null): boolean {
+function isPullRefreshInteractiveTarget(
+  target: EventTarget | null,
+  allowBoardCells: boolean,
+): boolean {
   if (!(target instanceof Element)) return false;
   if (target.closest("[data-manual-pull-refresh-header='true']")) {
+    return false;
+  }
+  if (allowBoardCells && target.closest("[data-board-cell='true']")) {
     return false;
   }
   return Boolean(
@@ -100,6 +107,10 @@ function isPullRefreshInteractiveTarget(target: EventTarget | null): boolean {
 
 function getDocumentScrollTop(): number {
   return document.scrollingElement?.scrollTop ?? window.scrollY;
+}
+
+function isPullRefreshStartZone(touch: Touch): boolean {
+  return touch.clientY <= window.innerHeight * MANUAL_PULL_REFRESH_START_ZONE;
 }
 
 export default function AnalyzerManual() {
@@ -221,10 +232,13 @@ export default function AnalyzerManual() {
     function handleStart(event: TouchEvent): void {
       if (pullRefreshingRef.current) return;
       if (start) resetPull();
+      const touch = event.touches[0];
       if (
         event.touches.length !== 1 ||
+        !touch ||
         getDocumentScrollTop() > 1 ||
-        isPullRefreshInteractiveTarget(event.target)
+        !isPullRefreshStartZone(touch) ||
+        isPullRefreshInteractiveTarget(event.target, hasCoarsePointer)
       ) {
         return;
       }
@@ -323,7 +337,7 @@ export default function AnalyzerManual() {
       surface.removeEventListener("touchcancel", handleCancel);
       if (start) resetPull();
     };
-  }, [hasUnsavedPosition, isCompact, pullRefreshBlocked]);
+  }, [hasCoarsePointer, hasUnsavedPosition, isCompact, pullRefreshBlocked]);
 
   function loadPosition(board: Record<string, BoardTile>, rack: string) {
     analysis.reset();
