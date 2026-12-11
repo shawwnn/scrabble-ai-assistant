@@ -305,11 +305,14 @@ Each useful example should eventually record the position, candidate moves,
 immediate scores, resulting next-turn opportunities, and why the preferred
 Foresight move wins.
 
-Initial reference case:
+Current reference cases:
 
 - [2024 Word Cup, Round 29 — UM at I8](../server/fixtures/foresight-um-i8-board.json)
 - [2024 Word Cup, Round 30 — QI at K7](../server/fixtures/foresight-qi-k7-board.json)
 - [2024 Word Cup, Round 30 — GOR at J8](../server/fixtures/foresight-gor-j8-board.json)
+- [2012 North American Championship, Round 3 — AVA at I2](../server/fixtures/foresight-ava-i2-board.json)
+- [2012 North American Championship, Round 3 — ORZO at H6](../server/fixtures/foresight-rzo-h6-board.json)
+- [2012 North American Championship, Round 3 — HIERODULE at F8](../server/fixtures/foresight-hierodule-f8-board.json)
 
 ## Current phase: data collection
 
@@ -356,6 +359,46 @@ The final feature should eventually compare these future scenarios with
 immediate-score alternatives and account for unseen-bag probability and
 opponent responses. The current fixtures do not yet provide enough data for
 those calculations, so this definition remains a working hypothesis.
+
+## Second observation from the current fixture set — provisional
+
+The six collected fixtures suggest that Foresight is broader than “find a
+good next-turn bingo.” It evaluates a move by the concrete scoring
+opportunities it creates or discovers beyond the immediate score.
+
+The current examples show two offensive subtypes:
+
+1. **Setup Foresight:** accept a modest current score because the resulting
+   leave, hook, lane, anchor, or premium access creates a strong next-turn
+   opportunity. `UM`, `QI`, `GOR`, `AVA`, and `ORZO` demonstrate this pattern.
+2. **Discovery Foresight:** find a high-value current play that a shallow
+   search may miss, such as `HIERODULE`, a 64-point bingo built from separated
+   board anchors. This subtype does not require a future draw because the
+   immediate current play is the discovery.
+
+Across the setup examples, the repeatable signals are:
+
+- immediate score is not sufficient: setup plays range from 6 to 33 points;
+- the rack leave is intentional, often removing awkward tiles while retaining
+  flexible or bingo-friendly combinations;
+- favorable draws must be named specifically and connected to exact legal
+  follow-up coordinates;
+- future value may be a bingo family, a hook family, or access to a premium
+  lane—not only one predicted word; and
+- board geometry is part of the calculation: existing anchors, crosswords,
+  open lanes, premium squares, and opponent access all change the value of a
+  leave.
+
+This gives the current working summary:
+
+> Foresight evaluates the combined value of the current play and the concrete
+> scoring opportunities it creates or uncovers after the play.
+
+These observations remain provisional. The fixtures do not yet record every
+alternative move, complete tile-bag probabilities, or the opponent’s rack,
+and all current Foresight records remain `reviewed: false`. Defensive
+Foresight therefore remains a planned capability rather than a pattern
+confirmed by the current fixture set.
 
 ## Scope for the first implementation
 
