@@ -1,0 +1,305 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": null,
+  "words": [],
+  "occupied_tiles": {
+    "I2": "A",
+    "I3": "V",
+    "I4": "A",
+    "H4": "F",
+    "H5": "O",
+    "H6": "O",
+    "H7": "T",
+    "H8": "E",
+    "H9": "R"
+  },
+  "rack": [
+    "F",
+    "H",
+    "O",
+    "R",
+    "R",
+    "Y",
+    "Z"
+  ],
+  "is_foresight": true,
+  "foresight": {
+    "question": "Why is playing RZO to form ORZO a good Foresight play?",
+    "board_coordinates": {
+      "I2": "A",
+      "I3": "V",
+      "I4": "A",
+      "H4": "F",
+      "H5": "O",
+      "H6": "O",
+      "H7": "T",
+      "H8": "E",
+      "H9": "R"
+    },
+    "current_rack": [
+      "F",
+      "H",
+      "O",
+      "R",
+      "R",
+      "Y",
+      "Z"
+    ],
+    "submitted_play": {
+      "word": "ORZO",
+      "rack_tiles_played": "RZO",
+      "direction": "horizontal",
+      "start_coord": "H6",
+      "score": 33,
+      "tiles": [
+        {
+          "coord": "H6",
+          "letter": "O",
+          "placed": false
+        },
+        {
+          "coord": "I6",
+          "letter": "R",
+          "placed": true
+        },
+        {
+          "coord": "J6",
+          "letter": "Z",
+          "placed": true
+        },
+        {
+          "coord": "K6",
+          "letter": "O",
+          "placed": true
+        }
+      ],
+      "formed_words": [
+        "ORZO"
+      ],
+      "connected_to": {
+        "coord": "H6",
+        "letter": "O"
+      },
+      "premium_reason": "The Z lands on the triple-letter square at J6."
+    },
+    "rack_before": [
+      "F",
+      "H",
+      "O",
+      "R",
+      "R",
+      "Y",
+      "Z"
+    ],
+    "rack_after": [
+      "F",
+      "H",
+      "R",
+      "Y"
+    ],
+    "reason": "The board is closed and does not offer a strong word using the triple-word square. Keeping F preserves the direct FAVA hook above AVA at I1:I4, while RZO makes the useful ORZO play and places Z on a triple-letter square. The resulting FHRY leave supports several future words ending in -FY when a vowel is drawn.",
+    "preserved_future_play": {
+      "word": "FAVA",
+      "direction": "down",
+      "start_coord": "I1",
+      "tiles": [
+        {
+          "coord": "I1",
+          "letter": "F",
+          "placed": true
+        },
+        {
+          "coord": "I2",
+          "letter": "A",
+          "placed": false
+        },
+        {
+          "coord": "I3",
+          "letter": "V",
+          "placed": false
+        },
+        {
+          "coord": "I4",
+          "letter": "A",
+          "placed": false
+        }
+      ],
+      "connected_to": {
+        "word": "AVA",
+        "coords": [
+          "I2",
+          "I3",
+          "I4"
+        ]
+      }
+    },
+    "favorable_tile_draws": [
+      {
+        "tiles": [
+          "A"
+        ],
+        "resulting_rack": [
+          "A",
+          "F",
+          "H",
+          "R",
+          "Y"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "AREFY",
+          "direction": "horizontal",
+          "start_coord": "F8",
+          "score": 11,
+          "tiles": [
+            { "coord": "F8", "letter": "A", "placed": true },
+            { "coord": "G8", "letter": "R", "placed": true },
+            { "coord": "H8", "letter": "E", "placed": false },
+            { "coord": "I8", "letter": "F", "placed": true },
+            { "coord": "J8", "letter": "Y", "placed": true }
+          ],
+          "connected_to": {
+            "coord": "H8",
+            "letter": "E"
+          }
+        }
+      },
+      {
+        "tiles": [
+          "E"
+        ],
+        "resulting_rack": [
+          "E",
+          "F",
+          "H",
+          "R",
+          "Y"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "REEFY",
+          "direction": "horizontal",
+          "start_coord": "F8",
+          "score": 11,
+          "tiles": [
+            { "coord": "F8", "letter": "R", "placed": true },
+            { "coord": "G8", "letter": "E", "placed": true },
+            { "coord": "H8", "letter": "E", "placed": false },
+            { "coord": "I8", "letter": "F", "placed": true },
+            { "coord": "J8", "letter": "Y", "placed": true }
+          ],
+          "connected_to": {
+            "coord": "H8",
+            "letter": "E"
+          }
+        }
+      },
+      {
+        "tiles": [
+          "I"
+        ],
+        "resulting_rack": [
+          "F",
+          "H",
+          "I",
+          "R",
+          "Y"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "REIFY",
+          "direction": "horizontal",
+          "start_coord": "G8",
+          "score": 11,
+          "tiles": [
+            { "coord": "G8", "letter": "R", "placed": true },
+            { "coord": "H8", "letter": "E", "placed": false },
+            { "coord": "I8", "letter": "I", "placed": true },
+            { "coord": "J8", "letter": "F", "placed": true },
+            { "coord": "K8", "letter": "Y", "placed": true }
+          ],
+          "connected_to": {
+            "coord": "H8",
+            "letter": "E"
+          }
+        }
+      },
+      {
+        "tiles": [
+          "O"
+        ],
+        "resulting_rack": [
+          "F",
+          "H",
+          "O",
+          "R",
+          "Y"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "ROOFY",
+          "direction": "down",
+          "start_coord": "K4",
+          "score": 22,
+          "tiles": [
+            { "coord": "K4", "letter": "R", "placed": true },
+            { "coord": "K5", "letter": "O", "placed": true },
+            { "coord": "K6", "letter": "O", "placed": false },
+            { "coord": "K7", "letter": "F", "placed": true },
+            { "coord": "K8", "letter": "Y", "placed": true }
+          ],
+          "connected_to": {
+            "coord": "K6",
+            "letter": "O"
+          }
+        }
+      }
+    ],
+    "after": {
+      "score_before": 26,
+      "score_delta": 33,
+      "score_after": 59,
+      "rack": [
+        "F",
+        "H",
+        "R",
+        "Y"
+      ],
+      "occupied_tiles": {
+        "I2": "A",
+        "I3": "V",
+        "I4": "A",
+        "H4": "F",
+        "H5": "O",
+        "H6": "O",
+        "I6": "R",
+        "J6": "Z",
+        "K6": "O",
+        "H7": "T",
+        "H8": "E",
+        "H9": "R"
+      }
+    }
+  },
+  "user_suggested_best_word": {
+    "word": "ORZO",
+    "direction": "horizontal",
+    "score": 33,
+    "reason": "Play rack RZO through the existing O, use the triple-letter square for Z, and retain F for the AVA hook and future -FY plays.",
+    "tiles": [
+      { "coord": "H6", "letter": "O", "placed": false },
+      { "coord": "I6", "letter": "R", "placed": true },
+      { "coord": "J6", "letter": "Z", "placed": true },
+      { "coord": "K6", "letter": "O", "placed": true }
+    ]
+  },
+  "reviewed": false,
+  "source": {
+    "event": "2012 North American Championship",
+    "round": 3,
+    "player": "Nigel Richards",
+    "screenshots": [
+      "board-after-RZO",
+      "board-before-RZO"
+    ]
+  }
+}
