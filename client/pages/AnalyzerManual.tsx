@@ -86,13 +86,14 @@ const MANUAL_PULL_REFRESH_MAX = 112;
 type ManualPullRefreshState = "idle" | "pulling" | "ready" | "refreshing";
 
 function isPullRefreshInteractiveTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element &&
-    Boolean(
-      target.closest(
-        "button, a, input, textarea, select, [contenteditable='true']",
-      ),
-    )
+  if (!(target instanceof Element)) return false;
+  if (target.closest("[data-manual-pull-refresh-header='true']")) {
+    return false;
+  }
+  return Boolean(
+    target.closest(
+      "button, a, input, textarea, select, [contenteditable='true']",
+    ),
   );
 }
 
@@ -171,6 +172,7 @@ export default function AnalyzerManual() {
     y: number;
   } | null>(null);
   const pullRefreshTimeoutRef = useRef<number | null>(null);
+  const pullDistanceRef = useRef(0);
 
   const pullRefreshBlocked =
     analysisOpen ||
@@ -186,6 +188,7 @@ export default function AnalyzerManual() {
 
   function resetPullRefreshGesture(): void {
     pullStartRef.current = null;
+    pullDistanceRef.current = 0;
     setPullDistance(0);
     setPullRefreshState("idle");
   }
@@ -193,12 +196,14 @@ export default function AnalyzerManual() {
   function requestPullRefresh(): void {
     pullStartRef.current = null;
     if (hasRack || hasBoardTiles || jsonDraft) {
+      pullDistanceRef.current = 0;
       setPullDistance(0);
       setPullRefreshState("idle");
       setConfirmation("refresh");
       return;
     }
 
+    pullDistanceRef.current = MANUAL_PULL_REFRESH_THRESHOLD;
     setPullDistance(MANUAL_PULL_REFRESH_THRESHOLD);
     setPullRefreshState("refreshing");
     pullRefreshTimeoutRef.current = window.setTimeout(() => {
@@ -248,6 +253,7 @@ export default function AnalyzerManual() {
       MANUAL_PULL_REFRESH_MAX,
       Math.round(deltaY * 0.55),
     );
+    pullDistanceRef.current = distance;
     setPullDistance(distance);
     setPullRefreshState(
       distance >= MANUAL_PULL_REFRESH_THRESHOLD ? "ready" : "pulling",
@@ -260,7 +266,8 @@ export default function AnalyzerManual() {
       event.pointerId !== pullStartRef.current.pointerId
     )
       return;
-    const shouldRefresh = pullDistance >= MANUAL_PULL_REFRESH_THRESHOLD;
+    const shouldRefresh =
+      pullDistanceRef.current >= MANUAL_PULL_REFRESH_THRESHOLD;
     if (shouldRefresh) {
       requestPullRefresh();
     } else {
@@ -297,7 +304,6 @@ export default function AnalyzerManual() {
     hasRack,
     isCompact,
     jsonDraft,
-    pullDistance,
     pullRefreshBlocked,
   ]);
 

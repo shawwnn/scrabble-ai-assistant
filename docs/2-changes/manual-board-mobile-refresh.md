@@ -13,8 +13,9 @@ could release it. A mouse drag in a phone-sized window missed this because a
 mouse drag and a finger swipe behave differently.
 
 The fix lets the mobile Manual Board header handle the vertical swipe while
-keeping pinch-to-zoom available. To check it, scroll to the top, pull down
-from the title until **Release to refresh** appears, then lift your finger.
+keeping pinch-to-zoom available. You can start from the title or the hamburger
+area. A normal tap still opens the menu. To check it, scroll to the top, pull
+down until **Release to refresh** appears, then lift your finger.
 An empty board shows **Refreshing…** and reloads. If you have tiles, a rack,
 or a JSON draft, the app asks before discarding your work.
 
