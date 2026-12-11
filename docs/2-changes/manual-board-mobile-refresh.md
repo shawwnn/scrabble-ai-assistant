@@ -4,20 +4,19 @@ Status: implemented on `docs/mobile-manual-board-audit`
 Commit: `020c181`
 Scope: Manual Board on mobile and tablet, using Ongoing Game as the interaction reference.
 
-## TL;DR — Why pulling moved the page but never refreshed it
+## TL;DR — Why pull-to-refresh looked intermittent
 
-The update reached production. When you pulled down on the **Manual board**
-title, the phone’s browser treated the swipe as scrolling. It stopped sending
-finger movements to the app, so the refresh indicator disappeared before you
-could release it. A mouse drag in a phone-sized window missed this because a
-mouse drag and a finger swipe behave differently.
+The first fix worked on the **Manual board** header, but a swipe starting in
+the blank space above it or the preview below it could turn into ordinary
+scrolling. The Board actions drawer could also pass a swipe to the page
+behind it, where **Release to refresh** could appear. **Keyboard controls**
+only opens a hotkey settings drawer. You can refresh as soon as the board opens.
 
-The fix lets the mobile Manual Board header handle the vertical swipe while
-keeping pinch-to-zoom available. You can start from the title or the hamburger
-area. A normal tap still opens the menu. To check it, scroll to the top, pull
-down until **Release to refresh** appears, then lift your finger.
-An empty board shows **Refreshing…** and reloads. If you have tiles, a rack,
-or a JSON draft, the app asks before discarding your work.
+With the page at the top and the drawers closed, pull down on the title or
+the strip above the board. The indicator follows your finger. Lift it when
+you see **Release to refresh**. An empty board shows **Refreshing…** and
+reloads. If you have tiles, a rack, or a JSON draft, the app asks before
+discarding your work. Swiping up still scrolls the page.
 
 ## Outcome
 

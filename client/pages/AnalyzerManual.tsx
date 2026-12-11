@@ -82,6 +82,7 @@ type ManualRestoreState = {
 
 const MANUAL_PULL_REFRESH_THRESHOLD = 72;
 const MANUAL_PULL_REFRESH_MAX = 112;
+const MANUAL_PULL_REFRESH_START_SLOP = 4;
 
 type ManualPullRefreshState = "idle" | "pulling" | "ready" | "refreshing";
 
@@ -166,17 +167,14 @@ export default function AnalyzerManual() {
   const [pullDistance, setPullDistance] = useState(0);
   const [pullRefreshState, setPullRefreshState] =
     useState<ManualPullRefreshState>("idle");
-  const pullStartRef = useRef<{
-    pointerId: number;
-    x: number;
-    y: number;
-  } | null>(null);
+  const manualSectionRef = useRef<HTMLElement>(null);
   const pullRefreshTimeoutRef = useRef<number | null>(null);
-  const pullDistanceRef = useRef(0);
+  const hasUnsavedPosition = hasRack || hasBoardTiles || Boolean(jsonDraft);
 
   const pullRefreshBlocked =
     analysisOpen ||
     tileBagOpen ||
+    tilePickerOpen ||
     keyboardOpen ||
     jsonOpen ||
     fixtureOpen ||
@@ -185,95 +183,6 @@ export default function AnalyzerManual() {
     dictionaryOverrideIssues.length > 0 ||
     confirmation !== null ||
     pullRefreshState === "refreshing";
-
-  function resetPullRefreshGesture(): void {
-    pullStartRef.current = null;
-    pullDistanceRef.current = 0;
-    setPullDistance(0);
-    setPullRefreshState("idle");
-  }
-
-  function requestPullRefresh(): void {
-    pullStartRef.current = null;
-    if (hasRack || hasBoardTiles || jsonDraft) {
-      pullDistanceRef.current = 0;
-      setPullDistance(0);
-      setPullRefreshState("idle");
-      setConfirmation("refresh");
-      return;
-    }
-
-    pullDistanceRef.current = MANUAL_PULL_REFRESH_THRESHOLD;
-    setPullDistance(MANUAL_PULL_REFRESH_THRESHOLD);
-    setPullRefreshState("refreshing");
-    pullRefreshTimeoutRef.current = window.setTimeout(() => {
-      window.location.reload();
-    }, 180);
-  }
-
-  function handlePullRefreshStart(event: PointerEvent): void {
-    if (
-      !isCompact ||
-      pullRefreshBlocked ||
-      (event.pointerType === "mouse" && event.button !== 0) ||
-      getDocumentScrollTop() > 0 ||
-      isPullRefreshInteractiveTarget(event.target)
-    ) {
-      return;
-    }
-
-    pullStartRef.current = {
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-    };
-  }
-
-  function handlePullRefreshMove(event: PointerEvent): void {
-    const start = pullStartRef.current;
-    if (
-      !start ||
-      !isCompact ||
-      pullRefreshBlocked ||
-      event.pointerId !== start.pointerId ||
-      getDocumentScrollTop() > 0
-    ) {
-      return;
-    }
-
-    const deltaX = event.clientX - start.x;
-    const deltaY = event.clientY - start.y;
-    if (deltaY <= 0 || Math.abs(deltaX) > Math.abs(deltaY)) {
-      resetPullRefreshGesture();
-      return;
-    }
-
-    event.preventDefault();
-    const distance = Math.min(
-      MANUAL_PULL_REFRESH_MAX,
-      Math.round(deltaY * 0.55),
-    );
-    pullDistanceRef.current = distance;
-    setPullDistance(distance);
-    setPullRefreshState(
-      distance >= MANUAL_PULL_REFRESH_THRESHOLD ? "ready" : "pulling",
-    );
-  }
-
-  function handlePullRefreshEnd(event: PointerEvent): void {
-    if (
-      !pullStartRef.current ||
-      event.pointerId !== pullStartRef.current.pointerId
-    )
-      return;
-    const shouldRefresh =
-      pullDistanceRef.current >= MANUAL_PULL_REFRESH_THRESHOLD;
-    if (shouldRefresh) {
-      requestPullRefresh();
-    } else {
-      resetPullRefreshGesture();
-    }
-  }
 
   useEffect(
     () => () => {
@@ -285,27 +194,113 @@ export default function AnalyzerManual() {
   );
 
   useEffect(() => {
-    if (!isCompact) return;
+    // The shell header is inside main. The board drawers are portaled outside
+    // it, so touching a drawer or its backdrop cannot start a board refresh.
+    const surface = manualSectionRef.current?.closest("main");
+    if (!isCompact || !surface || pullRefreshBlocked) return;
 
-    document.addEventListener("pointerdown", handlePullRefreshStart);
-    document.addEventListener("pointermove", handlePullRefreshMove, {
-      passive: false,
-    });
-    document.addEventListener("pointerup", handlePullRefreshEnd);
-    document.addEventListener("pointercancel", resetPullRefreshGesture);
+    let start: Touch | undefined;
+    let distance = 0;
+
+    function resetPull(): void {
+      start = undefined;
+      distance = 0;
+      setPullDistance(0);
+      setPullRefreshState("idle");
+    }
+
+    function handleStart(event: TouchEvent): void {
+      if (start) resetPull();
+      if (
+        event.touches.length !== 1 ||
+        getDocumentScrollTop() > 1 ||
+        isPullRefreshInteractiveTarget(event.target)
+      ) {
+        return;
+      }
+      start = event.touches[0];
+    }
+
+    function handleMove(event: TouchEvent): void {
+      if (!start) return;
+      const touch = event.touches[0];
+      if (
+        event.touches.length !== 1 ||
+        touch.identifier !== start.identifier ||
+        getDocumentScrollTop() > 1 ||
+        !event.cancelable
+      ) {
+        resetPull();
+        return;
+      }
+
+      const deltaX = touch.clientX - start.clientX;
+      const deltaY = touch.clientY - start.clientY;
+      if (
+        !distance &&
+        Math.max(Math.abs(deltaX), Math.abs(deltaY)) <
+          MANUAL_PULL_REFRESH_START_SLOP
+      ) {
+        return;
+      }
+      if (deltaY <= 0 || (!distance && Math.abs(deltaX) > deltaY)) {
+        resetPull();
+        return;
+      }
+
+      // Cancel native scrolling only after recognizing a downward pull.
+      event.preventDefault();
+      distance = Math.min(
+        MANUAL_PULL_REFRESH_MAX,
+        Math.round(deltaY * 0.55),
+      );
+      setPullDistance(distance);
+      setPullRefreshState(
+        distance >= MANUAL_PULL_REFRESH_THRESHOLD ? "ready" : "pulling",
+      );
+    }
+
+    function handleEnd(event: TouchEvent): void {
+      if (!start) return;
+      if (
+        event.touches.length > 0 ||
+        getDocumentScrollTop() > 1 ||
+        distance < MANUAL_PULL_REFRESH_THRESHOLD
+      ) {
+        resetPull();
+        return;
+      }
+
+      start = undefined;
+      if (hasUnsavedPosition) {
+        resetPull();
+        setConfirmation("refresh");
+        return;
+      }
+
+      setPullDistance(MANUAL_PULL_REFRESH_THRESHOLD);
+      setPullRefreshState("refreshing");
+      pullRefreshTimeoutRef.current = window.setTimeout(() => {
+        window.location.reload();
+      }, 180);
+    }
+
+    function handleCancel(): void {
+      if (start) resetPull();
+    }
+
+    surface.addEventListener("touchstart", handleStart, { passive: true });
+    surface.addEventListener("touchmove", handleMove, { passive: false });
+    surface.addEventListener("touchend", handleEnd, { passive: true });
+    surface.addEventListener("touchcancel", handleCancel, { passive: true });
     return () => {
-      document.removeEventListener("pointerdown", handlePullRefreshStart);
-      document.removeEventListener("pointermove", handlePullRefreshMove);
-      document.removeEventListener("pointerup", handlePullRefreshEnd);
-      document.removeEventListener("pointercancel", resetPullRefreshGesture);
+      surface.removeEventListener("touchstart", handleStart);
+      surface.removeEventListener("touchmove", handleMove);
+      surface.removeEventListener("touchend", handleEnd);
+      surface.removeEventListener("touchcancel", handleCancel);
+      if (start) resetPull();
     };
-  }, [
-    hasBoardTiles,
-    hasRack,
-    isCompact,
-    jsonDraft,
-    pullRefreshBlocked,
-  ]);
+  }, [hasUnsavedPosition, isCompact, pullRefreshBlocked]);
 
   function loadPosition(board: Record<string, BoardTile>, rack: string) {
     analysis.reset();
@@ -652,10 +647,11 @@ export default function AnalyzerManual() {
 
   return (
     <section
+      ref={manualSectionRef}
       className="manual-analyzer relative min-w-0 space-y-3 max-md:flex max-md:flex-1 max-md:flex-col lg:space-y-6"
     >
       <div
-        className="pointer-events-none flex overflow-hidden transition-[height] duration-150 ease-out lg:hidden"
+        className={`pointer-events-none flex shrink-0 overflow-hidden lg:hidden ${pullRefreshState === "idle" || pullRefreshState === "refreshing" ? "motion-safe:transition-[height] motion-safe:duration-150 motion-safe:ease-out" : ""}`}
         style={{ height: `${pullDistance}px` }}
         data-pull-refresh-state={pullRefreshState}
         role="status"

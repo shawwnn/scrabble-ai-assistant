@@ -196,7 +196,7 @@ export default function AppShell() {
         >
           <header
             data-manual-pull-refresh-header={isManualAnalyzer ? "true" : undefined}
-            className={`mb-2 flex items-center gap-3 md:mb-6 ${isManualAnalyzer ? "max-lg:[touch-action:pan-x_pinch-zoom]" : ""}`}
+            className="mb-2 flex items-center gap-3 md:mb-6"
           >
             <button
               type="button"
