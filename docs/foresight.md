@@ -32,6 +32,194 @@ Suggested explanation:
 > Analyze maximizes your score now. Foresight plans this move around your next
 > scoring opportunity.
 
+## Foresight modes
+
+Foresight should eventually have two distinct modes:
+
+| Mode | Purpose | Product behavior |
+| --- | --- | --- |
+| **Offensive Foresight** | Find a current play that creates the strongest scoring opportunity for the player’s next turn, or discover a high-value current play that a shallow search missed. | Recommend a move, explain the leave and setup, and show favorable follow-up plays or draws. |
+| **Defensive Foresight** | Warn when a current play or the opponent’s recent play may expose a dangerous reply, rack pattern, or next-turn bingo threat. | Surface a risk warning with the specific hook, tile signal, or blank-tile evidence behind it. |
+
+The two modes may share board and rack analysis, but they answer different
+questions. Offensive Foresight asks, “How can I create or find my next big
+score?” Defensive Foresight asks, “What threat am I exposing, and what might
+the opponent already be preparing?”
+
+## Offensive Foresight
+
+Offensive Foresight is the first implementation target. The collected fixtures
+show two related offensive patterns:
+
+- **Next-turn setup:** choose a current play because its leave, hooks, premium
+  access, or board lane creates strong follow-up opportunities after a
+  favorable draw.
+- **Offensive discovery:** identify a high-value current play assembled from
+  separated anchors or apparently disconnected rack tiles, such as the
+  `HIERODULE` bingo example, even when a straightforward dictionary search does
+  not surface it.
+
+The first end-to-end version should be approved against these offensive
+patterns before defensive warnings are implemented.
+
+## Defensive Foresight — planned follow-up capability
+
+Defensive Foresight is a separate feature phase after Offensive Foresight is
+end to end and approved. It should warn the player about suspicious or exposed
+positions without presenting an inference as certainty.
+
+### Defensive value is not immediate score
+
+A defensive play may be worth choosing even when it scores only a modest number
+of points. Its value is measured by how much it reduces the opponent’s best
+available next-turn play on the current board, not by its own immediate score.
+For example, a 15-point move that blocks a likely 90-point bingo or removes
+access to a premium lane may be better than a 30-point move that leaves the
+opponent an easy comeback.
+
+The defensive comparison should therefore estimate:
+
+- the opponent’s strongest legal reply after each candidate move;
+- the reduction in the opponent’s bingo or high-score probability;
+- the premium squares, hooks, lanes, and key tiles denied by the move;
+- the risk of a comeback as the board becomes smaller or more closed; and
+- the player’s own remaining leave and ability to respond afterward.
+
+This makes Defensive Foresight a minimization problem: choose the move that
+best limits the opponent’s future scoring potential while preserving a viable
+position for the player.
+
+### Opponent rack and remaining-tile threat model
+
+To calculate this kind of defense, Foresight must evaluate more than the
+player’s current rack. It needs the current board, the candidate resulting
+board, the known opponent rack when available, and the remaining tile pool.
+
+A particularly dangerous state is a short player leave paired with an opponent
+rack containing a blank and several one-point tiles. That combination can have
+many bingo completions and may create a painful comeback even when the
+opponent’s current score is not yet threatening. Defensive Foresight should
+compare the candidate move against those possible opponent bingos and explain
+which tiles, lanes, or premiums make the risk high.
+
+When the opponent rack is not known exactly, the calculation should use the
+remaining tile counts and report a range or confidence level. It should never
+claim to know a hidden rack from one clue alone.
+
+### Blocking premium territory and key tiles
+
+Another defensive play is to occupy or obstruct the square where the opponent
+is most likely to land next. This includes:
+
+- denying a reachable triple-letter or triple-word square to a `Z` or another
+  high-value tile;
+- closing a lane that supports several opponent bingos;
+- covering a hook or extension before the opponent can exploit it; and
+- occupying one of the few remaining premium squares when the board has
+  become clunky or nearly exhausted.
+
+Premium squares should be treated as territory. Their defensive value rises as
+the board shrinks and fewer equivalent scoring locations remain. A move that
+occupies a premium square may therefore be strategically superior even when
+its immediate score is low, because it removes a scarce resource from the
+opponent’s next-turn search.
+
+### Constrained letters and parallel-play blockers
+
+Some defensive placements are valuable because the resulting letters create
+few legal parallel plays or cross-checks for the opponent. V and C can be
+useful examples in the right position, but this is not a universal property of
+the letter: it must be tested against the actual board geometry and active
+dictionary. `CH` is an important counterexample to a blanket assumption, while
+candidate pairs such as `NY`, `BY`, `FY`, `MY`, `KY`, and `ST` must likewise be
+validated against the selected lexicon rather than hard-coded as valid or
+invalid.
+
+The defensive search should count the opponent’s legal parallel and
+perpendicular plays before and after a candidate move. A move that reduces
+those replies can have high defensive value even if it does not create a
+large-scoring word of its own.
+
+### Suspicious low-scoring opponent plays
+
+An opponent who plays an `S` for a modest score can be a warning signal rather
+than an ordinary scoring move. Plays around 20 points or below—especially in
+the 11–19 range—should be marked as **fishy** when the surrounding board and
+tile information support that interpretation. One possible explanation is
+that the opponent holds additional `S` tiles or is preserving a rack that can
+produce a bingo next turn.
+
+This must remain a probabilistic warning. A low score by itself does not prove
+that the opponent holds multiple `S` tiles; the alert should show the evidence
+and confidence instead of asserting hidden information.
+
+### Endgame one- and two-tile plays
+
+In the endgame, the defensive bell should also ring when the opponent plays
+only one or two tiles. A tiny play can mean that the opponent is preserving a
+six- or five-tile leave with bingo-friendly combinations, rather than spending
+the rack on an ordinary score. The danger is higher when the board has only a
+few open lanes, the remaining tile pool contains useful bingo complements, or
+the opponent is known to hold a blank or other flexible tile.
+
+For each one- or two-tile opponent play, Defensive Foresight should inspect:
+
+- the opponent’s possible remaining rack sizes and bingo-friendly leave
+  patterns;
+- the known or inferred remaining tile counts;
+- whether a blank could combine with the preserved tiles;
+- the opponent’s best available bingo lanes on the current board; and
+- whether the player can block those lanes before the opponent’s next turn.
+
+The alert should say that the play **may indicate a bingo-ready leave**, then
+show the specific lanes, tile combinations, or premium squares that make the
+threat credible. It should not treat every one- or two-tile play as proof of a
+bingo rack; the endgame context should increase the warning sensitivity and
+the displayed confidence.
+
+### Dictionary-based exposure warnings
+
+Before the player submits a word, Defensive Foresight should be able to check
+the resulting board against the dictionary and identify dangerous opponent
+hooks and extensions. For example, playing `URGENT` may expose the prefix
+extension `TURGENT`. If the player’s resulting leave does not retain the `T`
+needed to make that extension themselves, the interface should warn that an
+opponent holding a usable `T` may be able to capitalize on the exposed lane.
+
+The same position can be classified differently by the two modes. `URGENT`
+could be an **offensive** Foresight play when the player retains `T` and can
+plan to use the extension on the next turn; it could require a **defensive**
+warning when the extension is left available to the opponent instead.
+
+### Blank-tile and non-bingo signals
+
+If the move record shows that the opponent used a blank tile to make a
+non-bingo word, Defensive Foresight should raise the possibility that the
+opponent retained a powerful leave and may be preparing a bingo on the next
+turn. This is another signal, not proof: the warning should identify the blank
+usage, the resulting leave or board access when known, and the possible
+follow-up threat.
+
+Potential defensive warning output should include:
+
+- the exposed word, hook, or lane;
+- the specific tile or blank usage creating the risk;
+- the opponent reply or bingo family found by the dictionary search;
+- whether the warning is based on known tiles, inferred tile counts, or only a
+  low-confidence heuristic;
+- an uncertainty label such as possible, likely, or high risk.
+
+## Implementation order
+
+1. Finish and validate Offensive Foresight using the collected fixture set.
+2. Approve the offensive calculation and explanation flow end to end.
+3. Design Defensive Foresight as a separate capability with its own fixtures,
+   warning language, tile-inference rules, and tests.
+
+Defensive Foresight is intentionally not part of the first implementation.
+Its requirements should remain documented here while offensive data
+collection and implementation continue.
+
 ## Two-horizon calculation
 
 The initial model can evaluate a move in two stages:
