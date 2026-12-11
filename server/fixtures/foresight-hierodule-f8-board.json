@@ -1,0 +1,296 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": null,
+  "words": [],
+  "occupied_tiles": {
+    "M1": "Y",
+    "N1": "O",
+    "O1": "D",
+    "G2": "A",
+    "H2": "C",
+    "I2": "A",
+    "J2": "N",
+    "K2": "T",
+    "L2": "H",
+    "M2": "A",
+    "N2": "E",
+    "B3": "U",
+    "C3": "R",
+    "D3": "G",
+    "E3": "E",
+    "F3": "N",
+    "G3": "T",
+    "I3": "V",
+    "H4": "F",
+    "I4": "A",
+    "K4": "F",
+    "H5": "O",
+    "K5": "J",
+    "L5": "O",
+    "M5": "Y",
+    "H6": "O",
+    "I6": "R",
+    "J6": "Z",
+    "K6": "O",
+    "H7": "T",
+    "K7": "R",
+    "H8": "E",
+    "K8": "D",
+    "H9": "R"
+  },
+  "rack": [
+    "E",
+    "H",
+    "I",
+    "L",
+    "O",
+    "R",
+    "U"
+  ],
+  "is_foresight": true,
+  "foresight": {
+    "question": "Why is HIERODULE a good offensive Foresight play?",
+    "board_coordinates": {
+      "M1": "Y",
+      "N1": "O",
+      "O1": "D",
+      "G2": "A",
+      "H2": "C",
+      "I2": "A",
+      "J2": "N",
+      "K2": "T",
+      "L2": "H",
+      "M2": "A",
+      "N2": "E",
+      "B3": "U",
+      "C3": "R",
+      "D3": "G",
+      "E3": "E",
+      "F3": "N",
+      "G3": "T",
+      "I3": "V",
+      "H4": "F",
+      "I4": "A",
+      "K4": "F",
+      "H5": "O",
+      "K5": "J",
+      "L5": "O",
+      "M5": "Y",
+      "H6": "O",
+      "I6": "R",
+      "J6": "Z",
+      "K6": "O",
+      "H7": "T",
+      "K7": "R",
+      "H8": "E",
+      "K8": "D",
+      "H9": "R"
+    },
+    "current_rack": [
+      "E",
+      "H",
+      "I",
+      "L",
+      "O",
+      "R",
+      "U"
+    ],
+    "submitted_play": {
+      "word": "HIERODULE",
+      "rack_tiles_played": "EHILORU",
+      "direction": "horizontal",
+      "start_coord": "F8",
+      "score": 64,
+      "bingo": true,
+      "tiles": [
+        {
+          "coord": "F8",
+          "letter": "H",
+          "placed": true
+        },
+        {
+          "coord": "G8",
+          "letter": "I",
+          "placed": true
+        },
+        {
+          "coord": "H8",
+          "letter": "E",
+          "placed": false
+        },
+        {
+          "coord": "I8",
+          "letter": "R",
+          "placed": true
+        },
+        {
+          "coord": "J8",
+          "letter": "O",
+          "placed": true
+        },
+        {
+          "coord": "K8",
+          "letter": "D",
+          "placed": false
+        },
+        {
+          "coord": "L8",
+          "letter": "U",
+          "placed": true
+        },
+        {
+          "coord": "M8",
+          "letter": "L",
+          "placed": true
+        },
+        {
+          "coord": "N8",
+          "letter": "E",
+          "placed": true
+        }
+      ],
+      "formed_words": [
+        "HIERODULE"
+      ],
+      "connected_to": {
+        "coords": [
+          "H8",
+          "K8"
+        ],
+        "letters": [
+          "E",
+          "D"
+        ],
+        "note": "The seven rack tiles bridge two separated existing anchors in row 8."
+      }
+    },
+    "rack_before": [
+      "E",
+      "H",
+      "I",
+      "L",
+      "O",
+      "R",
+      "U"
+    ],
+    "rack_after": [],
+    "reason": "Offensive Foresight: use seven apparently disconnected rack tiles to assemble the bingo HIERODULE through two separated board anchors. This is a high-value current-turn discovery that a straightforward dictionary brute-force search may not surface.",
+    "favorable_tile_draws": [],
+    "favorable_tile_draws_note": "Not applicable: this is an offensive current-turn discovery, not a next-turn draw-and-setup example.",
+    "after": {
+      "score_before": 119,
+      "score_delta": 64,
+      "score_after": 183,
+      "rack": [],
+      "occupied_tiles": {
+        "M1": "Y",
+        "N1": "O",
+        "O1": "D",
+        "G2": "A",
+        "H2": "C",
+        "I2": "A",
+        "J2": "N",
+        "K2": "T",
+        "L2": "H",
+        "M2": "A",
+        "N2": "E",
+        "B3": "U",
+        "C3": "R",
+        "D3": "G",
+        "E3": "E",
+        "F3": "N",
+        "G3": "T",
+        "I3": "V",
+        "H4": "F",
+        "I4": "A",
+        "K4": "F",
+        "H5": "O",
+        "K5": "J",
+        "L5": "O",
+        "M5": "Y",
+        "H6": "O",
+        "I6": "R",
+        "J6": "Z",
+        "K6": "O",
+        "H7": "T",
+        "K7": "R",
+        "F8": "H",
+        "G8": "I",
+        "H8": "E",
+        "I8": "R",
+        "J8": "O",
+        "K8": "D",
+        "L8": "U",
+        "M8": "L",
+        "N8": "E",
+        "H9": "R"
+      }
+    }
+  },
+  "user_suggested_best_word": {
+    "word": "HIERODULE",
+    "direction": "horizontal",
+    "score": 64,
+    "reason": "Offensive Foresight: find the seven-tile bingo HIERODULE by bridging the separated E and D anchors on row 8.",
+    "tiles": [
+      {
+        "coord": "F8",
+        "letter": "H",
+        "placed": true
+      },
+      {
+        "coord": "G8",
+        "letter": "I",
+        "placed": true
+      },
+      {
+        "coord": "H8",
+        "letter": "E",
+        "placed": false
+      },
+      {
+        "coord": "I8",
+        "letter": "R",
+        "placed": true
+      },
+      {
+        "coord": "J8",
+        "letter": "O",
+        "placed": true
+      },
+      {
+        "coord": "K8",
+        "letter": "D",
+        "placed": false
+      },
+      {
+        "coord": "L8",
+        "letter": "U",
+        "placed": true
+      },
+      {
+        "coord": "M8",
+        "letter": "L",
+        "placed": true
+      },
+      {
+        "coord": "N8",
+        "letter": "E",
+        "placed": true
+      }
+    ]
+  },
+  "reviewed": false,
+  "source": {
+    "event": "2012 North American Championship",
+    "round": 3,
+    "player": "Nigel Richards",
+    "screenshots": [
+      "board-after-HIERODULE",
+      "board-before-HIERODULE"
+    ]
+  }
+}
