@@ -169,6 +169,8 @@ export default function AnalyzerManual() {
     useState<ManualPullRefreshState>("idle");
   const manualSectionRef = useRef<HTMLElement>(null);
   const pullRefreshTimeoutRef = useRef<number | null>(null);
+  const pullRefreshRearmTimeoutRef = useRef<number | null>(null);
+  const pullRefreshingRef = useRef(false);
   const hasUnsavedPosition = hasRack || hasBoardTiles || Boolean(jsonDraft);
 
   const pullRefreshBlocked =
@@ -181,13 +183,15 @@ export default function AnalyzerManual() {
     rackOpen ||
     Boolean(editor.wildcardKey) ||
     dictionaryOverrideIssues.length > 0 ||
-    confirmation !== null ||
-    pullRefreshState === "refreshing";
+    confirmation !== null;
 
   useEffect(
     () => () => {
       if (pullRefreshTimeoutRef.current !== null) {
         window.clearTimeout(pullRefreshTimeoutRef.current);
+      }
+      if (pullRefreshRearmTimeoutRef.current !== null) {
+        window.clearTimeout(pullRefreshRearmTimeoutRef.current);
       }
     },
     [],
@@ -205,11 +209,17 @@ export default function AnalyzerManual() {
     function resetPull(): void {
       start = undefined;
       distance = 0;
+      pullRefreshingRef.current = false;
+      if (pullRefreshRearmTimeoutRef.current !== null) {
+        window.clearTimeout(pullRefreshRearmTimeoutRef.current);
+        pullRefreshRearmTimeoutRef.current = null;
+      }
       setPullDistance(0);
       setPullRefreshState("idle");
     }
 
     function handleStart(event: TouchEvent): void {
+      if (pullRefreshingRef.current) return;
       if (start) resetPull();
       if (
         event.touches.length !== 1 ||
@@ -280,8 +290,21 @@ export default function AnalyzerManual() {
 
       setPullDistance(MANUAL_PULL_REFRESH_THRESHOLD);
       setPullRefreshState("refreshing");
+      pullRefreshingRef.current = true;
       pullRefreshTimeoutRef.current = window.setTimeout(() => {
+        pullRefreshTimeoutRef.current = null;
         window.location.reload();
+
+        // A standalone PWA can occasionally keep the current document alive
+        // while the service worker serves the same entry document. Do not
+        // leave the gesture permanently locked in that case.
+        pullRefreshRearmTimeoutRef.current = window.setTimeout(() => {
+          if (!pullRefreshingRef.current) return;
+          pullRefreshingRef.current = false;
+          pullRefreshRearmTimeoutRef.current = null;
+          setPullDistance(0);
+          setPullRefreshState("idle");
+        }, 1_200);
       }, 180);
     }
 

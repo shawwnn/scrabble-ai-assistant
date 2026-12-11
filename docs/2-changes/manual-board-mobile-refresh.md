@@ -16,7 +16,9 @@ With the page at the top and the drawers closed, pull down on the title or
 the strip above the board. The indicator follows your finger. Lift it when
 you see **Release to refresh**. An empty board shows **Refreshing…** and
 reloads. If you have tiles, a rack, or a JSON draft, the app asks before
-discarding your work. Swiping up still scrolls the page.
+discarding your work. If a standalone PWA keeps the same document alive after
+the reload request, the gesture unlocks itself so the next pull works too.
+Swiping up still scrolls the page.
 
 ## Outcome
 
