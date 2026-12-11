@@ -37,6 +37,8 @@ export type MobileBoardActionGroup = {
 type MobileBoardTrailingAction = {
   id: string;
   label: string;
+  shortLabel?: string;
+  showLabelOnDark?: boolean;
   icon: LucideIcon;
   onClick: () => void;
   disabled?: boolean;
@@ -170,15 +172,28 @@ export default function MobileBoardActionBar({
         className={cn(
           "inline-flex h-12 items-center justify-center rounded-xl border px-1 text-[11px] font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
           isSingleRow ? rowIconButtonWidth : "shrink-0",
+          action.showLabelOnDark &&
+            "dark:gap-1 dark:px-2 dark:basis-0 dark:flex-[1.35]",
           primaryFirst && "order-4",
           action.tone === "opponent"
-            ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200"
+            ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200 dark:disabled:border-amber-400 dark:disabled:bg-amber-300 dark:disabled:text-amber-950 dark:disabled:opacity-100"
             : "border-border bg-background text-foreground hover:bg-muted",
         )}
       >
-        <TrailingIcon className="h-5 w-5" aria-hidden="true" />
+        <TrailingIcon
+          className={cn(
+            "h-5 w-5",
+            action.showLabelOnDark && "dark:h-4 dark:w-4",
+          )}
+          aria-hidden="true"
+        />
         {!isSingleRow && (
           <span className="min-w-0 truncate">{action.label}</span>
+        )}
+        {isSingleRow && action.showLabelOnDark && (
+          <span className="hidden min-w-0 truncate dark:block">
+            {action.shortLabel ?? action.label}
+          </span>
         )}
       </button>
     );

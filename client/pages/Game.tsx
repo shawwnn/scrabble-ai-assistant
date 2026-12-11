@@ -2352,6 +2352,8 @@ function PersistedActionGameShell({
               ? {
                   id: "observed-opponent-tiles",
                   label: "Type tiles",
+                  shortLabel: "Type",
+                  showLabelOnDark: true,
                   icon: Keyboard,
                   tone: "opponent",
                   title: "Type opponent tiles",
