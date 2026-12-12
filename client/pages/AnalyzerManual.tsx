@@ -8,6 +8,7 @@ import {
   PackageOpen,
   RefreshCw,
   RotateCcw,
+  ShieldAlert,
   Sparkles,
 } from "lucide-react";
 import BlankTileDialog from "@/components/BlankTileDialog";
@@ -25,6 +26,8 @@ import AnalysisSuggestions, {
   getAnalysisWarnings,
 } from "@/components/analyzer/AnalysisSuggestions";
 import ForesightPanel from "@/components/analyzer/ForesightPanel";
+import DefensiveForesightPanel from "@/components/analyzer/DefensiveForesightPanel";
+import ForesightModeSelector from "@/components/analyzer/ForesightModeSelector";
 import type { ForesightPanelStage } from "@/components/analyzer/foresight-panel-model";
 import { useManualAnalysis } from "@/hooks/useManualAnalysis";
 import { useHasCoarsePointer, useIsMobile } from "@/hooks/use-mobile";
@@ -45,7 +48,10 @@ import { useBoardEditor } from "@/hooks/useBoardEditor";
 import { useAnalyzerWarmup } from "@/hooks/useAnalyzerWarmup";
 import { AnalysisRequestError } from "@/lib/analyze-api";
 import { requestSharedAnalysis } from "@/lib/shared-analysis-cache";
-import { requestForesight } from "@/lib/foresight-api";
+import {
+  requestDefensiveForesight,
+  requestForesight,
+} from "@/lib/foresight-api";
 import { createManualForesightTileState } from "@/lib/foresight-tile-state";
 import {
   getForesightEligibility,
@@ -58,6 +64,7 @@ import { normalizeRack } from "@/lib/rack";
 import { buildManualTileInventory } from "@/lib/manual-tile-inventory";
 import { tilePoints } from "@shared/tiles";
 import type { ForesightResponse } from "@shared/foresight";
+import type { DefensiveForesightResponse } from "@shared/foresight-defensive-contract";
 import type { AnalyzeResponse } from "@shared/api";
 import JsonBoardLoader from "@/components/analyzer/JsonBoardLoader";
 import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
@@ -138,6 +145,11 @@ export default function AnalyzerManual() {
     useState<ForesightPanelStage>("idle");
   const [foresightResult, setForesightResult] =
     useState<ForesightResponse | null>(null);
+  const [defensiveForesightResult, setDefensiveForesightResult] =
+    useState<DefensiveForesightResponse | null>(null);
+  const [foresightMode, setForesightMode] = useState<"offensive" | "defensive">(
+    "offensive",
+  );
   const previewRef = useRef<HTMLDivElement>(null);
   const returnToPreview = useRef(false);
   const { data, preview } = analysis;
@@ -177,6 +189,7 @@ export default function AnalyzerManual() {
     hasAnalyzeResult: Boolean(data),
     analyzing,
   });
+  const defensiveForesightEligible = foresightEligible && Boolean(preview);
   const [fixtureNames, setFixtureNames] = useState<string[]>([]);
   const [fixtureReviewStatus, setFixtureReviewStatus] = useState<
     Record<string, boolean>
@@ -377,6 +390,7 @@ export default function AnalyzerManual() {
     setForesightOpen(false);
     setForesightStage("idle");
     setForesightResult(null);
+    setDefensiveForesightResult(null);
   }, [analysis.position]);
 
   useEffect(() => {
