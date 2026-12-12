@@ -7,6 +7,9 @@ contract to use when implementing, testing, or manually reviewing a result.
 It does not add Defensive Foresight signals. Defensive Foresight may require a
 separate result namespace and different disclaimers in the future.
 
+The companion [justification catalog](foresight-offensive-justification-catalog.md)
+defines why a successful scenario qualifies as Offensive Foresight.
+
 ## Two-layer result lookup
 
 Every request has two independent classifications:

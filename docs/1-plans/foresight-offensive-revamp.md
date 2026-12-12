@@ -53,6 +53,8 @@ Exit check: each engine layer has deterministic input/output tests.
 ## Phase 4 — pattern classification
 
 - Add the primary result-code classifier.
+- Add primary and secondary justification codes from the [justification
+  catalog](foresight-offensive-justification-catalog.md).
 - Add confirmation, tradeoff, bingo, probability, and response flags.
 - Ensure Discovery does not require a future draw.
 - Ensure Setup never displays a favorable draw without a connected future play.
