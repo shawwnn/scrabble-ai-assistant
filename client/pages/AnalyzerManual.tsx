@@ -43,7 +43,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import { useBoardEditor } from "@/hooks/useBoardEditor";
 import { useAnalyzerWarmup } from "@/hooks/useAnalyzerWarmup";
-import { AnalysisRequestError, requestAnalysis } from "@/lib/analyze-api";
+import { AnalysisRequestError } from "@/lib/analyze-api";
+import { requestSharedAnalysis } from "@/lib/shared-analysis-cache";
 import { waitForAnalyzerWarmup } from "@/lib/analyzer-warmup";
 import { fixtureToBoard, type AnalyzerFixture } from "@/lib/analyzer-fixture";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
@@ -499,7 +500,7 @@ export default function AnalyzerManual() {
     const stillCurrent = analysis.capture();
     try {
       await waitForAnalyzerWarmup().catch(() => undefined);
-      const result = await requestAnalysis({
+      const result = await requestSharedAnalysis({
         board,
         rack,
         dictionaries: ["CSW2024", "NWL2023"],
@@ -594,7 +595,7 @@ export default function AnalyzerManual() {
       }}
       onFilterGroups={async (filter) => {
         const stillCurrent = analysis.capture();
-        const result = await requestAnalysis({
+        const result = await requestSharedAnalysis({
           board: data.board,
           rack: data.rack,
           dictionaries: analyses.map((item) => item.dictionary),
