@@ -64,8 +64,27 @@ export function useBoardZoom(viewportRef: RefObject<HTMLDivElement>) {
       focus: getBoardZoomFocus(event.clientX, event.clientY, rect),
     });
     setGesture(result.state);
-    if (result.suppressClick) setFocus(result.focus);
+    if (result.suppressClick) {
+      suppressClick.current = true;
+      setFocus(result.focus);
+    }
   }, [cancelPointer, gesture, viewportRef]);
 
-  return { mode: gesture.mode, focus, toggle, handlePointerDown, handlePointerMove, handlePointerUp, cancelPointer };
+  const handleClickCapture = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    if (!suppressClick.current) return;
+    suppressClick.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, []);
+
+  return {
+    mode: gesture.mode,
+    focus,
+    toggle,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    cancelPointer,
+    handleClickCapture,
+  };
 }
