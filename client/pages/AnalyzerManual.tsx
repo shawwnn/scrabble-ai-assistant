@@ -658,6 +658,18 @@ export default function AnalyzerManual() {
     }
   }
 
+  function runSelectedForesight(): void {
+    if (foresightMode === "defensive") void calculateDefensiveForesight();
+    else void calculateForesight();
+  }
+
+  function changeForesightMode(mode: "offensive" | "defensive"): void {
+    setForesightMode(mode);
+    setForesightStage("idle");
+    setForesightResult(null);
+    setDefensiveForesightResult(null);
+  }
+
   function clearBoard(): void {
     analysis.reset();
     setAnalysisOpen(false);
@@ -893,20 +905,41 @@ export default function AnalyzerManual() {
                 analyzing || Object.keys(editor.board).length === 0
               }
             />
-            <ForesightPanel
-              className="hidden lg:block"
-              open={foresightOpen}
-              stage={foresightStage}
-              result={foresightResult}
-              disabled={!foresightEligible}
-              blockedMessage={
-                foresightEligibility === "analyzing"
-                  ? "Analyze is still running. Foresight will unlock when it finishes."
-                  : "Run Analyze first to unlock Foresight for this exact position."
-              }
-              onRun={() => void calculateForesight()}
-              onToggle={() => setForesightOpen(false)}
-            />
+            <div className="hidden lg:block">
+              <ForesightModeSelector
+                mode={foresightMode}
+                onChange={changeForesightMode}
+              />
+              {foresightMode === "offensive" ? (
+                <ForesightPanel
+                  open={foresightOpen}
+                  stage={foresightStage}
+                  result={foresightResult}
+                  disabled={!foresightEligible}
+                  blockedMessage={
+                    foresightEligibility === "analyzing"
+                      ? "Analyze is still running. Foresight will unlock when it finishes."
+                      : "Run Analyze first to unlock Foresight for this exact position."
+                  }
+                  onRun={() => void calculateForesight()}
+                  onToggle={() => setForesightOpen(false)}
+                />
+              ) : (
+                <DefensiveForesightPanel
+                  open={foresightOpen}
+                  stage={foresightStage}
+                  result={defensiveForesightResult}
+                  disabled={!defensiveForesightEligible}
+                  blockedMessage={
+                    !foresightEligible
+                      ? "Run Analyze first to unlock Defensive Foresight."
+                      : "Select an analyzed play to check defensive exposure."
+                  }
+                  onRun={() => void calculateDefensiveForesight()}
+                  onToggle={() => setForesightOpen(false)}
+                />
+              )}
+            </div>
             <button
               type="button"
               className={[
