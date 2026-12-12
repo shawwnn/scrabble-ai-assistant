@@ -37,7 +37,30 @@ describe("searchForesightScenarios", () => {
       probabilityStatus: "calculated",
       expectedFutureScore: 2,
       rankingScore: 3,
+      responseStatus: "not-modeled",
     });
+  });
+
+  it("uses a supplied intervening response board when provided", () => {
+    const result = searchForesightScenarios(
+      {
+        board: [],
+        rack: ["R", "A", "A", "A", "A", "A", "A"],
+        dictionary: "CSW2024",
+        candidates: [{ ...candidate, bingo: true, leftoverRack: [] }],
+        bag: [],
+        maxDrawTiles: 7,
+        interveningResponse: {
+          ...candidate,
+          word: "A",
+          tiles: [{ row: 6, col: 7, letter: "A" }],
+          leftoverRack: [],
+        },
+      },
+      createDictionary(["RE"]),
+    );
+
+    expect(result.scenarios[0]?.responseStatus).toBe("provided");
   });
 
   it("keeps a full-rack discovery candidate without a future draw", () => {
