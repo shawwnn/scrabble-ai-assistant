@@ -120,8 +120,9 @@ the UI says that no supported continuation was found.
 The first engine slice supports exact refills of up to seven tiles, with a
 hard cap on returned scenarios to keep deeper searches bounded. Candidates
 outside the configured depth or cap are reported as partial coverage; this is
-an explicit limit, not a claim that no continuation exists. Opponent response
-modeling is not implemented yet.
+an explicit limit, not a claim that no continuation exists. A known
+intervening response can be supplied and projected; automatic opponent
+response modeling is not implemented yet.
 
 ### Phase 4 — probability and scenario evidence
 
@@ -168,7 +169,6 @@ Gate: the feature is understandable, repeatable, and acceptably responsive.
 
 ## Current next task
 
-The next Offensive slices are deeper draw support, explicit intervening
-response modeling where a response source exists, full fixture replay,
-cache-invalidation coverage, and UI/performance checks. Defensive Foresight is
-intentionally not a dependency of any of these tasks.
+The next Offensive slices are automatic response modeling, full scenario
+fixture replay, and UI acceptance checks. Defensive Foresight is intentionally
+not a dependency of any of these tasks.

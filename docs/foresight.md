@@ -342,8 +342,9 @@ bingos can also be returned without requiring a favorable draw.
 
 The bingo monitor reports horizontal and vertical routes from the bounded
 future analyzer suggestions and labels that coverage explicitly. It is not an
-exhaustive bag or opponent-response model. Full fixture replay, deeper draw
-search, and intervening-response modeling remain follow-up Offensive work.
+exhaustive bag or automatic opponent-response model. A known intervening move
+can be supplied to the engine and is labeled as provided; full scenario replay
+and automatic response search remain follow-up Offensive work.
 
 ### Defensive research candidate — NEOLITH at M2
 
