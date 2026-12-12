@@ -329,6 +329,16 @@ function fakeSupabase() {
               "with parameter p_hook in the schema cache",
           },
         });
+      if (state.missingHookRpc && "p_final_result" in args)
+        return Promise.resolve({
+          data: null,
+          error: {
+            code: "PGRST202",
+            message:
+              "Could not find the function public.record_annotated_game_action " +
+              "with parameter p_final_result in the schema cache",
+          },
+        });
       return recordAtomicAction(args);
     },
   };
@@ -452,7 +462,7 @@ describe("private annotated game routes", () => {
 
   it("keeps play actions working before the hook RPC migration is applied", async () => {
     state.missingHookRpc = true;
-    state.games[0].bag = [];
+    state.games[0].bag = [{ id: "bag-x", letter: "X", points: 8 }];
     state.gamePlayers[0].rack = [
       { id: "rack-a", letter: "A", points: 1 },
       { id: "rack-t", letter: "T", points: 1 },
@@ -473,6 +483,23 @@ describe("private annotated game routes", () => {
       action_type: "play",
       hook: undefined,
     });
+  });
+
+  it("saves a rack against the oldest action RPC", async () => {
+    state.missingHookRpc = true;
+    state.gamePlayers[0].rack = [];
+    state.games[0].bag = [{ id: "bag-a", letter: "A", points: 1 }];
+
+    const response = await request(`/api/games/${gameId}/rack`, {
+      playerId: userPlayerId,
+      tileIds: ["bag-a"],
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.gamePlayers[0].rack).toEqual([
+      { id: "bag-a", letter: "A", points: 1 },
+    ]);
+    expect(state.turns).toHaveLength(0);
   });
 
   it("keeps observed opponent plays working before the hook RPC migration is applied", async () => {
