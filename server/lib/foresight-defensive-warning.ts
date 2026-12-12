@@ -1,10 +1,12 @@
 import type {
   DefensiveForesightConfidence,
-  DefensiveForesightEvidence,
   DefensiveForesightSeverity,
   DefensiveForesightTriggerCode,
 } from "../../shared/foresight-defensive.js";
-import type { DefensiveForesightWarning } from "../../shared/foresight-defensive-contract.js";
+import type {
+  DefensiveForesightEvidence,
+  DefensiveForesightWarning,
+} from "../../shared/foresight-defensive-contract.js";
 
 export function defensiveWarning(
   code: DefensiveForesightTriggerCode,

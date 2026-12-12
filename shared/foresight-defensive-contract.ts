@@ -1,11 +1,19 @@
 import type { BoardTileInput, DictionaryName, Move } from "./api";
 import type {
   DefensiveForesightConfidence,
-  DefensiveForesightEvidence,
+  DefensiveForesightEvidenceSource,
   DefensiveForesightSeverity,
   DefensiveForesightStatus,
   DefensiveForesightTriggerCode,
 } from "./foresight-defensive";
+
+export type DefensiveForesightEvidence = {
+  source: DefensiveForesightEvidenceSource;
+  detail: string;
+  tiles?: string[];
+  coordinates?: string[];
+  legalWords?: string[];
+};
 
 export type DefensiveForesightWarning = {
   code: DefensiveForesightTriggerCode;
