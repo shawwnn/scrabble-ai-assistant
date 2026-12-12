@@ -232,7 +232,12 @@ subphases and review the first subphase before continuing.
 | 4b | Recalculate the offset on resize and animate the transform | ≤50 lines | Typecheck responsive recalculation |
 | 5a | Add accessible Zoom board / Show full board control | ≤50 lines | Keyboard and screen-reader state review |
 | 5b | Add reduced-motion behavior for the transform | ≤50 lines | Typecheck motion styling |
-| 6 | Integrate the wrapper into `ScrabbleBoard` without changing page consumers | ≤50 lines | Confirm all existing board props still work |
+| 6a1 | Add persistent React zoom state and the accessible toggle behavior | ≤50 lines | Typecheck the hook state |
+| 6a2a | Track pointer-down candidates and movement cancellation | ≤50 lines | Typecheck pointer candidate handling |
+| 6a2b | Register pointer-up focus and double-tap state | ≤50 lines | Typecheck normalized focus capture |
+| 6a2c | Suppress the second click after a recognized double tap | ≤50 lines | Typecheck click capture |
+| 6b | Wire the hook into the reusable viewport | ≤50 lines | Typecheck the viewport event bridge |
+| 6c | Integrate the viewport into `ScrabbleBoard` without page changes | ≤50 lines | Run typecheck and client build |
 | 7 | Verify tile taps, tile drags, previews, drawers, and read-only boards | ≤50 lines | Focused interaction tests and manual flow checks |
 | 8 | Update the mobile action map and finish responsive verification | ≤50 lines | Run typecheck, tests, build, and phone/tablet checks |
 
@@ -259,7 +264,18 @@ such as `3a` and `3b`; do not combine them into a large unreviewed patch.
 - [x] Phase 5a — added the accessible toggle slot and reusable control;
       committed as `15b0efb` and `7b27b1e`.
 - [x] Phase 5b — added reduced-motion handling; committed as `0f92873`.
-- [ ] Phases 6–8 — not started.
+- [x] Phase 6a1 — added the persistent zoom state hook; committed as
+      `0336b84`.
+- [x] Phase 6a2a — added pointer candidate and movement cancellation;
+      committed as `08be72c`.
+- [x] Phase 6a2b — added pointer-up focus registration; committed as
+      `00d7f2b`.
+- [x] Phase 6a2c — added second-click suppression; committed as `eee9f9a`.
+- [x] Phase 6b — wired the hook into the reusable viewport; committed as
+      `74c1fe4`.
+- [x] Phase 6c — integrated the viewport into `ScrabbleBoard`; typecheck and
+      client build passed, committed as `e854c25`.
+- [ ] Phases 7–8 — not started.
 
 ### Verification order
 
