@@ -22,6 +22,7 @@ const requestSchema = z.object({
   candidates: z.array(move).min(1).max(10),
   bag: z.array(z.string().regex(/^[A-Za-z?]$/)).max(100),
   maxDrawTiles: z.number().int().min(1).max(7).default(7),
+  interveningResponse: move.optional(),
 });
 
 export const handleForesight: RequestHandler = (req, res) => {

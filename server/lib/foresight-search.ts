@@ -37,8 +37,8 @@ export function searchForesightScenarios(
           routes: [],
           coverage: "analyzed-suggestions",
         },
-        interveningResponse: null,
-        responseStatus: "not-modeled",
+        interveningResponse: input.interveningResponse ?? null,
+        responseStatus: input.interveningResponse ? "provided" : "not-modeled",
         reason: `Play ${currentMove.word} now; this is a current-turn discovery and needs no favorable draw.`,
       });
       continue;
@@ -47,7 +47,10 @@ export function searchForesightScenarios(
       skipped += 1;
       continue;
     }
-    const board = projectForesightBoard(input.board, currentMove);
+    const projectedBoard = projectForesightBoard(input.board, currentMove);
+    const board = input.interveningResponse
+      ? projectForesightBoard(projectedBoard, input.interveningResponse)
+      : projectedBoard;
     const remainingSlots = MAX_SCENARIOS - scenarios.length;
     const draws = enumerateTileDraws(input.bag, drawCount, remainingSlots);
     if (draws.length >= remainingSlots) truncated = true;
@@ -74,8 +77,8 @@ export function searchForesightScenarios(
             ? null
             : currentMove.score + expectedFutureScore,
         bingoMonitoring: future.bingoMonitoring,
-        interveningResponse: null,
-        responseStatus: "not-modeled",
+        interveningResponse: input.interveningResponse ?? null,
+        responseStatus: input.interveningResponse ? "provided" : "not-modeled",
         reason: `Score ${currentMove.score} now; draw ${favorableTiles.join(", ")} for ${futureMove.word} next.`,
       });
     }

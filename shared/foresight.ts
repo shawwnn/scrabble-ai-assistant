@@ -28,7 +28,7 @@ export type ForesightScenario = {
   rankingScore: number | null;
   bingoMonitoring: ForesightBingoMonitoring;
   interveningResponse: Move | null;
-  responseStatus: "not-modeled";
+  responseStatus: "not-modeled" | "provided";
   reason: string;
 };
 
@@ -39,6 +39,7 @@ export type ForesightRequest = {
   candidates: Move[];
   bag: string[];
   maxDrawTiles?: number;
+  interveningResponse?: Move;
 };
 
 export type ForesightResponse = {
