@@ -44,8 +44,8 @@ export default function BoardZoomViewport(props: BoardZoomProps) {
       <BoardZoomControl focused={mode === "focused"} onToggle={onToggle} />
       <div
         ref={stageRef}
-        className="origin-top-left"
-        style={{ transform, transformOrigin: "top left", transition: "transform 160ms ease" }}
+        className="board-zoom-stage origin-top-left"
+        style={{ transform, transformOrigin: "top left" }}
       >
         {children}
       </div>
