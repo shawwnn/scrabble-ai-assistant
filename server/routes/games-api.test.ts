@@ -396,6 +396,12 @@ describe("private annotated game routes", () => {
     });
     expect(state.games).toHaveLength(2);
     expect(state.gamePlayers).toHaveLength(4);
+    expect(state.gamePlayers.slice(2)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ role: "user", score: 0 }),
+        expect.objectContaining({ role: "opponent", score: 0 }),
+      ]),
+    );
   });
 
   it("scopes the game list to the authenticated owner", async () => {
