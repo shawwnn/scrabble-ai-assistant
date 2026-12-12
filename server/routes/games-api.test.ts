@@ -588,6 +588,28 @@ describe("private annotated game routes", () => {
     ]);
     expect(state.games[0].bag).toHaveLength(0);
     expect(state.turns).toHaveLength(0);
+    expect(state.gamePlayers[0].score).toBe(0);
+    expect(state.games[0].current_player_id).toBe(userPlayerId);
+  });
+
+  it("rejects duplicate or foreign rack tiles without changing state", async () => {
+    const originalBag = [{ id: "bag-a", letter: "A", points: 1 }];
+    state.games[0].bag = originalBag;
+    state.gamePlayers[0].rack = [];
+
+    const duplicate = await request(`/api/games/${gameId}/rack`, {
+      playerId: userPlayerId,
+      tileIds: ["bag-a", "bag-a"],
+    });
+    const foreign = await request(`/api/games/${gameId}/rack`, {
+      playerId: userPlayerId,
+      tileIds: ["missing"],
+    });
+
+    expect(duplicate.status).toBe(422);
+    expect(foreign.status).toBe(422);
+    expect(state.games[0].bag).toEqual(originalBag);
+    expect(state.gamePlayers[0].rack).toEqual([]);
   });
 
   it("rejects a rack draft from a different turn even for the current player", async () => {
