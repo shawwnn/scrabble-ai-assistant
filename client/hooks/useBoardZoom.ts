@@ -2,24 +2,28 @@ import {
   useCallback,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
 } from "react";
-import type { BoardZoomPoint } from "@/lib/board-zoom";
+import { getBoardZoomFocus, type BoardZoomPoint } from "@/lib/board-zoom";
 import {
   BOARD_DOUBLE_TAP_DISTANCE_PX,
   cancelBoardZoomTap,
   createBoardZoomGestureState,
+  registerBoardZoomTap,
   type BoardZoomGestureState,
 } from "@/lib/board-zoom-gesture";
 
 type Candidate = { pointerId: number; x: number; y: number };
 
-export function useBoardZoom() {
+export function useBoardZoom(viewportRef: RefObject<HTMLDivElement>) {
   const [gesture, setGesture] = useState<BoardZoomGestureState>(
     createBoardZoomGestureState,
   );
   const [focus, setFocus] = useState<BoardZoomPoint | null>(null);
   const candidate = useRef<Candidate | null>(null);
+  const suppressClick = useRef(false);
   const toggle = useCallback(() => {
     const mode = gesture.mode === "full" ? "focused" : "full";
     setGesture({ mode, lastTap: null });
@@ -44,5 +48,24 @@ export function useBoardZoom() {
     }
   }, [cancelPointer]);
 
-  return { mode: gesture.mode, focus, toggle, handlePointerDown, handlePointerMove, cancelPointer };
+  const handlePointerUp = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const current = candidate.current;
+    candidate.current = null;
+    if (!current || current.pointerId !== event.pointerId) return;
+    if (Math.hypot(event.clientX - current.x, event.clientY - current.y) > BOARD_DOUBLE_TAP_DISTANCE_PX) {
+      return cancelPointer();
+    }
+    const rect = viewportRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const result = registerBoardZoomTap(gesture, {
+      time: Date.now(),
+      x: event.clientX,
+      y: event.clientY,
+      focus: getBoardZoomFocus(event.clientX, event.clientY, rect),
+    });
+    setGesture(result.state);
+    if (result.suppressClick) setFocus(result.focus);
+  }, [cancelPointer, gesture, viewportRef]);
+
+  return { mode: gesture.mode, focus, toggle, handlePointerDown, handlePointerMove, handlePointerUp, cancelPointer };
 }
