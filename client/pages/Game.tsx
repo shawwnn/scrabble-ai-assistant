@@ -462,6 +462,7 @@ function PersistedActionGameShell({
     itemCount: orderedTurns.length,
     position: replayPosition,
     mode: replayMode,
+    canNavigate: !placementPreview,
     onPositionChange: setReplayPosition,
   });
   const currentPlayer = game?.players.find(
@@ -2062,7 +2063,7 @@ function PersistedActionGameShell({
         }
       />
       {orderedTurns.length > 0 && (
-        <div className="hidden rounded-2xl border border-border bg-card p-3 shadow-sm sm:block">
+        <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
           <TurnPager
             position={navigation.position}
             total={navigation.totalPositions}

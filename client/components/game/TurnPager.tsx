@@ -26,6 +26,9 @@ export default function TurnPager({
     >
       <Button
         type="button"
+        data-action-id="previous-turn"
+        aria-label="Previous turn"
+        aria-keyshortcuts="ArrowLeft"
         variant="outline"
         className="min-h-11 flex-1 sm:flex-none"
         onClick={onPrevious}
@@ -38,6 +41,9 @@ export default function TurnPager({
       </span>
       <Button
         type="button"
+        data-action-id="next-turn"
+        aria-label="Next turn"
+        aria-keyshortcuts="ArrowRight"
         className="min-h-11 flex-1 sm:flex-none"
         onClick={onNext}
         disabled={!canNext}
