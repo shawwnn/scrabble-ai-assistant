@@ -13,6 +13,7 @@ import { findOpponentReplyEvidence } from "./foresight-defensive-replies.js";
 import { createReplyWarnings } from "./foresight-defensive-reply-warnings.js";
 import { compareDefensiveCandidates } from "./foresight-defensive-candidates.js";
 import { createThreatReductionWarning } from "./foresight-defensive-candidate-warning.js";
+import { detectRestrictedHook } from "./foresight-defensive-restricted-hook.js";
 
 export function searchDefensiveForesight(
   input: DefensiveForesightRequest,
@@ -44,6 +45,7 @@ export function searchDefensiveForesight(
     ...detectSmallPlaySignals(context),
     ...detectSpecialOpponentSignals(context),
     ...detectHookExposure(context, dictionary),
+    ...detectRestrictedHook(context, dictionary),
     ...createReplyWarnings(replyEvidence),
     ...(comparisons[0] ? [createThreatReductionWarning(comparisons[0])] : []),
   ];
