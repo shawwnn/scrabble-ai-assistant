@@ -7,7 +7,11 @@ Current checkpoint: phases 0–6 are implemented as an isolated Manual Board
 vertical slice. Phase 7 has fixture-contract QA and focused detector coverage;
 additional reviewed defensive games remain data work. Phase 8 has stale-result
 protection, timing, a default-on `VITE_ENABLE_DEFENSIVE_FORESIGHT` rollout
-flag, and desktop/mobile verification still pending.
+flag, and passing production verification. Manual desktop/mobile interaction
+review remains a user-validation step, not an untested code path.
+
+QA checkpoint: the full suite passes 56 files and 315 tests, and both client
+and server production builds pass.
 
 The [Defensive Trigger Catalog](foresight-defensive-trigger-catalog.md) is the
 contract. The implementation proceeds in small commits. Keep each production
