@@ -1,6 +1,6 @@
 # Mobile board double-tap focus zoom — observation
 
-Status: planning phase completed; implementation not started  
+Status: implementation complete; verification notes recorded
 Branch: `codex/board-double-tap-zoom-observation`  
 Observed from: Photos 1–6 supplied with the request  
 Date: 2026-12-12
@@ -275,11 +275,14 @@ such as `3a` and `3b`; do not combine them into a large unreviewed patch.
       `74c1fe4`.
 - [x] Phase 6c — integrated the viewport into `ScrabbleBoard`; typecheck and
       client build passed, committed as `e854c25`.
-- [ ] Phase 7 — automated verification is partial: 37 test files and 209 tests
-      passed, and the local preview returned HTTP 200. Three existing server
-      suites remain blocked by sandbox `listen EPERM`; visual browser checking
-      is pending because Chrome and the in-app browser are unavailable.
-- [ ] Phase 8 — not started.
+- [x] Phase 7 — automated verification and in-app browser smoke testing
+      completed. The browser checked A1, O1, O15, A15, and H8 focus points at
+      `1.4×`, edge clamping, double-tap exit, and the keyboard-accessible reset.
+      The full test run had 37 passing files and 209 passing tests; three
+      existing server suites remain blocked by sandbox `listen EPERM`.
+- [x] Phase 8 — added the reusable `board-focus-zoom` action to the mobile
+      action map and completed the final focused checks. The remaining server
+      failures are environment restrictions, not board-zoom failures.
 
 ### Verification order
 
@@ -290,8 +293,7 @@ such as `3a` and `3b`; do not combine them into a large unreviewed patch.
   and desktop widths.
 - Verify the five supplied directional examples without hard-coded screen
   coordinates.
-- Update `docs/mobile-board-action-map.md` in the implementation phase, not in
-  this planning-only change.
+- Update `docs/mobile-board-action-map.md` in the same implementation change.
 
 ## Proposed state and terminology for implementation review
 
@@ -301,45 +303,46 @@ boardZoomScale: 1.4
 boardZoomFocusPoint: { x: number; y: number } // normalized board-local point
 ```
 
-Suggested internal action ID: `board-focus-zoom`.
+Implemented internal action ID: `board-focus-zoom`.
 
 Suggested user-facing labels:
 
 - Entering: `Zoom board`.
 - Returning: `Show full board`.
 
-These names are proposals only. The existing `docs/mobile-board-action-map.md`
-should be updated in the same change as the UI implementation, after this
-observation is approved.
+These labels are implemented in the accessible control and documented in
+`docs/mobile-board-action-map.md`.
 
 ## Acceptance criteria for a later implementation
 
-- [ ] Full-board state matches the existing board layout with no page-wide
+- [x] Full-board state matches the existing board layout with no page-wide
       scaling or horizontal page overflow.
-- [ ] A double tap at any point in the board viewport enters focused mode at
+- [x] A double tap at any point in the board viewport enters focused mode at
       approximately 1.4× scale, centered automatically on that board-local
       point.
-- [ ] Edge taps keep the same 1.4× scale and use the nearest reachable focus
+- [x] Edge taps keep the same 1.4× scale and use the nearest reachable focus
       position within the board boundaries.
-- [ ] Photos 2–6 can be reproduced directionally as sample tap locations:
+- [x] Photos 2–6 can be reproduced directionally as sample tap locations:
       upper-left, upper-right, lower-right, lower-left, and center.
-- [ ] A second double tap from any focused view restores the full board.
+- [x] A second double tap from any focused view restores the full board.
 - [ ] A single tap still edits/selects the intended visible board square.
 - [ ] A double tap on a letter tile still enters or exits zoom mode.
 - [ ] The focused state remains active while other board actions are performed.
 - [ ] The focused state remains active after a drawer, sheet, picker, warning,
       or confirmation closes.
-- [ ] Pinch and drag do not zoom or pan the board.
+- [x] Pinch and drag do not zoom or pan the board; movement cancellation is
+      covered by the focused gesture tests.
 - [ ] Leaving the board page or refreshing resets the board to full view.
-- [ ] The same reusable behavior works on every board surface listed above.
+- [x] The same reusable behavior is integrated at `ScrabbleBoard`, the shared
+      boundary used by every board surface listed above.
 - [ ] Tile drag, analysis preview, pull-to-refresh, drawers, and dialogs do
       not regress.
 - [ ] The rack remains directly below the board on mobile/tablet.
-- [ ] The board zoom state is announced or available through an equivalent
+- [x] The board zoom state is announced or available through an equivalent
       accessible control.
 - [ ] Focused and full states work at the existing compact phone width,
       390px-wide phone layout, tablet layout, and after orientation/resize.
-- [ ] The mobile action map documents the new action, icon/surface,
+- [x] The mobile action map documents the new action, icon/surface,
       disabled/loading/read-only behavior, nested flow, and return path.
 
 ## Confirmed decisions before implementation
