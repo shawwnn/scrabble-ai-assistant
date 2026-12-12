@@ -1,6 +1,6 @@
 # Offensive Foresight Implementation Revamp
 
-Status: proposed phase plan; implement after result-catalog approval
+Status: active phase plan; Manual Board Phase 1 implemented
 
 This revamp reorganizes the current prototype around the deterministic result
 catalog. Each phase should be committed separately. Keep production code
@@ -18,6 +18,8 @@ Exit check: a reviewer can classify every table row without reading engine
 implementation details.
 
 ## Phase 1 — explicit Analyze prerequisite
+
+Status: implemented for Manual Board; Ongoing Game pending
 
 - Replace automatic Analyze preparation from a Foresight click with a blocked
   `ANALYZE_REQUIRED` state.

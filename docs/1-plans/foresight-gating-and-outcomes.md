@@ -1,6 +1,6 @@
 # Foresight Gating and Deterministic Outcomes
 
-Status: revision plan — documentation and tests first
+Status: revision implemented for Manual Board; Ongoing Game migration pending
 
 This plan revises the current interaction policy. The current prototype can
 prepare Analyze automatically when Foresight is clicked. The proposed policy
@@ -11,6 +11,10 @@ is stricter:
 
 No Foresight request should be sent while that prerequisite is missing,
 running, invalid, stale, or failed.
+
+Implementation note: Manual Board now follows this policy. Ongoing Game still
+uses the earlier shared-cache preparation path and is intentionally the next
+migration target; Defensive Foresight remains outside both paths.
 
 The deterministic completed-result lookup is maintained in the [Offensive
 Foresight Result Catalog](foresight-offensive-result-catalog.md). The phased

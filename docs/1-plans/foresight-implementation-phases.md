@@ -1,9 +1,9 @@
 # Foresight Implementation Phases
 
-Status: in progress — Offensive Foresight only
+Status: in progress — Manual Board Phase 1 complete; Offensive Foresight only
 
 Current implementation is a thin vertical slice: the Manual Board exposes the
-button and panel, reuses/prepares Analyze, projects candidate moves, searches
+button and panel, reuses the completed Analyze result, projects candidate moves, searches
 exact tile draws up to two tiles, and displays a scored future continuation.
 Ranking, response modeling, and broader fixture validation remain incomplete.
 
@@ -18,11 +18,11 @@ Analyze    Foresight
 This plan covers Offensive Foresight only. Defensive Foresight is intentionally
 outside this implementation plan.
 
-The current prototype can prepare Analyze automatically, but the proposed
-gating revision changes the target behavior: Foresight requires a completed,
-matching Analyze result before it becomes enabled. It still reuses the shared
-cache and never repeats the current-position search. See [Foresight Gating and
-Deterministic Outcomes](foresight-gating-and-outcomes.md).
+The original prototype prepared Analyze automatically, but the implemented
+gating revision requires a completed, matching Analyze result before Foresight
+becomes enabled. It still reuses the shared cache and never repeats the
+current-position search. See [Foresight Gating and Deterministic
+Outcomes](foresight-gating-and-outcomes.md).
 
 ## Recommended result surface
 
@@ -76,21 +76,23 @@ Status: started
 
 ### Phase 1 — one-button UI shell
 
-Status: implemented on Manual Board and Ongoing Game.
+Status: implemented on Manual Board; Ongoing Game remains on the earlier
+prototype path until its matching Analyze gate is migrated.
 
 Build the smallest visible flow without changing ranking logic:
 
 - Add one `Foresight` action beside the existing Analyze action.
-- Add loading states for `Preparing Analyze` and `Computing Foresight`.
+- Add a loading state for `Computing Foresight` after Analyze is complete.
 - Add a collapsible result panel with an empty, ready, unavailable, and error
   state.
 - Preserve the board and rack while the panel opens or closes.
 - Update `docs/mobile-board-action-map.md` in the same change with the action
   ID, icon, disabled/loading behavior, nested result flow, and return path.
 
-Gate: the button works from the current board and rack without requiring a
-manual Analyze click first, even if the first result is only a placeholder
-state.
+Gate: the button is disabled until Analyze succeeds for the exact current
+board/rack position. A blocked click sends no request and never silently runs
+Analyze. On compact Manual Board, the action-bar button opens the collapsible
+result panel; the panel itself does not duplicate the trigger.
 
 ### Phase 2 — shared Analyze dependency
 
