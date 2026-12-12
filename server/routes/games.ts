@@ -344,7 +344,7 @@ async function loadGame(gameId: string, currentOwnerId?: string) {
       id: membership.player_id,
       role: membership.role,
       name: names.get(membership.player_id) ?? "Unknown player",
-      score: membership.score,
+      score: Number(membership.score ?? 0),
       rack: Array.isArray(membership.rack)
         ? membership.rack.filter(isRackTile)
         : null,

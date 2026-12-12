@@ -91,6 +91,7 @@ describe("guest practice games", () => {
     });
     expect(nextGame.board["7,7"]).toBeDefined();
     expect(nextGame.turns).toHaveLength(1);
+    expect(nextGame.players[0].score).toBe(nextGame.turns[0].score);
     expect(nextGame.bagCount).toBe(ready.bag.length - 2);
   });
 

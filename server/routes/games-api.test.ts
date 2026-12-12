@@ -389,7 +389,9 @@ describe("private annotated game routes", () => {
     expect(response.status).toBe(201);
     expect(body.opponentName).toBe("Riley");
     expect(body.players).toHaveLength(2);
-    expect(body.players.find((player: any) => player.role === "opponent")).toMatchObject({
+    expect(
+      body.players.find((player: any) => player.role === "opponent"),
+    ).toMatchObject({
       name: "Riley",
     });
     expect(state.games).toHaveLength(2);
@@ -973,6 +975,15 @@ describe("private annotated game routes", () => {
 
     expect(userTurn.status).toBe(200);
     expect(opponentTurn.status).toBe(200);
+    const userBody = await userTurn.json();
+    const opponentBody = await opponentTurn.json();
+    expect(
+      userBody.players.find((player: any) => player.role === "user").score,
+    ).toBe(4);
+    expect(
+      opponentBody.players.find((player: any) => player.role === "opponent")
+        .score,
+    ).toBeGreaterThan(0);
     expect(state.gamePlayers[0].score).toBe(4);
     expect(state.gamePlayers[1].score).toBeGreaterThan(0);
     expect(state.games[0].current_player_id).toBe(userPlayerId);
@@ -1171,6 +1182,10 @@ describe("private annotated game routes", () => {
       ],
     });
     expect(saved.status).toBe(200);
+    const savedBody = await saved.json();
+    expect(
+      savedBody.players.find((player: any) => player.role === "user").score,
+    ).toBe(4);
 
     const reopened = await request(`/api/games/${gameId}`);
     const body = await reopened.json();
