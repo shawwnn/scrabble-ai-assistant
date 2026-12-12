@@ -3,7 +3,7 @@ import type { Dictionary } from "./dictionary.js";
 import { enumerateTileDraws } from "./foresight-combinations.js";
 import { projectForesightBoard } from "./foresight-board.js";
 import { exactDrawProbability } from "./foresight-probability.js";
-import { findBestFutureMove } from "./foresight-future.js";
+import { findBestFutureMove, monitorFutureBingos } from "./foresight-future.js";
 
 const MAX_CANDIDATES = 10;
 const MAX_SCENARIOS = 24;
@@ -25,6 +25,12 @@ export function searchForesightScenarios(
         probabilityStatus: "calculated",
         expectedFutureScore: null,
         rankingScore: currentMove.score,
+        bingoMonitoring: {
+          horizontal: 0,
+          vertical: 0,
+          routes: [],
+          coverage: "analyzed-suggestions",
+        },
         reason: `Play ${currentMove.word} now; this is a current-turn discovery and needs no favorable draw.`,
       });
       continue;
@@ -41,6 +47,11 @@ export function searchForesightScenarios(
         dictionary,
       );
       if (!futureMove) continue;
+      const bingoMonitoring = monitorFutureBingos(
+        board,
+        [...currentMove.leftoverRack, ...favorableTiles],
+        dictionary,
+      );
       const probability = exactDrawProbability(input.bag, favorableTiles);
       const expectedFutureScore =
         probability === null ? null : futureMove.score * probability;
@@ -55,6 +66,7 @@ export function searchForesightScenarios(
           expectedFutureScore === null
             ? null
             : currentMove.score + expectedFutureScore,
+        bingoMonitoring,
         reason: `Score ${currentMove.score} now; draw ${favorableTiles.join(", ")} for ${futureMove.word} next.`,
       });
     }

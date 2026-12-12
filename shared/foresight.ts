@@ -26,7 +26,7 @@ export type ForesightScenario = {
   probabilityStatus: "calculated" | "impossible" | "unavailable";
   expectedFutureScore: number | null;
   rankingScore: number | null;
-  bingoMonitoring?: ForesightBingoMonitoring;
+  bingoMonitoring: ForesightBingoMonitoring;
   reason: string;
 };
 
