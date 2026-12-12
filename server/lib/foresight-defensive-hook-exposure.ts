@@ -1,0 +1,45 @@
+import type { DefensiveForesightWarning } from "../../shared/foresight-defensive-contract.js";
+import type { DefensiveForesightContext } from "./foresight-defensive-input.js";
+import { defensiveWarning } from "./foresight-defensive-warning.js";
+import { findHookCandidates } from "./foresight-defensive-hook-candidates.js";
+import type { Dictionary } from "./dictionary.js";
+
+export function detectHookExposure(
+  context: DefensiveForesightContext,
+  dictionary: Dictionary,
+): DefensiveForesightWarning[] {
+  const move = context.pendingMove;
+  if (!move) return [];
+  const { replies, coordinates, letters } = findHookCandidates(
+    context,
+    dictionary,
+  );
+  if (!replies.length) return [];
+  const probability = context.bag.length
+    ? [...letters].reduce(
+        (total, letter) => total + (context.bagCounts.get(letter) ?? 0),
+        0,
+      ) / context.bag.length
+    : null;
+  return [
+    {
+      ...defensiveWarning(
+        "HOOK_EXPOSURE",
+        "warning",
+        "likely",
+        [
+          {
+            source: "dictionary",
+            detail: "The pending word has a legal opponent extension.",
+            legalWords: replies,
+            coordinates,
+          },
+        ],
+        `The pending play exposes ${replies.join(", ")} to a possible opponent tile.`,
+      ),
+      affectedCoordinates: [...new Set(coordinates)],
+      possibleReplies: replies,
+      probability,
+    },
+  ];
+}
