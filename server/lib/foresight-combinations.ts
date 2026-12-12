@@ -10,14 +10,16 @@ function countTiles(tiles: ReadonlyArray<string>): Map<string, number> {
 export function enumerateTileDraws(
   bag: ReadonlyArray<string>,
   drawCount: number,
+  maxResults = Number.POSITIVE_INFINITY,
 ): string[][] {
-  if (drawCount < 0 || drawCount > bag.length) return [];
+  if (drawCount < 0 || drawCount > bag.length || maxResults <= 0) return [];
   const entries = [...countTiles(bag).entries()].sort(([left], [right]) =>
     left.localeCompare(right),
   );
   const results: string[][] = [];
 
   function visit(index: number, remaining: number, selected: string[]): void {
+    if (results.length >= maxResults) return;
     if (remaining === 0) {
       results.push([...selected]);
       return;
