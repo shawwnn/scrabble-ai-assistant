@@ -275,7 +275,11 @@ such as `3a` and `3b`; do not combine them into a large unreviewed patch.
       `74c1fe4`.
 - [x] Phase 6c — integrated the viewport into `ScrabbleBoard`; typecheck and
       client build passed, committed as `e854c25`.
-- [ ] Phases 7–8 — not started.
+- [ ] Phase 7 — automated verification is partial: 37 test files and 209 tests
+      passed, and the local preview returned HTTP 200. Three existing server
+      suites remain blocked by sandbox `listen EPERM`; visual browser checking
+      is pending because Chrome and the in-app browser are unavailable.
+- [ ] Phase 8 — not started.
 
 ### Verification order
 
