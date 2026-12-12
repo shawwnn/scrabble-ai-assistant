@@ -6,6 +6,18 @@ export type ForesightScenarioStatus =
   | "unavailable"
   | "error";
 
+export type ForesightBingoRoute = Pick<
+  Move,
+  "word" | "row" | "col" | "direction" | "score"
+>;
+
+export type ForesightBingoMonitoring = {
+  horizontal: number;
+  vertical: number;
+  routes: ForesightBingoRoute[];
+  coverage: "analyzed-suggestions";
+};
+
 export type ForesightScenario = {
   currentMove: Move;
   futureMove: Move | null;
@@ -14,6 +26,7 @@ export type ForesightScenario = {
   probabilityStatus: "calculated" | "impossible" | "unavailable";
   expectedFutureScore: number | null;
   rankingScore: number | null;
+  bingoMonitoring?: ForesightBingoMonitoring;
   reason: string;
 };
 
