@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AnalyzeResponse,
-  BoardTileInput,
   Move,
   MoveRecommendation,
 } from "@shared/api";
@@ -14,6 +13,7 @@ import { AnalysisRequestError } from "@/lib/analyze-api";
 import { waitForAnalyzerWarmup } from "@/lib/analyzer-warmup";
 import { loadWordPlacements } from "@/lib/analyzer-analysis";
 import { requestSharedAnalysis } from "@/lib/shared-analysis-cache";
+import { boardToAnalysisInput } from "@/lib/analysis-input";
 import { normalizeRack } from "@/lib/rack";
 import {
   groupKey,
@@ -48,20 +48,6 @@ type CachedAnalysisState = {
 };
 
 let cachedAnalysis: CachedAnalysisState | null = null;
-
-function boardToAnalysisInput(
-  board: Record<string, BoardTile>,
-): BoardTileInput[] {
-  return Object.entries(board).map(([key, tile]) => {
-    const [row, col] = key.split(",").map(Number);
-    return {
-      row,
-      col,
-      letter: tile.letter.toUpperCase(),
-      ...(tile.wildcard ? { blank: true } : {}),
-    };
-  });
-}
 
 function dictionaryMismatch(issues: string[]): boolean {
   return (
