@@ -47,7 +47,6 @@ export default function BoardZoomViewport({ children, className = "" }: Props) {
       onPointerMove={zoom.handlePointerMove}
       onPointerUp={zoom.handlePointerUp}
       onPointerCancel={zoom.cancelPointer}
-      onPointerLeave={zoom.cancelPointer}
       onClickCapture={zoom.handleClickCapture}
     >
       <BoardZoomControl focused={mode === "focused"} onToggle={zoom.toggle} />
