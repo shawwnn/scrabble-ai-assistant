@@ -11,7 +11,7 @@ export const foresightStageCopy: Record<ForesightPanelStage, string> = {
   preparing: "Preparing the shared Analyze result…",
   thinking: "Thinking through future opportunities…",
   ready: "Foresight result ready.",
-  unavailable: "The position has no probability snapshot yet.",
+  unavailable: "No supported continuation was found in this search.",
   error: "Foresight could not complete. Try again.",
 };
 
