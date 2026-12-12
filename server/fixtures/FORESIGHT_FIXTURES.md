@@ -10,6 +10,9 @@ Use one *-board.json file for each Foresight position.
 - Add the training record under foresight with:
   board_coordinates, current_rack, submitted_play, rack_before,
   rack_after, reason, favorable_tile_draws, and after.
+- For Defensive Foresight candidates, also add defensive_observation with the
+  observed threat, blocked access, remaining access, and confidence. Keep this
+  evidence descriptive; it does not replace the runtime warning contract.
 - Every favorable_tile_draws entry must name the specific tile or tiles and
   include a connected play_from_favorable_tile_draw with exact coordinates.
 - Set reviewed to true only after the board, rack, play, and Foresight
