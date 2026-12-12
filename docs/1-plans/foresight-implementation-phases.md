@@ -117,10 +117,11 @@ Status: initial bounded implementation with derived bingo monitoring.
 Gate: every displayed favorable draw has a concrete connected future play, or
 the UI says that no supported continuation was found.
 
-The first engine slice supports exact refills of one or two tiles. Candidates
-whose leave requires deeper search are reported as partial coverage; this is
-an explicit limit, not a claim that no deeper continuation exists. Opponent
-response modeling is not implemented yet.
+The first engine slice supports exact refills of up to seven tiles, with a
+hard cap on returned scenarios to keep deeper searches bounded. Candidates
+outside the configured depth or cap are reported as partial coverage; this is
+an explicit limit, not a claim that no continuation exists. Opponent response
+modeling is not implemented yet.
 
 ### Phase 4 — probability and scenario evidence
 

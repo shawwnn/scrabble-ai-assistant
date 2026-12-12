@@ -335,8 +335,9 @@ general-purpose ranking model.
 The first vertical slice is now available on Manual Board and Ongoing Game:
 the one-button panel reuses or prepares Normal Analyze, consumes the existing
 read-only tile-bag snapshot, projects current candidates, searches exact
-one- or two-tile refills, reports connected future moves, and exposes exact
-probability plus transparent expected-future ranking evidence. Discovery
+refills up to seven tiles under a hard scenario cap, reports connected future
+moves, and exposes exact probability plus transparent expected-future ranking
+evidence. Discovery
 bingos can also be returned without requiring a favorable draw.
 
 The bingo monitor reports horizontal and vertical routes from the bounded
