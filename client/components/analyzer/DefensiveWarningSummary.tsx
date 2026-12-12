@@ -21,6 +21,9 @@ export default function DefensiveWarningSummary({ warning }: Props) {
       {warning.affectedCoordinates?.length ? (
         <p>Affected squares: {warning.affectedCoordinates.join(", ")}</p>
       ) : null}
+      {warning.threatReduction !== undefined ? (
+        <p>Threat reduction: {warning.threatReduction}</p>
+      ) : null}
       {warning.evidence.map((evidence, index) => (
         <p key={`${evidence.source}-${index}`} className="text-amber-900/80">
           Evidence: {evidence.detail}

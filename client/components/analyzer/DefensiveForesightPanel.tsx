@@ -2,6 +2,7 @@ import type { DefensiveForesightResponse } from "@shared/foresight-defensive-con
 import type { ForesightPanelStage } from "./foresight-panel-model";
 import DefensiveForesightTrigger from "./DefensiveForesightTrigger";
 import DefensiveWarningList from "./DefensiveWarningList";
+import DefensiveForesightResultMeta from "./DefensiveForesightResultMeta";
 
 type Props = {
   open: boolean;
@@ -38,6 +39,7 @@ export default function DefensiveForesightPanel({
         blockedMessage={blockedMessage}
         showTrigger={showTrigger}
       />
+      {open && result ? <DefensiveForesightResultMeta result={result} /> : null}
       {open && result?.warnings.length ? (
         <DefensiveWarningList warnings={result.warnings} />
       ) : open ? (
