@@ -820,6 +820,7 @@ export default function AnalyzerManual() {
               open={foresightOpen}
               stage={foresightStage}
               result={foresightResult}
+              disabled={analyzing}
               onRun={() => void calculateForesight()}
               onToggle={() => setForesightOpen(false)}
             />
@@ -1112,6 +1113,7 @@ export default function AnalyzerManual() {
         open={foresightOpen}
         stage={foresightStage}
         result={foresightResult}
+        disabled={analyzing}
         onRun={() => void calculateForesight()}
         onToggle={() => setForesightOpen(false)}
       />

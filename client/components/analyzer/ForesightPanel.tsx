@@ -14,6 +14,7 @@ type Props = {
   onToggle: () => void;
   className?: string;
   result?: ForesightResponse | null;
+  disabled?: boolean;
 };
 export default function ForesightPanel({
   open,
@@ -22,6 +23,7 @@ export default function ForesightPanel({
   onToggle,
   className = "",
   result = null,
+  disabled = false,
 }: Props) {
   const busy = isForesightBusy(stage);
   return (
@@ -31,7 +33,7 @@ export default function ForesightPanel({
           type="button"
           data-action-id="foresight"
           onClick={onRun}
-          disabled={busy}
+          disabled={busy || disabled}
           className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-premium-tl px-3 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
