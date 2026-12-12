@@ -27,6 +27,8 @@ export type ForesightScenario = {
   expectedFutureScore: number | null;
   rankingScore: number | null;
   bingoMonitoring: ForesightBingoMonitoring;
+  interveningResponse: Move | null;
+  responseStatus: "not-modeled";
   reason: string;
 };
 

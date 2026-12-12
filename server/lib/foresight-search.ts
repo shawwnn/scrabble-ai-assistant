@@ -37,6 +37,8 @@ export function searchForesightScenarios(
           routes: [],
           coverage: "analyzed-suggestions",
         },
+        interveningResponse: null,
+        responseStatus: "not-modeled",
         reason: `Play ${currentMove.word} now; this is a current-turn discovery and needs no favorable draw.`,
       });
       continue;
@@ -72,6 +74,8 @@ export function searchForesightScenarios(
             ? null
             : currentMove.score + expectedFutureScore,
         bingoMonitoring: future.bingoMonitoring,
+        interveningResponse: null,
+        responseStatus: "not-modeled",
         reason: `Score ${currentMove.score} now; draw ${favorableTiles.join(", ")} for ${futureMove.word} next.`,
       });
     }

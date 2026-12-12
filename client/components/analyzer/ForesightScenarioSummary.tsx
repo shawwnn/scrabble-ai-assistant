@@ -35,6 +35,7 @@ export default function ForesightScenarioSummary({ scenario }: Props) {
         Bingo monitor: {scenario.bingoMonitoring.horizontal} horizontal · {scenario.bingoMonitoring.vertical} vertical
         {scenario.bingoMonitoring.routes.length ? ` · ${scenario.bingoMonitoring.routes.slice(0, 2).map((route) => route.word).join(", ")}` : " · no analyzed bingo route"}
       </p>
+      <p className="text-muted-foreground">Opponent response: not modeled in this result.</p>
       <p className="text-muted-foreground">{scenario.reason}</p>
     </div>
   );
