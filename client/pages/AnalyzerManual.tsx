@@ -54,6 +54,7 @@ import {
 } from "@/lib/foresight-api";
 import { createManualForesightTileState } from "@/lib/foresight-tile-state";
 import { createDefensiveForesightRequest } from "@/lib/defensive-foresight-request";
+import { defensiveForesightEnabled } from "@/lib/foresight-feature-flags";
 import {
   getForesightEligibility,
   isForesightEligible,
@@ -190,7 +191,8 @@ export default function AnalyzerManual() {
     hasAnalyzeResult: Boolean(data),
     analyzing,
   });
-  const defensiveForesightEligible = foresightEligible && Boolean(preview);
+  const defensiveForesightEligible =
+    defensiveForesightEnabled && foresightEligible && Boolean(preview);
   const [fixtureNames, setFixtureNames] = useState<string[]>([]);
   const [fixtureReviewStatus, setFixtureReviewStatus] = useState<
     Record<string, boolean>
@@ -911,6 +913,7 @@ export default function AnalyzerManual() {
               <ForesightModeSelector
                 mode={foresightMode}
                 onChange={changeForesightMode}
+                defensiveEnabled={defensiveForesightEnabled}
               />
               {foresightMode === "offensive" ? (
                 <ForesightPanel
@@ -933,9 +936,11 @@ export default function AnalyzerManual() {
                   result={defensiveForesightResult}
                   disabled={!defensiveForesightEligible}
                   blockedMessage={
-                    !foresightEligible
-                      ? "Run Analyze first to unlock Defensive Foresight."
-                      : "Select an analyzed play to check defensive exposure."
+                    !defensiveForesightEnabled
+                      ? "Defensive Foresight is disabled for this build."
+                      : !foresightEligible
+                        ? "Run Analyze first to unlock Defensive Foresight."
+                        : "Select an analyzed play to check defensive exposure."
                   }
                   onRun={() => void calculateDefensiveForesight()}
                   onToggle={() => setForesightOpen(false)}
@@ -1230,6 +1235,7 @@ export default function AnalyzerManual() {
         <ForesightModeSelector
           mode={foresightMode}
           onChange={changeForesightMode}
+          defensiveEnabled={defensiveForesightEnabled}
         />
         {foresightMode === "offensive" ? (
           <ForesightPanel
@@ -1254,9 +1260,11 @@ export default function AnalyzerManual() {
             disabled={!defensiveForesightEligible}
             showTrigger={false}
             blockedMessage={
-              !foresightEligible
-                ? "Run Analyze first to unlock Defensive Foresight."
-                : "Select an analyzed play to check defensive exposure."
+              !defensiveForesightEnabled
+                ? "Defensive Foresight is disabled for this build."
+                : !foresightEligible
+                  ? "Run Analyze first to unlock Defensive Foresight."
+                  : "Select an analyzed play to check defensive exposure."
             }
             onRun={() => void calculateDefensiveForesight()}
             onToggle={() => setForesightOpen(false)}
