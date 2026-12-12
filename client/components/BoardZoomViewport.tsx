@@ -1,9 +1,17 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { BOARD_ZOOM_SCALE, getBoardZoomOffset, type BoardZoomMode, type BoardZoomPoint } from "@/lib/board-zoom";
+import {
+  BOARD_ZOOM_SCALE,
+  getBoardZoomOffset,
+  type BoardZoomMode,
+  type BoardZoomPoint,
+} from "@/lib/board-zoom";
+import BoardZoomControl from "@/components/BoardZoomControl";
 
 type Props = { children: ReactNode; className?: string; mode?: BoardZoomMode; focus?: BoardZoomPoint | null };
+type BoardZoomProps = Props & { onToggle?: () => void };
 
-export default function BoardZoomViewport({ children, className = "", mode = "full", focus = null }: Props) {
+export default function BoardZoomViewport(props: BoardZoomProps) {
+  const { children, className = "", mode = "full", focus = null, onToggle } = props;
   const viewportRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -33,6 +41,7 @@ export default function BoardZoomViewport({ children, className = "", mode = "fu
 
   return (
     <div ref={viewportRef} className={`relative min-w-0 overflow-hidden ${className}`} data-board-zoom-mode={mode}>
+      <BoardZoomControl focused={mode === "focused"} onToggle={onToggle} />
       <div
         ref={stageRef}
         className="origin-top-left"
