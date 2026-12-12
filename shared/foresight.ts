@@ -12,6 +12,8 @@ export type ForesightScenario = {
   favorableTiles: string[];
   drawProbability: number | null;
   probabilityStatus: "calculated" | "impossible" | "unavailable";
+  expectedFutureScore: number | null;
+  rankingScore: number | null;
   reason: string;
 };
 

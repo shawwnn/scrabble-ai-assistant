@@ -21,6 +21,11 @@ export default function ForesightScenarioSummary({ scenario }: Props) {
         Draw: <span className="font-semibold">{scenario.favorableTiles.join(", ")}</span>
         {probability === null ? " · probability unavailable" : ` · ${(probability * 100).toFixed(1)}%`}
       </p>
+      {scenario.rankingScore !== null && (
+        <p className="font-semibold text-primary">
+          Expected future: {scenario.expectedFutureScore?.toFixed(1)} · combined: {scenario.rankingScore.toFixed(1)}
+        </p>
+      )}
       {future && (
         <p>
           Next: <span className="font-semibold">{future.word}</span> · {future.score} points at {coordinate(future.row, future.col)} {future.direction}

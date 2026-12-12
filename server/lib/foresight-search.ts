@@ -29,17 +29,26 @@ export function searchForesightScenarios(
       );
       if (!futureMove) continue;
       const probability = exactDrawProbability(input.bag, favorableTiles);
+      const expectedFutureScore =
+        probability === null ? null : futureMove.score * probability;
       scenarios.push({
         currentMove,
         futureMove,
         favorableTiles,
         drawProbability: probability,
         probabilityStatus: probability === null ? "impossible" : "calculated",
-        reason: `Draw ${favorableTiles.join(", ")} and enable ${futureMove.word}.`,
+        expectedFutureScore,
+        rankingScore:
+          expectedFutureScore === null
+            ? null
+            : currentMove.score + expectedFutureScore,
+        reason: `Score ${currentMove.score} now; draw ${favorableTiles.join(", ")} for ${futureMove.word} next.`,
       });
     }
   }
-  scenarios.sort((left, right) => (right.futureMove?.score ?? 0) - (left.futureMove?.score ?? 0));
+  scenarios.sort(
+    (left, right) => (right.rankingScore ?? 0) - (left.rankingScore ?? 0),
+  );
   return {
     status: scenarios.length ? (skipped ? "partial" : "ready") : "unavailable",
     scenarios: scenarios.slice(0, MAX_SCENARIOS),
