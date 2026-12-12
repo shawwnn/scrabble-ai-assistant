@@ -18,8 +18,8 @@ export default function ForesightScenarioSummary({ scenario }: Props) {
         Leave: {scenario.currentMove.leftoverRack.join("") || "empty"}
       </p>
       <p>
-        Draw: <span className="font-semibold">{scenario.favorableTiles.join(", ")}</span>
-        {probability === null ? " · probability unavailable" : ` · ${(probability * 100).toFixed(1)}%`}
+        Draw: <span className="font-semibold">{scenario.favorableTiles.length ? scenario.favorableTiles.join(", ") : "No draw required"}</span>
+        {scenario.favorableTiles.length && (probability === null ? " · probability unavailable" : ` · ${(probability * 100).toFixed(1)}%`)}
       </p>
       {scenario.rankingScore !== null && (
         <p className="font-semibold text-primary">
