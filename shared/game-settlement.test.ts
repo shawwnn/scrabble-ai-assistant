@@ -47,6 +47,17 @@ describe("game settlement", () => {
     expect(settlement.result.userScoreAdjustment).toBe(0);
   });
 
+  it("makes the user the winner when the opponent resigns", () => {
+    const settlement = settleGameEnd({
+      kind: "resignation",
+      resigningPlayerId: opponent.id,
+      user,
+      opponent,
+    });
+    expect(settlement.result.winnerPlayerId).toBe("user");
+    expect(settlement.result.opponentScoreAdjustment).toBe(0);
+  });
+
   it("records a tie after normal settlement", () => {
     const settlement = settleGameEnd({
       kind: "normal",

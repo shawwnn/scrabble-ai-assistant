@@ -119,6 +119,27 @@
     padding: 1.25rem 8px;
   }
 
+  .game-result-score {
+    animation: game-result-score-in 420ms ease-out both;
+  }
+
+  @keyframes game-result-score-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.35rem) scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game-result-score {
+      animation: none;
+    }
+  }
+
   @media (min-width: 768px) {
     .app-shell-main {
       padding: 2.25rem;

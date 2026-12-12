@@ -57,7 +57,8 @@ or word data. The client may provide immediate feedback, but the server decides.
 - Increment the explicit consecutive-pass count.
 - Reset the count after a scoring play.
 
-When the next pass would complete the two-player pass threshold, show:
+When the bag is empty and the next pass would complete the two-player pass
+threshold, show:
 
 > This pass will end the game because both players have passed twice in
 > succession. Continue?
@@ -69,12 +70,18 @@ Only confirmation commits the terminal pass and marks the game completed.
 - Confirm the action.
 - Record `endedReason = resigned` and `endedBy`.
 - Mark the game completed immediately.
-- Do not apply unimplemented final-score adjustments.
+- Keep both current scores unchanged and make the non-resigning player win.
 
 ## Empty-bag ending
 
 After a valid play, if the bag is empty and the acting player's rack is empty,
-mark the game completed with `empty_bag_and_rack`.
+mark the game completed with `empty_bag_and_rack` and settle the final result.
+
+## Normal settlement
+
+Subtract known unplayed user tiles and add that value to the opponent. If the
+opponent rack is unknown, keep it unknown and use the known-user transfer
+fallback. Persist final scores and the true winner or tie.
 
 ## Acceptance criteria
 
@@ -87,6 +94,7 @@ mark the game completed with `empty_bag_and_rack`.
 
 ## Non-goals
 
-- Final score adjustments for unplayed tiles.
+- Automatic proof that no legal move exists.
+- Tournament-specific resignation or forfeit rules.
 - Realtime opponent synchronization.
 - Challenge rules.

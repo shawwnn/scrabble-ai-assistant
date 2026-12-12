@@ -87,6 +87,8 @@ Acceptance:
 - Resign requires confirmation and records `resigned`.
 - The fourth alternating pass warns before recording `pass_deadlock`.
 - An empty bag plus an empty acting rack records `empty_bag_and_rack`.
+- Normal endings settle known unplayed tiles and display the true final winner.
+- Resignation preserves current scores and awards the win to the other player.
 - Completed games reject new actions.
 
 ## US-08 — Replay ongoing and completed games

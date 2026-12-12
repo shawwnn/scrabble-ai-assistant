@@ -78,6 +78,7 @@ import {
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import RackTileRow from "@/components/RackTileRow";
 import GameAnalysisPanel from "@/components/game/GameAnalysisPanel";
+import GameResultCard from "@/components/game/GameResultCard";
 import LastMoveIndicator from "@/components/game/LastMoveIndicator";
 import {
   moveKey,
@@ -1860,6 +1861,13 @@ function PersistedActionGameShell({
         <p role="alert" className="px-3 text-sm text-destructive sm:px-0">
           {deleteError}
         </p>
+      )}
+      {isCompleted && game.finalResult && user && opponent && (
+        <GameResultCard
+          result={game.finalResult}
+          user={user}
+          opponent={opponent}
+        />
       )}
       {!isCompleted && (
         <div className="grid gap-2 xl:grid-cols-[minmax(0,1fr)_auto]">

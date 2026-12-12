@@ -95,4 +95,5 @@ release's acceptance criteria, and are not implied by deployment:
 - Realtime multiplayer synchronization.
 - Opponent accounts, invitations, or public profiles.
 - Challenge rules.
-- Final total-score adjustments for unplayed tiles.
+- Automatic proof that no legal move exists.
+- Tournament-specific resignation or forfeit rules.

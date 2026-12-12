@@ -3,6 +3,12 @@ import type {
   GameActionInput,
   UserGameSummary,
 } from "@shared/game";
+import {
+  nextPassStreak,
+  passWouldEndGame,
+  playEndsWithEmptyRack,
+} from "@shared/game-action-rules";
+import { settleGameEnd } from "@shared/game-settlement";
 import { standardTileDistribution, tilePoints } from "@shared/tiles";
 import type { PersistedGame } from "./game-api";
 import { validateMove, type BoardTile } from "./game-data";
@@ -54,6 +60,47 @@ const createPlayer = (id, role, name, turnOrder) => ({
   rack: role === "user" ? [] : null,
   turnOrder,
 });
+function finalResultFor(
+  game: PersistedGame,
+  kind: "normal" | "resignation",
+  override?: {
+    playerId: string;
+    score: number;
+    rack: PersistedGame["players"][number]["rack"];
+  },
+  resigningPlayerId?: string,
+) {
+  const user = game.players.find((player) => player.role === "user");
+  const opponent = game.players.find((player) => player.role === "opponent");
+  if (!user || !opponent) return null;
+  return settleGameEnd({
+    kind,
+    resigningPlayerId,
+    user: {
+      id: user.id,
+      score: override?.playerId === user.id ? override.score : user.score,
+      rack: override?.playerId === user.id ? override.rack : user.rack,
+    },
+    opponent: {
+      id: opponent.id,
+      score:
+        override?.playerId === opponent.id ? override.score : opponent.score,
+      rack: override?.playerId === opponent.id ? override.rack : opponent.rack,
+    },
+  }).result;
+}
+function applyFinalScores(
+  players: PersistedGame["players"],
+  finalResult: NonNullable<PersistedGame["finalResult"]>,
+) {
+  return players.map((player) =>
+    player.id === finalResult.userPlayerId
+      ? { ...player, score: finalResult.userScore }
+      : player.id === finalResult.opponentPlayerId
+        ? { ...player, score: finalResult.opponentScore }
+        : player,
+  );
+}
 export function createGuestPracticeGame(input: CreateGameInput): PersistedGame {
   loadGuestPracticeSession() ?? startGuestPracticeSession();
   const userId = randomId();
@@ -98,9 +145,9 @@ export function createGuestPracticeGame(input: CreateGameInput): PersistedGame {
   return game;
 }
 export function loadGuestPracticeGame(id: string) {
-  return loadGuestPracticeSession()
-    ? (readGames().find((game) => game.id === id) ?? null)
-    : null;
+  if (!loadGuestPracticeSession()) return null;
+  const game = readGames().find((candidate) => candidate.id === id);
+  return game ? { ...game, finalResult: game.finalResult ?? null } : null;
 }
 
 export function listGuestPracticeGames(
@@ -193,15 +240,16 @@ export function submitGuestPracticeAction(
   );
   if (!game || !player) throw new Error("Practice game not found or expired.");
   if (input.type === "pass") {
-    const passStreak = game.passStreak + 1;
-    if (passStreak >= 2 && !input.confirmEnd) {
+    const passStreak = nextPassStreak(game.passStreak);
+    const ended = passWouldEndGame(game.passStreak, game.bag.length);
+    if (ended && !input.confirmEnd) {
       const error = Object.assign(
         new Error("Both players have passed twice in succession."),
         { code: "pass_deadlock_warning" },
       );
       throw error;
     }
-    const ended = passStreak >= 2;
+    const finalResult = ended ? finalResultFor(game, "normal") : null;
     const nextGame = {
       ...game,
       status: ended ? ("completed" as const) : game.status,
@@ -213,6 +261,10 @@ export function submitGuestPracticeAction(
       endedReason: ended ? "pass_deadlock" : null,
       endedBy: ended ? player.id : null,
       endedAt: ended ? new Date().toISOString() : null,
+      finalResult,
+      players: finalResult
+        ? applyFinalScores(game.players, finalResult)
+        : game.players,
       turns: [
         {
           id: `turn-${randomId()}`,
@@ -235,6 +287,12 @@ export function submitGuestPracticeAction(
     return nextGame;
   }
   if (input.type === "resign") {
+    const finalResult = finalResultFor(
+      game,
+      "resignation",
+      undefined,
+      player.id,
+    );
     const nextGame = {
       ...game,
       status: "completed" as const,
@@ -242,6 +300,10 @@ export function submitGuestPracticeAction(
       endedReason: "resigned",
       endedBy: player.id,
       endedAt: new Date().toISOString(),
+      finalResult,
+      players: finalResult
+        ? applyFinalScores(game.players, finalResult)
+        : game.players,
     };
     saveGuestPracticeGame(id, nextGame);
     return nextGame;
@@ -330,23 +392,50 @@ export function submitGuestPracticeAction(
   const consumedIds = player.role === "user" ? drawIds : [...used];
   const replacements = game.bag.filter((tile) => drawIds.includes(tile.id));
   const boardAfter = { ...game.board, ...pending };
+  const bagAfter = game.bag.filter((tile) => !consumedIds.includes(tile.id));
+  const rackAfter =
+    player.role === "user"
+      ? [
+          ...(player.rack ?? []).filter((tile) => !used.has(tile.id)),
+          ...replacements,
+        ]
+      : null;
+  const ended = playEndsWithEmptyRack(
+    bagAfter.length,
+    player.role === "user" ? rackAfter.length : null,
+    input.observedRackEmpty === true,
+  );
+  const finalResult = ended
+    ? finalResultFor(game, "normal", {
+        playerId: player.id,
+        score: player.score + validation.score,
+        rack:
+          player.role === "opponent" && input.observedRackEmpty
+            ? []
+            : rackAfter,
+      })
+    : null;
   const nextGame = {
     ...game,
     board: boardAfter,
-    bag: game.bag.filter((tile) => !consumedIds.includes(tile.id)),
-    bagCount: game.bag.length - consumedIds.length,
-    currentPlayerId:
-      game.players.find((candidate) => candidate.id !== player.id)?.id ?? null,
+    bag: bagAfter,
+    bagCount: bagAfter.length,
+    status: ended ? ("completed" as const) : game.status,
+    currentPlayerId: ended
+      ? null
+      : (game.players.find((candidate) => candidate.id !== player.id)?.id ??
+        null),
     passStreak: 0,
+    endedReason: ended ? "empty_bag_and_rack" : null,
+    endedBy: ended ? player.id : null,
+    endedAt: ended ? new Date().toISOString() : null,
+    finalResult,
     players: game.players.map((candidate) =>
-      candidate.id === player.id && player.role === "user"
+      candidate.id === player.id
         ? {
             ...candidate,
             score: candidate.score + validation.score,
-            rack: [
-              ...(player.rack ?? []).filter((tile) => !used.has(tile.id)),
-              ...replacements,
-            ],
+            ...(player.role === "user" ? { rack: rackAfter } : {}),
           }
         : candidate,
     ),
@@ -368,6 +457,8 @@ export function submitGuestPracticeAction(
       ...game.turns,
     ],
   };
+  if (finalResult)
+    nextGame.players = applyFinalScores(nextGame.players, finalResult);
   saveGuestPracticeGame(id, nextGame);
   return nextGame;
 }

@@ -81,4 +81,4 @@ the request schema remains explicit and type-safe.
 - No new UI.
 - No opponent account invitations.
 - No realtime subscriptions.
-- No final score adjustment.
+- No final-result presentation; that belongs to the result UI phase.

@@ -17,6 +17,7 @@ export type GameSettlementInput = {
   kind: GameSettlementKind;
   user: SettlementPlayer;
   opponent: SettlementPlayer;
+  resigningPlayerId?: string;
 };
 
 export type GameSettlement = {
@@ -40,10 +41,15 @@ export function settleGameEnd(input: GameSettlementInput): GameSettlement {
   const userUnplayedPoints = rackPoints(input.user.rack);
 
   if (input.kind === "resignation") {
+    const resigningPlayerId =
+      input.resigningPlayerId === input.opponent.id
+        ? input.opponent.id
+        : input.user.id;
     return buildSettlement(input, {
       userScoreAdjustment: 0,
       opponentScoreAdjustment: 0,
-      winnerPlayerId: input.opponent.id,
+      winnerPlayerId:
+        resigningPlayerId === input.user.id ? input.opponent.id : input.user.id,
       isTie: false,
       userUnplayedPoints,
       opponentUnplayedPoints: null,

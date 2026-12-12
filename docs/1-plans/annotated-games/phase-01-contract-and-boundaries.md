@@ -71,8 +71,9 @@ pass_deadlock
 empty_bag_and_rack
 ```
 
-Record `ended_by`, `ended_at`, and the final turn number. Total-score adjustment
-is intentionally deferred, but every play still stores its score delta.
+Record `ended_by`, `ended_at`, the final turn number, and a compact final result.
+Normal settlement deducts the known user rack and credits that value to the
+opponent. Resignation changes no score and awards the win to the other player.
 
 ## First player
 
@@ -101,4 +102,5 @@ tile-draw rule can be added without changing the stored role field.
 - No database migration.
 - No route changes.
 - No visual redesign.
-- No final score adjustment rules.
+- No automatic proof that no legal move exists.
+- No tournament-specific resignation or forfeit rules.

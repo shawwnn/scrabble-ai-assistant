@@ -75,7 +75,8 @@ These are outside the annotated-games release scope. They are not implemented
 or covered by the current release acceptance criteria; deployment does not
 claim support for them.
 
-- Final score adjustments for unplayed tiles.
+- Automatic proof that no legal move exists.
+- Tournament-specific resignation or forfeit rules.
 - Realtime multiplayer synchronization.
 - Challenge rules.
 - Opponent accounts, invitations, and public profiles.

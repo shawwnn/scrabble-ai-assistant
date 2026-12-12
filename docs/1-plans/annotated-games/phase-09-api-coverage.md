@@ -12,6 +12,8 @@ not require a project URL, a service-role key, or seeded production data.
 - Rejection of actions after a game is completed.
 - Warning before the fourth consecutive pass and no persisted turn.
 - Resignation ending the game without creating a normal turn.
+- Terminal actions persisting final scores and the winner without changing
+  resignation scores.
 - Repeated stale submissions leaving exactly one persisted turn.
 
 ## Verification

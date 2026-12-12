@@ -18,7 +18,7 @@ The application does not prove that no legal move exists. Consecutive passes are
 the observable signal. It does not infer an unknown opponent rack or apply
 tournament-specific resignation/forfeit rules.
 
-## Next phase
+## Completed follow-through
 
-Phase 13 will implement the pure settlement helper and its tests without
-connecting persistence or UI.
+Phase 13 added the pure helper, Phase 14 persisted terminal results, Phase 15
+aligned Practice games, and Phase 16 added the shared result presentation.
