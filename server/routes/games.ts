@@ -24,6 +24,7 @@ import {
   playEndsWithEmptyRack,
 } from "../game/action-rules.js";
 import { createTileBag, drawTiles, shuffleTiles } from "../game/tile-bag.js";
+import { settleGameEnd } from "../../shared/game-settlement.js";
 
 const router: Router = Router();
 
@@ -74,6 +75,31 @@ const isRackTile = (value: unknown): value is RackTile => {
   const tile = value as Record<string, unknown>;
   return typeof tile.id === "string" && typeof tile.letter === "string";
 };
+
+function createFinalResult(
+  game: Awaited<ReturnType<typeof loadGame>> & object,
+  kind: "normal" | "resignation",
+  override?: { playerId: string; score: number; rack: RackTile[] | null },
+) {
+  const user = game.players.find((player) => player.role === "user");
+  const opponent = game.players.find((player) => player.role === "opponent");
+  if (!user || !opponent) return null;
+
+  return settleGameEnd({
+    kind,
+    user: {
+      id: user.id,
+      score: override?.playerId === user.id ? override.score : user.score,
+      rack: override?.playerId === user.id ? override.rack : user.rack,
+    },
+    opponent: {
+      id: opponent.id,
+      score:
+        override?.playerId === opponent.id ? override.score : opponent.score,
+      rack: override?.playerId === opponent.id ? override.rack : opponent.rack,
+    },
+  }).result;
+}
 
 /**
  * Older turns may have stored cross-words before the word on the placement
@@ -820,13 +846,14 @@ router.post("/:gameId/actions", async (req, res) => {
         endedReason: "resigned",
         now,
         turnNumber: 0,
+        finalResult: createFinalResult(game, "resignation"),
       });
       return res.json(await loadGame(game.id, currentOwnerId));
     }
 
     if (input.type === "pass") {
       const passStreak = nextPassStreak(game.passStreak);
-      const endsGame = passWouldEndGame(game.passStreak);
+      const endsGame = passWouldEndGame(game.passStreak, bag.length);
       if (endsGame && input.confirmEnd !== true) {
         return res.status(409).json({
           code: "pass_deadlock_warning",
@@ -853,6 +880,7 @@ router.post("/:gameId/actions", async (req, res) => {
         endedReason: endsGame ? "pass_deadlock" : null,
         now,
         turnNumber,
+        finalResult: endsGame ? createFinalResult(game, "normal") : null,
       });
     }
 
@@ -1145,6 +1173,13 @@ router.post("/:gameId/actions", async (req, res) => {
       endedReason: endsGame ? "empty_bag_and_rack" : null,
       now,
       turnNumber,
+      finalResult: endsGame
+        ? createFinalResult(game, "normal", {
+            playerId: player.id,
+            score: player.score + validation.score,
+            rack: rackAfter,
+          })
+        : null,
     });
   } catch (error) {
     console.error("Unable to submit game action", error);

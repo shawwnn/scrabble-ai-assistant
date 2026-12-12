@@ -246,6 +246,7 @@ function fakeSupabase() {
       ended_reason: args.p_ended_reason,
       ended_by: args.p_ended_by,
       ended_at: args.p_ended_at,
+      final_result: args.p_final_result,
     });
     const membership = state.gamePlayers.find(
       (row) =>
@@ -255,6 +256,18 @@ function fakeSupabase() {
       membership.score =
         Number(membership.score ?? 0) + Number(args.p_score ?? 0);
       if (args.p_update_rack) membership.rack = args.p_rack_after;
+    }
+    if (args.p_final_result) {
+      for (const candidate of state.gamePlayers.filter(
+        (row) => row.game_id === args.p_game_id,
+      )) {
+        candidate.score =
+          candidate.player_id === args.p_final_result.userPlayerId
+            ? args.p_final_result.userScore
+            : candidate.player_id === args.p_final_result.opponentPlayerId
+              ? args.p_final_result.opponentScore
+              : candidate.score;
+      }
     }
     if (args.p_action_type !== null)
       state.turns.push({
@@ -295,7 +308,8 @@ function fakeSupabase() {
           error: {
             code: "PGRST202",
             message:
-              "Could not find the function public.record_annotated_game_action with parameter p_hook in the schema cache",
+              "Could not find the function public.record_annotated_game_action " +
+              "with parameter p_hook in the schema cache",
           },
         });
       return recordAtomicAction(args);
@@ -742,6 +756,7 @@ describe("private annotated game routes", () => {
 
   it("warns before the fourth consecutive pass", async () => {
     state.games[0].pass_streak = 3;
+    state.games[0].bag = [];
 
     const response = await request(`/api/games/${gameId}/actions`, {
       type: "pass",
@@ -757,6 +772,7 @@ describe("private annotated game routes", () => {
 
   it("records the confirmed fourth pass as a terminal turn", async () => {
     state.games[0].pass_streak = 3;
+    state.games[0].bag = [];
 
     const response = await request(`/api/games/${gameId}/actions`, {
       type: "pass",
@@ -770,6 +786,14 @@ describe("private annotated game routes", () => {
       ended_reason: "pass_deadlock",
       pass_streak: 4,
     });
+    expect(state.games[0].final_result).toMatchObject({
+      kind: "normal",
+      userScore: -1,
+      opponentScore: 1,
+      winnerPlayerId: opponentPlayerId,
+    });
+    expect(state.gamePlayers[0].score).toBe(-1);
+    expect(state.gamePlayers[1].score).toBe(1);
     expect(state.turns[0]).toMatchObject({
       turn_number: 1,
       action_type: "pass",
@@ -1058,6 +1082,12 @@ describe("private annotated game routes", () => {
       status: "completed",
       ended_reason: "resigned",
       ended_by: userPlayerId,
+    });
+    expect(state.games[0].final_result).toMatchObject({
+      kind: "resignation",
+      winnerPlayerId: opponentPlayerId,
+      userScore: 0,
+      opponentScore: 0,
     });
     expect(state.turns).toHaveLength(0);
   });
