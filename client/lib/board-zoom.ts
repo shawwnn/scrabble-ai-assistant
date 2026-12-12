@@ -1,4 +1,4 @@
-export const BOARD_ZOOM_SCALE = 1.4;
+export const BOARD_ZOOM_SCALE = 1.7;
 
 export type BoardZoomMode = "full" | "focused";
 

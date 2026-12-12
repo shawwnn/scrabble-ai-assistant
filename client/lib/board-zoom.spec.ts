@@ -9,7 +9,7 @@ const square = { left: 10, top: 20, width: 80, height: 80 };
 
 describe("board zoom geometry", () => {
   it("uses the confirmed fixed scale", () => {
-    expect(BOARD_ZOOM_SCALE).toBe(1.4);
+    expect(BOARD_ZOOM_SCALE).toBe(1.7);
   });
 
   it("normalizes a pointer position inside the board", () => {
@@ -18,8 +18,8 @@ describe("board zoom geometry", () => {
 
   it("centers the tapped point in the scaled board", () => {
     expect(getBoardZoomOffset(100, 100, 100, 100, { x: 0.5, y: 0.5 })).toEqual({
-      x: -20,
-      y: -20,
+      x: -35,
+      y: -35,
     });
   });
 
@@ -29,8 +29,8 @@ describe("board zoom geometry", () => {
       y: 0,
     });
     expect(getBoardZoomOffset(100, 100, 100, 100, { x: 1, y: 1 })).toEqual({
-      x: -40,
-      y: -40,
+      x: -70,
+      y: -70,
     });
   });
 });

@@ -185,7 +185,7 @@ alone does not. Desktop uses its existing sidebar and wide results sheet.
 | `fixture` | `FolderOpen`, Menu → Load position | Opens the standard drawer for choosing a reviewed fixture. A populated board or rack requires confirmation. A failed load keeps the selection and shows retry in the drawer. If no fixtures are available, **Load JSON** opens the standard drawer and **Open Fixture Lab** navigates to Fixture Lab. |
 | `keyboard` | `Keyboard`, Menu → Board tools | Opens the standard drawer and returns to the board on dismissal. |
 | `refresh-app` | `RefreshCw`, pull from the upper half of the Manual Board viewport on mobile/tablet or use the desktop header button | At the top of the page, pull down from anywhere in the upper half of the viewport, including the header, preview strip, or non-tile board cells. A gesture that starts on an editable rack or board tile belongs to direct manipulation and must not trigger refresh, including rack-to-board placement. A tap on the navigation button still opens navigation, and a tap on a board cell still selects it. Lift your finger when **Release to refresh** appears. An empty position shows a spinner and reloads. With board tiles, a rack, or a JSON draft, **Cancel** keeps your work and **Refresh app** reloads. If a standalone PWA keeps the same document alive after the reload request, the pull gesture re-arms automatically. The gesture is disabled while Board actions, a drawer, sheet, picker, warning, or confirmation is open. |
-| `board-focus-zoom` | `ZoomIn` / `ZoomOut`, board viewport and its accessible **Zoom board** / **Show full board** control | Available on editable and read-only shared boards; fixed at `1.4×`, with no loading or disabled state. Double-tap any board point to focus there, or use the accessible control to toggle the current mode. It remains active through ordinary board actions and returns to full board when the board page is left or refreshed. A second board double-tap or **Show full board** returns to the same board context; no drawer or nested confirmation is opened. |
+| `board-focus-zoom` | `ZoomIn` / `ZoomOut`, board viewport and its accessible **Zoom board** / **Show full board** control | Available on editable and read-only shared boards; fixed at `1.7×`, with no loading or disabled state. Double-tap any board point to focus there, or use the accessible control to toggle the current mode. It remains active through ordinary board actions and returns to full board when the board page is left or refreshed. A second board double-tap or **Show full board** returns to the same board context; no drawer or nested confirmation is opened. |
 | Blank tile letter | Letter grid, blank-tile dialog | Assign A–Z to the blank. Analyze reopens the dialog if an unassigned blank remains. |
 
 ## Ongoing Game
@@ -576,7 +576,7 @@ for fast tile entry and keep **Browse bag** available for visual selection.
 ### 2026-12-12 — Shared board focus zoom
 
 - Added `board-focus-zoom` to the board action map.
-- Documented the fixed `1.4×` scale, double-tap entry/exit, accessible toggle,
+- Documented the fixed `1.7×` scale, double-tap entry/exit, accessible toggle,
   read-only availability, and return behavior.
 
 ### 2026-12-10 — Tile Bag on Manual Board and every active game row
