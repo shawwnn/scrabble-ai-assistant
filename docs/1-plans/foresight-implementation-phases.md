@@ -68,11 +68,12 @@ Status: started
 - [x] Adapt Manual Board and Ongoing Game tile-bag sources.
 - [x] Add exact favorable-draw probability as a separate primitive.
 - [x] Add the initial Offensive scenario result boundary.
-- [ ] Finalize the result object used by the UI.
+- [x] Finalize the result object used by the UI with current/future scores,
+  probability, bingo-lane evidence, and an explanation.
 
 ### Phase 1 — one-button UI shell
 
-Status: substantially implemented on Manual Board; Ongoing Game remains.
+Status: implemented on Manual Board and Ongoing Game.
 
 Build the smallest visible flow without changing ranking logic:
 
@@ -90,7 +91,7 @@ state.
 
 ### Phase 2 — shared Analyze dependency
 
-Status: implemented for the current Manual Board flow.
+Status: implemented for Manual Board and Ongoing Game through the shared cache.
 
 - Reuse the complete Analyze cache entry when available.
 - Await an identical in-flight Analyze request instead of duplicating it.
@@ -102,7 +103,7 @@ not perform duplicate current-board searches.
 
 ### Phase 3 — projected board and future-play generation
 
-Status: initial bounded implementation.
+Status: initial bounded implementation with derived bingo monitoring.
 
 - Apply a current candidate to a projected board.
 - Calculate its rack leave.
@@ -110,6 +111,8 @@ Status: initial bounded implementation.
 - Draw specific favorable tile sets from the read-only tile state.
 - Generate connected legal future plays with exact coordinates and scores.
 - Preserve bingo and non-bingo continuations.
+- Report analyzed horizontal and vertical bingo routes with explicit bounded
+  coverage metadata.
 
 Gate: every displayed favorable draw has a concrete connected future play, or
 the UI says that no supported continuation was found.
@@ -121,7 +124,8 @@ response modeling is not implemented yet.
 
 ### Phase 4 — probability and scenario evidence
 
-Status: initial probability evidence is implemented for returned scenarios.
+Status: initial probability evidence is implemented for returned scenarios,
+including transparent expected-future ranking values.
 
 - Connect the existing exact favorable-draw probability primitive to each
   generated scenario.
@@ -135,6 +139,8 @@ probability basis.
 
 ### Phase 5 — Offensive ranking
 
+Status: initial transparent ranking and Discovery path implemented.
+
 - Compare immediate score, leave quality, future score, board access, and
   draw probability transparently.
 - Support both Setup and Discovery Offensive Foresight.
@@ -147,6 +153,9 @@ Gate: the six reviewed Offensive fixtures can be explained without a hidden
   opaque score.
 
 ### Phase 6 — validation and performance
+
+Status: fixture contract and focused engine tests implemented; full fixture
+replay and UI/performance validation remain.
 
 - Add fixture-backed tests for current moves, projected boards, draws,
   coordinates, bingos, non-bingos, blanks, and premium access.
