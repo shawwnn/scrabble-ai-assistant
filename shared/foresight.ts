@@ -45,4 +45,5 @@ export type ForesightResponse = {
   status: ForesightScenarioStatus;
   scenarios: ForesightScenario[];
   message?: string;
+  durationMs?: number;
 };

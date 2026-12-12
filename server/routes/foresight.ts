@@ -32,7 +32,9 @@ export const handleForesight: RequestHandler = (req, res) => {
   }
   try {
     const input = parsed.data as unknown as ForesightRequest;
-    res.json(searchForesightScenarios(input, loadDictionary(input.dictionary)));
+    const startedAt = Date.now();
+    const result = searchForesightScenarios(input, loadDictionary(input.dictionary));
+    res.json({ ...result, durationMs: Date.now() - startedAt });
   } catch (error) {
     if (error instanceof DictionaryUnavailableError) {
       res.status(503).json({ error: error.message });

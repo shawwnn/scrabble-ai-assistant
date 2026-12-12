@@ -55,6 +55,7 @@ export default function ForesightPanel({
           <p className="font-semibold text-foreground">{foresightStageCopy[stage]}</p>
           {result?.scenarios.length ? (
             <div className="space-y-2">
+              {result.durationMs !== undefined && <p className="text-xs text-muted-foreground">Calculated in {(result.durationMs / 1000).toFixed(1)}s.</p>}
               {result.scenarios.slice(0, 3).map((scenario, index) => (
                 <div key={`${scenario.currentMove.word}-${scenario.favorableTiles.join("")}-${index}`}>
                   {index > 0 && <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Alternative {index}</p>}
