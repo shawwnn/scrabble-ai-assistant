@@ -248,7 +248,8 @@ such as `3a` and `3b`; do not combine them into a large unreviewed patch.
 - [x] Phase 3a — added `client/lib/board-zoom-gesture.ts`; 44 nonblank code
       lines, no code line over 120 characters, typecheck passed, committed as
       `dd65d16`.
-- [ ] Phase 3b — focused gesture tests.
+- [x] Phase 3b — added four focused gesture tests; all passed and committed as
+      `146c352`.
 - [ ] Phases 4–8 — not started.
 
 ### Verification order
