@@ -411,6 +411,16 @@ describe("private annotated game routes", () => {
     expect(body.games[0].isPinned).toBe(false);
   });
 
+  it("lists completed games separately from ongoing games", async () => {
+    state.games[0].status = "completed";
+
+    const response = await request("/api/games?status=completed");
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.games.map((game: { id: string }) => game.id)).toEqual([gameId]);
+  });
+
   it("updates an owner-scoped game pin", async () => {
     const response = await request(
       `/api/games/${gameId}/pin`,
