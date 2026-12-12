@@ -10,9 +10,10 @@ import AnalysisSuggestions, {
 } from "@/components/analyzer/AnalysisSuggestions";
 import DictionaryWarningDialog from "@/components/DictionaryWarningDialog";
 import { Button } from "@/components/ui/button";
-import { AnalysisRequestError, requestAnalysis } from "@/lib/analyze-api";
+import { AnalysisRequestError } from "@/lib/analyze-api";
 import { waitForAnalyzerWarmup } from "@/lib/analyzer-warmup";
 import { loadWordPlacements } from "@/lib/analyzer-analysis";
+import { requestSharedAnalysis } from "@/lib/shared-analysis-cache";
 import { normalizeRack } from "@/lib/rack";
 import {
   groupKey,
@@ -180,7 +181,7 @@ export default function GameAnalysisPanel({
 
       try {
         await waitForAnalyzerWarmup().catch(() => undefined);
-        const result = await requestAnalysis({
+        const result = await requestSharedAnalysis({
           board: boardToAnalysisInput(board),
           rack: rackLetters,
           dictionaries: ["CSW2024", "NWL2023"],
@@ -385,7 +386,7 @@ export default function GameAnalysisPanel({
                 : Promise.resolve([]);
             }}
             onFilterGroups={(filter: TargetedMoveFilter) =>
-              requestAnalysis({
+              requestSharedAnalysis({
                 board: boardToAnalysisInput(board),
                 rack: data.rack,
                 dictionaries: analyses.map((analysis) => analysis.dictionary),
