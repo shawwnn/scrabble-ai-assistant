@@ -26,6 +26,12 @@ export type GameActionInput = {
   replacementTileIds?: string[];
 };
 
+export type GameBagStateInput = {
+  playerId: string;
+  bagEmptyConfirmed: boolean;
+  expectedLastTurnNumber?: number;
+};
+
 export type GameStatus = "setup" | "ongoing" | "completed";
 
 export type GameEndReason = "resigned" | "pass_deadlock" | "empty_bag_and_rack";

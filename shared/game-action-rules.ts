@@ -6,6 +6,18 @@ export function nextPassStreak(currentPassStreak: number): number {
   );
 }
 
+/**
+ * The persisted game bag is an unseen inventory and can include hidden
+ * opponent tiles. Once the user confirms the physical bag is empty, none of
+ * those unseen tiles may be offered as a draw.
+ */
+export function drawableBagCount(
+  unseenInventoryCount: number,
+  bagEmptyConfirmed: boolean,
+): number {
+  return bagEmptyConfirmed ? 0 : Math.max(0, unseenInventoryCount);
+}
+
 export function passWouldEndGame(
   currentPassStreak: number,
   bagCount = 0,

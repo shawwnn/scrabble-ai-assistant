@@ -33,12 +33,24 @@ describe("Foresight tile-state contract", () => {
     const state = createOngoingGameForesightTileState({
       id: "game-1",
       bag: [tile("a-1", "A"), tile("blank-1", "?", true)],
+      bagEmptyConfirmed: false,
     });
 
     expect(state.source).toBe("ongoing-game");
     expect(state.confidence).toBe("exact");
     expect(state.bagCount).toBe(2);
     expect(state.stateVersion).toBe("game:game-1:?:1|A:1");
+  });
+
+  it("does not expose hidden inventory as drawable tiles after bag confirmation", () => {
+    const state = createOngoingGameForesightTileState({
+      id: "game-1",
+      bag: [tile("a-1", "A"), tile("b-1", "B")],
+      bagEmptyConfirmed: true,
+    });
+
+    expect(state.bagCount).toBe(0);
+    expect(state.remainingTiles).toEqual([]);
   });
 
   it("keeps the fingerprint stable when physical bag order changes", () => {

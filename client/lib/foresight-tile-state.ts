@@ -4,10 +4,7 @@ import type { PersistedGame } from "@/lib/game-api";
 
 export type ForesightTileStateSource = "manual-board" | "ongoing-game";
 
-export type ForesightTileStateConfidence =
-  | "exact"
-  | "derived"
-  | "unavailable";
+export type ForesightTileStateConfidence = "exact" | "derived" | "unavailable";
 
 /**
  * Read-only tile-bag input for Offensive Foresight and its future probability
@@ -22,9 +19,7 @@ export type ForesightTileState = {
 };
 
 function fingerprintLetter(tile: Pick<Tile, "letter" | "wildcard">): string {
-  return tile.wildcard || tile.letter === "?"
-    ? "?"
-    : tile.letter.toUpperCase();
+  return tile.wildcard || tile.letter === "?" ? "?" : tile.letter.toUpperCase();
 }
 
 /**
@@ -82,11 +77,11 @@ export function createManualForesightTileState(
 
 /** Map the persisted Ongoing Game bag without rebuilding or mutating it. */
 export function createOngoingGameForesightTileState(
-  game: Pick<PersistedGame, "id" | "bag">,
+  game: Pick<PersistedGame, "id" | "bag" | "bagEmptyConfirmed">,
 ): ForesightTileState {
   return createAvailableTileState({
     source: "ongoing-game",
-    remainingTiles: game.bag,
+    remainingTiles: game.bagEmptyConfirmed ? [] : game.bag,
     confidence: "exact",
     stateVersion: `game:${game.id}:${getForesightTileFingerprint(game.bag)}`,
   });

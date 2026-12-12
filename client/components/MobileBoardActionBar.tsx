@@ -40,6 +40,7 @@ type MobileBoardTrailingAction = {
   shortLabel?: string;
   showLabelOnDark?: boolean;
   icon: LucideIcon;
+  iconNode?: ReactNode;
   onClick: () => void;
   disabled?: boolean;
   tone?: "default" | "opponent";
@@ -180,13 +181,15 @@ export default function MobileBoardActionBar({
             : "border-border bg-background text-foreground hover:bg-muted",
         )}
       >
-        <TrailingIcon
-          className={cn(
-            "h-5 w-5",
-            action.showLabelOnDark && "dark:h-4 dark:w-4",
-          )}
-          aria-hidden="true"
-        />
+        {action.iconNode ?? (
+          <TrailingIcon
+            className={cn(
+              "h-5 w-5",
+              action.showLabelOnDark && "dark:h-4 dark:w-4",
+            )}
+            aria-hidden="true"
+          />
+        )}
         {!isSingleRow && (
           <span className="min-w-0 truncate">{action.label}</span>
         )}

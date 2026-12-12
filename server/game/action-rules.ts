@@ -1,4 +1,5 @@
 export {
+  drawableBagCount,
   nextPassStreak,
   passWouldEndGame,
   playEndsWithEmptyRack,

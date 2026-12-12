@@ -52,6 +52,7 @@ function freshState(): FakeState {
         current_player_id: userPlayerId,
         board: {},
         bag: [{ id: "bag-a", letter: "A", points: 1 }],
+        bag_empty_confirmed: false,
         pass_streak: 0,
         ended_reason: null,
         ended_by: null,
@@ -608,6 +609,48 @@ describe("private annotated game routes", () => {
     expect(state.turns).toHaveLength(0);
     expect(state.gamePlayers[0].score).toBe(0);
     expect(state.games[0].current_player_id).toBe(userPlayerId);
+  });
+
+  it("allows a short rack when the physical bag is confirmed empty", async () => {
+    state.games[0].bag = [
+      { id: "hidden-a", letter: "A", points: 1 },
+      { id: "hidden-b", letter: "B", points: 3 },
+    ];
+    state.gamePlayers[0].rack = [
+      { id: "rack-a", letter: "A", points: 1 },
+      { id: "rack-t", letter: "T", points: 1 },
+    ];
+    state.games[0].board = {
+      "7,8": { letter: "T", points: 1 },
+    };
+
+    const marked = await request(
+      `/api/games/${gameId}/bag-state`,
+      {
+        playerId: userPlayerId,
+        bagEmptyConfirmed: true,
+        expectedLastTurnNumber: 0,
+      },
+      "PATCH",
+    );
+
+    expect(marked.status).toBe(200);
+    expect(state.games[0].bag_empty_confirmed).toBe(true);
+
+    const response = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: userPlayerId,
+      placements: [{ row: 7, col: 7, tileId: "rack-a", letter: "A" }],
+      manualRack: true,
+      allowUnknownWords: true,
+    });
+
+    expect(response.status).toBe(200);
+    expect(state.games[0].bag).toHaveLength(2);
+    expect(state.gamePlayers[0].rack).toEqual([
+      { id: "rack-t", letter: "T", points: 1 },
+    ]);
+    expect(state.turns).toHaveLength(1);
   });
 
   it("rejects duplicate or foreign rack tiles without changing state", async () => {

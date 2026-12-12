@@ -27,6 +27,7 @@ import AnalysisSuggestions, {
 } from "@/components/analyzer/AnalysisSuggestions";
 import ForesightPanel from "@/components/analyzer/ForesightPanel";
 import DefensiveForesightPanel from "@/components/analyzer/DefensiveForesightPanel";
+import TileBagIcon from "@/components/game/TileBagIcon";
 import ForesightModeSelector from "@/components/analyzer/ForesightModeSelector";
 import type { ForesightPanelStage } from "@/components/analyzer/foresight-panel-model";
 import { useManualAnalysis } from "@/hooks/useManualAnalysis";
@@ -954,8 +955,12 @@ export default function AnalyzerManual() {
                 "border border-border bg-background px-3 text-sm font-semibold",
               ].join(" ")}
               onClick={() => setTileBagOpen(true)}
+              aria-label={`Tile Bag, ${manualInventory.remaining} tiles remaining`}
             >
-              <PackageOpen className="h-4 w-4" aria-hidden="true" />
+              <TileBagIcon
+                count={manualInventory.remaining}
+                className="h-7 w-7"
+              />
               Tile Bag
             </button>
           </form>
@@ -1316,6 +1321,12 @@ export default function AnalyzerManual() {
             id: "tile-bag",
             label: "Tile Bag",
             icon: PackageOpen,
+            iconNode: (
+              <TileBagIcon
+                count={manualInventory.remaining}
+                className="h-8 w-8"
+              />
+            ),
             onClick: () => setTileBagOpen(true),
           },
         ]}

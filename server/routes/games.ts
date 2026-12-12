@@ -5,6 +5,7 @@ import { checkWordsInDictionaries } from "../lib/dictionary.js";
 import type {
   CreateGameInput,
   GameActionInput,
+  GameBagStateInput,
   GameEndReason,
   GameFinalResult,
 } from "@shared/game";
@@ -19,6 +20,7 @@ import { getWordsFromMove } from "../game/words.js";
 import { serializeHookWords } from "../game/hooks.js";
 import type { RequestAuth } from "../auth/request-auth.js";
 import {
+  drawableBagCount,
   nextPassStreak,
   passWouldEndGame,
   playEndsWithEmptyRack,
@@ -47,6 +49,7 @@ type GameRow = {
   ended_by: string | null;
   ended_at: string | null;
   final_result: GameFinalResult | null;
+  bag_empty_confirmed?: boolean | null;
 };
 type GamePlayerRow = {
   player_id: string;
@@ -275,25 +278,39 @@ async function cleanupCreatedGame(gameId: string, playerIds: string[]) {
 }
 
 async function loadGame(gameId: string, currentOwnerId?: string) {
-  const readGame = (includeFinalResult: boolean) => {
+  let includeFinalResult = true;
+  let includeBagEmptyConfirmed = true;
+  const readGame = () => {
     let gameQuery = getSupabase()
       .from("games")
       .select(
         "id,status,dictionary,opponent_name,current_player_id,board,bag," +
           "pass_streak,ended_reason,ended_by,ended_at" +
-          (includeFinalResult ? ",final_result" : ""),
+          (includeFinalResult ? ",final_result" : "") +
+          (includeBagEmptyConfirmed ? ",bag_empty_confirmed" : ""),
       )
       .eq("id", gameId);
     if (currentOwnerId) gameQuery = gameQuery.eq("owner_id", currentOwnerId);
     return gameQuery.maybeSingle();
   };
 
-  let gameResult = await readGame(true);
-  if (
-    gameResult.error &&
-    isMissingColumnError(gameResult.error, "games", "final_result")
-  )
-    gameResult = await readGame(false);
+  let gameResult = await readGame();
+  for (let attempt = 0; gameResult.error && attempt < 2; attempt += 1) {
+    if (
+      includeFinalResult &&
+      isMissingColumnError(gameResult.error, "games", "final_result")
+    ) {
+      includeFinalResult = false;
+    } else if (
+      includeBagEmptyConfirmed &&
+      isMissingColumnError(gameResult.error, "games", "bag_empty_confirmed")
+    ) {
+      includeBagEmptyConfirmed = false;
+    } else {
+      break;
+    }
+    gameResult = await readGame();
+  }
   const { data: gameData, error: gameError } = gameResult;
   if (gameError) throw gameError;
   if (!gameData) return null;
@@ -331,6 +348,7 @@ async function loadGame(gameId: string, currentOwnerId?: string) {
     status: game.status,
     dictionary: game.dictionary,
     currentPlayerId: game.current_player_id,
+    bagEmptyConfirmed: Boolean(game.bag_empty_confirmed),
     passStreak: game.pass_streak,
     endedReason: game.ended_reason,
     endedBy: game.ended_by,
@@ -563,6 +581,7 @@ router.post("/", async (req, res) => {
       current_player_id: firstPlayerId,
       board: {},
       bag: remainingBag,
+      bag_empty_confirmed: false,
     });
     if (gameError) {
       await cleanupCreatedGame(gameId, [userPlayerId, opponentPlayerId]);
@@ -723,6 +742,52 @@ router.post("/:gameId/rack", async (req, res) => {
   }
 });
 
+router.patch("/:gameId/bag-state", async (req, res) => {
+  try {
+    const currentOwnerId = ownerId(res);
+    const game = await loadGame(req.params.gameId, currentOwnerId);
+    if (!game) return res.status(404).json({ error: "Game not found." });
+    if (game.status !== "ongoing")
+      return res.status(409).json({ error: "This game is already completed." });
+
+    const input = (req.body ?? {}) as Partial<GameBagStateInput>;
+    if (!input.playerId || typeof input.bagEmptyConfirmed !== "boolean")
+      return res.status(422).json({
+        error: "A player and physical bag state are required.",
+      });
+    if (game.currentPlayerId !== input.playerId)
+      return res.status(409).json({ error: "It is not this player's turn." });
+    if (
+      input.expectedLastTurnNumber !== undefined &&
+      input.expectedLastTurnNumber !== (game.turns[0]?.turnNumber ?? 0)
+    )
+      return res.status(409).json({ error: "The current turn has changed." });
+
+    const { error } = await getSupabase()
+      .from("games")
+      .update({ bag_empty_confirmed: input.bagEmptyConfirmed })
+      .eq("id", game.id)
+      .eq("owner_id", currentOwnerId)
+      .eq("current_player_id", input.playerId)
+      .eq("status", "ongoing");
+    if (error) {
+      if (isMissingColumnError(error, "games", "bag_empty_confirmed"))
+        return res.status(409).json({
+          code: "bag_state_migration_required",
+          error:
+            "Apply the bag-state migration before confirming the physical bag.",
+        });
+      throw error;
+    }
+    return res.json(await loadGame(game.id, currentOwnerId));
+  } catch (error) {
+    console.error("Unable to update physical bag state", error);
+    return res
+      .status(500)
+      .json({ error: "Unable to update physical bag state." });
+  }
+});
+
 router.get("/:gameId", async (req, res) => {
   try {
     const game = await loadGame(req.params.gameId, ownerId(res));
@@ -840,6 +905,7 @@ router.post("/:gameId/actions", async (req, res) => {
     const bag = Array.isArray(gameState.bag)
       ? (gameState.bag as RackTile[]).filter(isRackTile)
       : [];
+    const drawableBag = game.bagEmptyConfirmed ? [] : bag;
     const nextPlayer =
       game.players.find(
         (candidate) => candidate.turnOrder !== player.turnOrder,
@@ -878,7 +944,10 @@ router.post("/:gameId/actions", async (req, res) => {
 
     if (input.type === "pass") {
       const passStreak = nextPassStreak(game.passStreak);
-      const endsGame = passWouldEndGame(game.passStreak, bag.length);
+      const endsGame = passWouldEndGame(
+        game.passStreak,
+        drawableBagCount(drawableBag.length, game.bagEmptyConfirmed),
+      );
       if (endsGame && input.confirmEnd !== true) {
         return res.status(409).json({
           code: "pass_deadlock_warning",
@@ -919,7 +988,7 @@ router.post("/:gameId/actions", async (req, res) => {
         return res
           .status(422)
           .json({ error: "Exchange between one and seven tiles." });
-      if (bag.length < 7)
+      if (drawableBag.length < 7)
         return res.status(409).json({
           error: "There must be at least seven tiles in the bag to exchange.",
         });
@@ -947,7 +1016,10 @@ router.post("/:gameId/actions", async (req, res) => {
           Boolean(tile),
         );
         if (manualRack) {
-          const replacementCount = Math.min(returned.length, bag.length);
+          const replacementCount = Math.min(
+            returned.length,
+            drawableBag.length,
+          );
           if (replacementTileIds.length !== replacementCount)
             return res.status(409).json({
               code: "replenishment_required",
@@ -959,7 +1031,7 @@ router.post("/:gameId/actions", async (req, res) => {
           if (
             new Set(replacementTileIds).size !== replacementTileIds.length ||
             replacementTileIds.some(
-              (tileId) => !bag.some((tile) => tile.id === tileId),
+              (tileId) => !drawableBag.some((tile) => tile.id === tileId),
             )
           )
             return res.status(422).json({
@@ -967,7 +1039,7 @@ router.post("/:gameId/actions", async (req, res) => {
               error: "Every replacement tile must come from the tile bag.",
             });
           const replacements = replacementTileIds.map((tileId) =>
-            bag.find((tile) => tile.id === tileId),
+            drawableBag.find((tile) => tile.id === tileId),
           ) as RackTile[];
           rackAfter = [
             ...knownRack.filter((tile) => !tileIds.includes(tile.id)),
@@ -978,13 +1050,13 @@ router.post("/:gameId/actions", async (req, res) => {
             ...returned,
           ]);
         } else {
-          const exchangedBag = shuffleTiles([...bag, ...returned]);
+          const exchangedBag = shuffleTiles([...drawableBag, ...returned]);
           const draw = drawTiles(exchangedBag, returned.length);
           rackAfter = [
             ...knownRack.filter((tile) => !tileIds.includes(tile.id)),
             ...draw.drawn,
           ];
-          bagAfter = draw.remaining;
+          bagAfter = game.bagEmptyConfirmed ? bag : draw.remaining;
         }
         move = {
           tileIds,
@@ -992,7 +1064,8 @@ router.post("/:gameId/actions", async (req, res) => {
           ...(manualRack
             ? {
                 drawn: replacementTileIds.map(
-                  (tileId) => bag.find((tile) => tile.id === tileId)?.letter,
+                  (tileId) =>
+                    drawableBag.find((tile) => tile.id === tileId)?.letter,
                 ),
               }
             : {
@@ -1136,7 +1209,7 @@ router.post("/:gameId/actions", async (req, res) => {
     let rackAfter: RackTile[] | null = null;
     if (knownRack) {
       if (manualRack) {
-        const replacementCount = Math.min(usedTileIds.size, bag.length);
+        const replacementCount = Math.min(usedTileIds.size, drawableBag.length);
         if (replacementTileIds.length !== replacementCount)
           return res.status(409).json({
             code: "replenishment_required",
@@ -1148,7 +1221,7 @@ router.post("/:gameId/actions", async (req, res) => {
         if (
           new Set(replacementTileIds).size !== replacementTileIds.length ||
           replacementTileIds.some(
-            (tileId) => !bag.some((tile) => tile.id === tileId),
+            (tileId) => !drawableBag.some((tile) => tile.id === tileId),
           )
         )
           return res.status(422).json({
@@ -1156,7 +1229,7 @@ router.post("/:gameId/actions", async (req, res) => {
             error: "Every replacement tile must come from the tile bag.",
           });
         const replacements = replacementTileIds.map((tileId) =>
-          bag.find((tile) => tile.id === tileId),
+          drawableBag.find((tile) => tile.id === tileId),
         ) as RackTile[];
         rackAfter = [
           ...knownRack.filter((tile) => !usedTileIds.has(tile.id)),
@@ -1164,18 +1237,18 @@ router.post("/:gameId/actions", async (req, res) => {
         ];
         bagAfter = bag.filter((tile) => !replacementTileIds.includes(tile.id));
       } else {
-        const draw = drawTiles(bag, usedTileIds.size);
+        const draw = drawTiles(drawableBag, usedTileIds.size);
         rackAfter = [
           ...knownRack.filter((tile) => !usedTileIds.has(tile.id)),
           ...draw.drawn,
         ];
-        bagAfter = draw.remaining;
+        bagAfter = game.bagEmptyConfirmed ? bag : draw.remaining;
       }
     } else if (usedTileIds.size) {
       bagAfter = bag.filter((tile) => !usedTileIds.has(tile.id));
     }
     const endsGame = playEndsWithEmptyRack(
-      bagAfter.length,
+      drawableBagCount(bagAfter.length, game.bagEmptyConfirmed),
       rackAfter?.length ?? null,
       input.observedRackEmpty === true,
     );

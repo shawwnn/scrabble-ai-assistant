@@ -49,6 +49,12 @@ The static Scrabble rules are also centralized in `shared/tiles.ts`. Both the
 server bag generator and the legacy prototype helpers use its tile
 distribution and point values; neither maintains a second tile definition.
 
+Because unseen inventory can include hidden opponent tiles, the game also
+stores a separate `bag_empty_confirmed` flag. When the user confirms that the
+physical bag is empty, unseen tiles remain visible for observed opponent-play
+validation but are no longer offered as user replacements or counted for
+empty-bag endgame rules.
+
 ## UI surfaces
 
 - Desktop: `Tile Bag` button in the ongoing-game Turn actions panel during the
@@ -71,7 +77,12 @@ distribution and point values; neither maintains a second tile definition.
   move.
 - Full-color unseen tiles remain the only selectable tiles in reusable picker
   flows; seen board/rack tiles are disabled.
-- The viewer does not add a new API route or database table.
+- The viewer uses the persisted bag-state action and the additive
+  `bag_empty_confirmed` column; it does not mutate the unseen tile list when
+  the physical bag is marked empty.
+- The **Mark physical bag empty** action is reversible and persists the
+  physical draw state separately from the unseen inventory. It is available
+  from the Tile Bag viewer and the Ongoing Game action menu.
 
 ## Realtime boundary
 

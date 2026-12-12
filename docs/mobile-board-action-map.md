@@ -20,13 +20,13 @@ This is a design and implementation map, not a replacement for automated tests. 
 
 ## Responsive rules
 
-| Page             | Mobile action bar                                                  | Desktop behavior                                     | Rack position                                    |
-| ---------------- | ------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------ |
+| Page             | Mobile action bar                                                        | Desktop behavior                                     | Rack position                                    |
+| ---------------- | ------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------ |
 | Manual Board     | Shown below `lg` (`< 1024px`); all mobile modals use the Drawer standard | Sidebar controls; results open in a wide right sheet | Below board on mobile/tablet; sidebar on desktop |
-| Ongoing Game     | Shown below `xl` (`< 1280px`)                                      | Existing desktop turn-actions panel remains          | Below board in the board flow                    |
-| Reference Games  | Existing responsive controls                                       | No shared action bar yet                             | Below board                                      |
-| Analysis Results | Existing responsive controls                                       | No shared action bar yet                             | Below board                                      |
-| Fixture Lab      | Existing responsive controls                                       | No shared action bar yet                             | Below board when a fixture is loaded             |
+| Ongoing Game     | Shown below `xl` (`< 1280px`)                                            | Existing desktop turn-actions panel remains          | Below board in the board flow                    |
+| Reference Games  | Existing responsive controls                                             | No shared action bar yet                             | Below board                                      |
+| Analysis Results | Existing responsive controls                                             | No shared action bar yet                             | Below board                                      |
+| Fixture Lab      | Existing responsive controls                                             | No shared action bar yet                             | Below board when a fixture is loaded             |
 
 The Ongoing Game mobile action bar is a single persistent row. On the user's
 turn it shows icon-only `Menu`, `Analyze`/`Results`, `Submit`/`Draw N`, and
@@ -71,29 +71,29 @@ their existing right-side sheet.
 
 Icons are rendered as SVGs through `lucide-react`. The icon should communicate the action without replacing the text label.
 
-| Icon             | Meaning                             |
-| ---------------- | ----------------------------------- |
-| `Menu`           | Open grouped board actions          |
-| `Sparkles`       | Analyze or request a recommendation |
-| `ShieldAlert`    | Request Defensive Foresight warnings |
-| `Check`          | Submit or confirm a completed move  |
-| `Hand`           | Pick or place a tile                |
-| `RotateCcw`      | Undo, clear, or pass                |
-| `Shuffle`        | Reorder the current rack            |
-| `ArrowLeftRight` | Exchange tiles                      |
-| `PackageOpen`    | Open the tile bag or pick tiles     |
-| `FolderOpen`     | Load a fixture or saved position    |
-| `Clipboard`      | Paste or load JSON                  |
-| `Keyboard`       | Keyboard and hotkey controls        |
-| `RefreshCw`      | Pull down to refresh the Manual Board |
+| Icon                 | Meaning                               |
+| -------------------- | ------------------------------------- |
+| `Menu`               | Open grouped board actions            |
+| `Sparkles`           | Analyze or request a recommendation   |
+| `ShieldAlert`        | Request Defensive Foresight warnings  |
+| `Check`              | Submit or confirm a completed move    |
+| `Hand`               | Pick or place a tile                  |
+| `RotateCcw`          | Undo, clear, or pass                  |
+| `Shuffle`            | Reorder the current rack              |
+| `ArrowLeftRight`     | Exchange tiles                        |
+| `PackageOpen`        | Open the tile bag or pick tiles       |
+| `FolderOpen`         | Load a fixture or saved position      |
+| `Clipboard`          | Paste or load JSON                    |
+| `Keyboard`           | Keyboard and hotkey controls          |
+| `RefreshCw`          | Pull down to refresh the Manual Board |
 | `ZoomIn` / `ZoomOut` | Enter or leave fixed board focus zoom |
-| `Palette`        | Letter palette                      |
-| `Clock3`         | Saved turns or history              |
-| `BookOpen`       | Review a previous or next turn      |
-| `Eye`            | Return to the current/latest board  |
-| `Trash2`         | Resign or delete                    |
-| `ArrowLeft`      | Return from a nested action group   |
-| `ChevronRight`   | Enter a nested action group         |
+| `Palette`            | Letter palette                        |
+| `Clock3`             | Saved turns or history                |
+| `BookOpen`           | Review a previous or next turn        |
+| `Eye`                | Return to the current/latest board    |
+| `Trash2`             | Resign or delete                      |
+| `ArrowLeft`          | Return from a nested action group     |
+| `ChevronRight`       | Enter a nested action group           |
 
 ## Manual Board
 
@@ -181,23 +181,23 @@ alone does not. Desktop uses its existing sidebar and wide results sheet.
 
 ### Manual Board actions
 
-| Action ID | Icon and surface | Availability, nested flow, and return |
-| --- | --- | --- |
-| `edit-rack` | `Keyboard`, primary when rack is empty and Menu → Build this position. **Edit rack** also appears beside a filled rack. | Opens the standard Manual Board drawer. Type or paste letters, use `?` for a blank, and choose **Use rack** to apply. Tap or swipe down on the handle to return to the board. |
-| `quick-place` | `Hand`, Menu → Build this position | Opens the standard Manual Board drawer with A–Z, blanks, typing, undo, and clear selection. Undo requires a placement, and Clear requires a selected tile. Pick a tile to return to the board, then tap a square. Tap or swipe down on the handle to dismiss. |
-| `clear-board` | `RotateCcw`, Menu → Build this position and desktop sidebar | Disabled without board tiles or while analyzing. Confirm or cancel. Confirmation clears the board and keeps the source rack. |
-| `analyze` | `Sparkles`, action bar and desktop sidebar | A nonempty rack is required. Opens compact points-first results on mobile/tablet and a right sheet on desktop. Analysis shows a spinner. A dictionary warning offers **Analyze anyway** or **Go back**. A result with no plays offers **Edit rack** on mobile. |
-| `foresight` | `Sparkles` or `ShieldAlert`, desktop sidebar, compact action bar, and inline panel on Manual Board | The mode selector chooses Offensive or Defensive. Offensive is enabled after a completed Analyze result matches the current board and rack. Defensive also requires a selected analyzed placement. Disabled state explains the missing prerequisite; loading uses **Thinking**. Each mode opens its own result surface and can collapse back to the board. A board/rack edit clears both results, and an in-flight result is discarded if the position changes. The panel is non-modal, so pull-to-refresh remains available from a non-interactive page surface. |
-| `manual-results` | `ArrowLeft`, primary action bar and Menu | Reopens saved results; dismiss returns to board. |
-| `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, placement strip | Available when multiple placements are loaded. Same-board return with updated placement, score, and remaining rack. |
-| `clear-placement-preview` | `X` and **Clear** in the action bar; **Clear preview** on desktop | Available during a preview, including loading, error, and single-placement states. Returns to the source board and rack while keeping cached results. |
-| `load-json` | `Clipboard`, action bar button | Opens the JSON drawer for review before applying a position. |
-| `tile-bag` | `PackageOpen`, rightmost action bar button and desktop sidebar | Opens read-only unseen/seen inventory. |
-| `fixture` | `FolderOpen`, Menu → Load position | Opens the standard drawer for choosing a reviewed fixture. A populated board or rack requires confirmation. A failed load keeps the selection and shows retry in the drawer. If no fixtures are available, **Load JSON** opens the standard drawer and **Open Fixture Lab** navigates to Fixture Lab. |
-| `keyboard` | `Keyboard`, Menu → Board tools | Opens the standard drawer and returns to the board on dismissal. |
-| `refresh-app` | `RefreshCw`, pull from the upper half of the Manual Board viewport on mobile/tablet or use the desktop header button | At the top of the page, pull down from anywhere in the upper half of the viewport, including the header, preview strip, or non-tile board cells. A gesture that starts on an editable rack or board tile belongs to direct manipulation and must not trigger refresh, including rack-to-board placement. A tap on the navigation button still opens navigation, and a tap on a board cell still selects it. Lift your finger when **Release to refresh** appears. An empty position shows a spinner and reloads. With board tiles, a rack, or a JSON draft, **Cancel** keeps your work and **Refresh app** reloads. If a standalone PWA keeps the same document alive after the reload request, the pull gesture re-arms automatically. The gesture is disabled while Board actions, a drawer, sheet, picker, warning, or confirmation is open; the non-modal Foresight panel does not disable it. |
-| `board-focus-zoom` | `ZoomIn` / `ZoomOut`, board viewport and its accessible **Zoom board** / **Show full board** control | Available on editable and read-only shared boards; fixed at `1.7×`, with no loading or disabled state. Double-tap any board point to focus there, or use the accessible control to toggle the current mode. While focused, swipe up/left/down/right to crawl across the board; clamping keeps the board inside its viewport. Empty cells and read-only placed tiles are touch surfaces. It remains active through ordinary board actions and returns to full board when the board page is left or refreshed. A second board double-tap or **Show full board** returns to the same board context; no drawer or nested confirmation is opened. |
-| Blank tile letter | Letter grid, blank-tile dialog | Assign A–Z to the blank. Analyze reopens the dialog if an unassigned blank remains. |
+| Action ID                              | Icon and surface                                                                                                        | Availability, nested flow, and return                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `edit-rack`                            | `Keyboard`, primary when rack is empty and Menu → Build this position. **Edit rack** also appears beside a filled rack. | Opens the standard Manual Board drawer. Type or paste letters, use `?` for a blank, and choose **Use rack** to apply. Tap or swipe down on the handle to return to the board.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `quick-place`                          | `Hand`, Menu → Build this position                                                                                      | Opens the standard Manual Board drawer with A–Z, blanks, typing, undo, and clear selection. Undo requires a placement, and Clear requires a selected tile. Pick a tile to return to the board, then tap a square. Tap or swipe down on the handle to dismiss.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `clear-board`                          | `RotateCcw`, Menu → Build this position and desktop sidebar                                                             | Disabled without board tiles or while analyzing. Confirm or cancel. Confirmation clears the board and keeps the source rack.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `analyze`                              | `Sparkles`, action bar and desktop sidebar                                                                              | A nonempty rack is required. Opens compact points-first results on mobile/tablet and a right sheet on desktop. Analysis shows a spinner. A dictionary warning offers **Analyze anyway** or **Go back**. A result with no plays offers **Edit rack** on mobile.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `foresight`                            | `Sparkles` or `ShieldAlert`, desktop sidebar, compact action bar, and inline panel on Manual Board                      | The mode selector chooses Offensive or Defensive. Offensive is enabled after a completed Analyze result matches the current board and rack. Defensive also requires a selected analyzed placement. Disabled state explains the missing prerequisite; loading uses **Thinking**. Each mode opens its own result surface and can collapse back to the board. A board/rack edit clears both results, and an in-flight result is discarded if the position changes. The panel is non-modal, so pull-to-refresh remains available from a non-interactive page surface.                                                                                                                                                                                                                                                                                                                                  |
+| `manual-results`                       | `ArrowLeft`, primary action bar and Menu                                                                                | Reopens saved results; dismiss returns to board.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, placement strip                                                                          | Available when multiple placements are loaded. Same-board return with updated placement, score, and remaining rack.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `clear-placement-preview`              | `X` and **Clear** in the action bar; **Clear preview** on desktop                                                       | Available during a preview, including loading, error, and single-placement states. Returns to the source board and rack while keeping cached results.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `load-json`                            | `Clipboard`, action bar button                                                                                          | Opens the JSON drawer for review before applying a position.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `tile-bag`                             | `PackageOpen`, rightmost action bar button and desktop sidebar                                                          | Opens read-only unseen/seen inventory.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `fixture`                              | `FolderOpen`, Menu → Load position                                                                                      | Opens the standard drawer for choosing a reviewed fixture. A populated board or rack requires confirmation. A failed load keeps the selection and shows retry in the drawer. If no fixtures are available, **Load JSON** opens the standard drawer and **Open Fixture Lab** navigates to Fixture Lab.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `keyboard`                             | `Keyboard`, Menu → Board tools                                                                                          | Opens the standard drawer and returns to the board on dismissal.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `refresh-app`                          | `RefreshCw`, pull from the upper half of the Manual Board viewport on mobile/tablet or use the desktop header button    | At the top of the page, pull down from anywhere in the upper half of the viewport, including the header, preview strip, or non-tile board cells. A gesture that starts on an editable rack or board tile belongs to direct manipulation and must not trigger refresh, including rack-to-board placement. A tap on the navigation button still opens navigation, and a tap on a board cell still selects it. Lift your finger when **Release to refresh** appears. An empty position shows a spinner and reloads. With board tiles, a rack, or a JSON draft, **Cancel** keeps your work and **Refresh app** reloads. If a standalone PWA keeps the same document alive after the reload request, the pull gesture re-arms automatically. The gesture is disabled while Board actions, a drawer, sheet, picker, warning, or confirmation is open; the non-modal Foresight panel does not disable it. |
+| `board-focus-zoom`                     | `ZoomIn` / `ZoomOut`, board viewport and its accessible **Zoom board** / **Show full board** control                    | Available on editable and read-only shared boards; fixed at `1.7×`, with no loading or disabled state. Double-tap any board point to focus there, or use the accessible control to toggle the current mode. While focused, swipe up/left/down/right to crawl across the board; clamping keeps the board inside its viewport. Empty cells and read-only placed tiles are touch surfaces. It remains active through ordinary board actions and returns to full board when the board page is left or refreshed. A second board double-tap or **Show full board** returns to the same board context; no drawer or nested confirmation is opened.                                                                                                                                                                                                                                                       |
+| Blank tile letter                      | Letter grid, blank-tile dialog                                                                                          | Assign A–Z to the blank. Analyze reopens the dialog if an unassigned blank remains.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ## Ongoing Game
 
@@ -235,6 +235,8 @@ Submit play ✓
     │   ├── Pick from bag
     │   │   ├── Select tiles
     │   │   └── Place on my rack
+    │   ├── Mark physical bag empty / Reopen physical bag
+    │   │   └── Confirm empty bag
     │   └── Type replacement tiles
     │       ├── Type or paste the drawn letters
     │       ├── Browse bag
@@ -343,6 +345,12 @@ Menu → Rack actions:
   action is available in the desktop Turn actions panel, on every active
   user-turn row, and beside **Type tiles** on the opponent row. The inventory
   is read-only.
+- `physical-bag-state` (`PackageOpen`, Menu → Tiles & bag and the Tile Bag
+  viewer) records whether the user has confirmed that the real physical bag is
+  empty. Marking empty opens an explicit confirmation. When confirmed, hidden
+  opponent tiles remain visible as unseen inventory but cannot be drawn by the
+  user; the user may reopen the bag if the observation was incorrect. The
+  action is disabled while saving, during replay, and after the game ends.
 - `Tile swap` (`tile-swap`) opens the exchange dialog from the mobile/tablet
   `Rack actions` menu during the user's turn; disabled while a move is pending
   or the rack is empty. The desktop Turn actions panel remains unchanged.
@@ -385,23 +393,23 @@ These actions are part of the board/rack interaction rather than the grouped men
 
 ### Ongoing Game dialogs and return paths
 
-| Flow                          | Nested actions                                                                                                                                                      | Return path                                                                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Tile picker sheet             | Type, choose A–Z/?, undo, clear                                                                                                                                     | Close sheet → board                                                                                                           |
-| Board actions drawer or sheet | Choose a group, open an enabled action, or use `Return to board`                                                                                                    | Group back arrow → all Board actions; dismiss or `Return to board` → board                                                    |
-| Analysis drawer or sheet      | Analyze, `Reanalyze`, select move, load placements, filters, `Back to results`                                                                                      | Dismiss → board; `Back to results` reopens saved results without rerunning analysis                                           |
-| Exchange dialog               | Select rack tiles, exchange                                                                                                                                         | Confirm or close → board                                                                                                      |
-| Opponent play confirmation    | Keep editing or submit the observed play                                                                                                                            | Submit → saved turn and user's turn; keep editing → board                                                                     |
-| Type tiles sheet | Type or paste letters, review the rack preview, use the tiles or save the move. The sheet shows the active turn and whether it edits **Your rack** or **Opponent’s played tiles**. **Browse bag** opens the tile grid. | **Use these tiles**, **Continue to placement**, **Save play & end turn**, or dismiss → board. Dismissing keeps the draft for the same turn. |
-| Bag picker                    | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow                                                | Confirm or close → board                                                                                                      |
-| Tile bag viewer               | Scroll read-only inventory. On mobile, drag the handle to resize.                                                                                                   | Dismiss the drawer or close the right-side sheet → board                                                                      |
-| Replenishment sheet | Enter or browse for the full replacement count, then save the play and draw together. | Save advances the turn. In the direct flow, **Back to board** or dismissal returns to the editable move. |
-| Dictionary warning | Continue after checking an unrecognized word, or go back. | Continue saves with the entered replacements or proceeds to replenishment if they are still needed. Go back restores the open picker or the board. |
-| Pass warning                  | Keep editing or continue/end game                                                                                                                                   | Choice → board/game state                                                                                                     |
-| Resign confirmation           | Keep playing or resign                                                                                                                                              | Choice → board/game state                                                                                                     |
-| Saved turns dialog            | Tap a saved turn                                                                                                                                                    | Selected turn → board review                                                                                                  |
-| Delete confirmation           | Cancel or confirm delete                                                                                                                                            | Cancel → game; confirm → games/history list                                                                                   |
-| Blank tile dialog             | Choose the blank tile's letter                                                                                                                                      | Selection closes dialog → board                                                                                               |
+| Flow                          | Nested actions                                                                                                                                                                                                         | Return path                                                                                                                                        |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tile picker sheet             | Type, choose A–Z/?, undo, clear                                                                                                                                                                                        | Close sheet → board                                                                                                                                |
+| Board actions drawer or sheet | Choose a group, open an enabled action, or use `Return to board`                                                                                                                                                       | Group back arrow → all Board actions; dismiss or `Return to board` → board                                                                         |
+| Analysis drawer or sheet      | Analyze, `Reanalyze`, select move, load placements, filters, `Back to results`                                                                                                                                         | Dismiss → board; `Back to results` reopens saved results without rerunning analysis                                                                |
+| Exchange dialog               | Select rack tiles, exchange                                                                                                                                                                                            | Confirm or close → board                                                                                                                           |
+| Opponent play confirmation    | Keep editing or submit the observed play                                                                                                                                                                               | Submit → saved turn and user's turn; keep editing → board                                                                                          |
+| Type tiles sheet              | Type or paste letters, review the rack preview, use the tiles or save the move. The sheet shows the active turn and whether it edits **Your rack** or **Opponent’s played tiles**. **Browse bag** opens the tile grid. | **Use these tiles**, **Continue to placement**, **Save play & end turn**, or dismiss → board. Dismissing keeps the draft for the same turn.        |
+| Bag picker                    | Select inventory tiles, place/use selected tiles; opponent mode can mark the observed rack empty in the desktop flow                                                                                                   | Confirm or close → board                                                                                                                           |
+| Tile bag viewer               | Scroll read-only inventory. On mobile, drag the handle to resize.                                                                                                                                                      | Dismiss the drawer or close the right-side sheet → board                                                                                           |
+| Replenishment sheet           | Enter or browse for the full replacement count, then save the play and draw together.                                                                                                                                  | Save advances the turn. In the direct flow, **Back to board** or dismissal returns to the editable move.                                           |
+| Dictionary warning            | Continue after checking an unrecognized word, or go back.                                                                                                                                                              | Continue saves with the entered replacements or proceeds to replenishment if they are still needed. Go back restores the open picker or the board. |
+| Pass warning                  | Keep editing or continue/end game                                                                                                                                                                                      | Choice → board/game state                                                                                                                          |
+| Resign confirmation           | Keep playing or resign                                                                                                                                                                                                 | Choice → board/game state                                                                                                                          |
+| Saved turns dialog            | Tap a saved turn                                                                                                                                                                                                       | Selected turn → board review                                                                                                                       |
+| Delete confirmation           | Cancel or confirm delete                                                                                                                                                                                               | Cancel → game; confirm → games/history list                                                                                                        |
+| Blank tile dialog             | Choose the blank tile's letter                                                                                                                                                                                         | Selection closes dialog → board                                                                                                                    |
 
 ### How to test on a phone
 
@@ -412,42 +420,42 @@ follow **#1 → #3 → #2**. The draw check ends the turn.
 #### 1. Finish a partial rack
 
 - [ ] Tap **Add 7 tiles**, enter `PAI`, and tap **Use these tiles**. The three letters
-  should appear on your rack.
+      should appear on your rack.
 - [ ] Check that the main button says **Add 4 tiles**, **Analyze** is disabled,
-  and the action bar tells you to finish your rack before playing.
+      and the action bar tells you to finish your rack before playing.
 - [ ] Tap **Add 4 tiles**, enter `NTED`, and tap **Use these tiles**. The rack should
-  show seven tiles and **Analyze** should become available.
+      show seven tiles and **Analyze** should become available.
 - [ ] If you have a separate endgame with an empty bag and a short rack,
-  confirm you can still analyze, preview a legal move, and submit it.
+      confirm you can still analyze, preview a legal move, and submit it.
 
 #### 2. Open replacement entry directly
 
 - [ ] With `PAINTED` in your rack, use **Analyze** to preview **DEPAINT**
-  on the empty board if you need to stage the move. Tap **Draw 7**. The
-  replacement picker should open immediately. The score and turn should stay
-  pending.
+      on the empty board if you need to stage the move. Tap **Draw 7**. The
+      replacement picker should open immediately. The score and turn should stay
+      pending.
 - [ ] Tap **Back to board**. The draft should still be on the board and
-  editable, and it should still be **Your Turn**.
+      editable, and it should still be **Your Turn**.
 - [ ] Tap **Draw 7** again. Type `OUGSBLC`, or use **Browse bag** and tap
-  those seven letters. Check that the rack preview shows the selected tiles
-  and **Save play & end turn** becomes available.
+      those seven letters. Check that the rack preview shows the selected tiles
+      and **Save play & end turn** becomes available.
 - [ ] Tap **Save play & end turn**. Confirm **DEPAINT** and its score were
-  recorded, the seven new tiles are on your rack, and it is now the
-  opponent's turn.
+      recorded, the seven new tiles are on your rack, and it is now the
+      opponent's turn.
 
 #### 3. Read and preview moves on a phone
 
 - [ ] On the fresh turn with `PAINTED` ready, tap **Analyze**. Confirm
-  **Points ↓** is selected and scores run from highest to lowest within each
-  dictionary.
+      **Points ↓** is selected and scores run from highest to lowest within each
+      dictionary.
 - [ ] Check that the word, score, board position, and **Preview** fit on the
-  screen without sideways scrolling.
+      screen without sideways scrolling.
 - [ ] Tap **Preview** for **DEPAINT**. The results should close and the word
-  should appear on the board as an editable draft.
+      should appear on the board as an editable draft.
 - [ ] Tap **Back to results**, open the numbered chevron for **DEPAINT**, and
-  preview a placement with a different location or direction. Confirm the
-  board matches the position you chose and the placement arrows still let
-  you try other positions.
+      preview a placement with a different location or direction. Confirm the
+      board matches the position you chose and the placement arrows still let
+      you try other positions.
 
 ## Other Board Pages
 
@@ -548,11 +556,11 @@ It runs through **Add 7 tiles → Use these tiles → Analyze → Preview → Dr
 Save play & end turn**. Record typing time and optional
 comparisons separately from the tap count.
 
-| Finding | Design principle |
-| --- | --- |
-| A partial rack could reach a draft it could not submit. The reason was hidden on the phone. | Make the valid next step visible and specific. **Add 4 tiles** shows what to do, and **Analyze** waits until the rack is ready. A short rack remains playable when the bag is empty. |
-| **Submit** returned the player to the board to find a second replacement button. | Name the button for what it opens. **Draw 7** opens entry directly. **Save play & end turn** records the play and draw together after review. |
-| The move table needed sideways scrolling, and the player had to select a score sort. | Put the information needed for a decision in one phone-width row. Start with highest points in Ongoing Game, show the board position, and give **Preview** a visible label. Keep other placements reachable from the row and the board. |
+| Finding                                                                                     | Design principle                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A partial rack could reach a draft it could not submit. The reason was hidden on the phone. | Make the valid next step visible and specific. **Add 4 tiles** shows what to do, and **Analyze** waits until the rack is ready. A short rack remains playable when the bag is empty.                                                    |
+| **Submit** returned the player to the board to find a second replacement button.            | Name the button for what it opens. **Draw 7** opens entry directly. **Save play & end turn** records the play and draw together after review.                                                                                           |
+| The move table needed sideways scrolling, and the player had to select a score sort.        | Put the information needed for a decision in one phone-width row. Start with highest points in Ongoing Game, show the board position, and give **Preview** a visible label. Keep other placements reachable from the row and the board. |
 
 Keep the board above the rack, one-tap analysis, editable previews, and
 **Back to results** with the chosen sort and selections intact. Use typing
@@ -561,36 +569,36 @@ for fast tile entry and keep **Browse bag** available for visual selection.
 ### Checklist for the next change
 
 - [ ] **Trace a real turn.** Write down the starting state and the point when
-  the turn is saved. Count required taps, entries, scrolls, and waits
-  separately. Mark optional comparisons and record a baseline for the same
-  fixture.
+      the turn is saved. Count required taps, entries, scrolls, and waits
+      separately. Mark optional comparisons and record a baseline for the same
+      fixture.
 - [ ] **Make the next tap obvious.** Show one labeled primary action based on
-  the current state. Put the reason and a recovery action next to anything
-  blocking progress. Test empty, partial, and ready racks.
+      the current state. Put the reason and a recovery action next to anything
+      blocking progress. Test empty, partial, and ready racks.
 - [ ] **Remove avoidable handoffs.** Open the required picker or result from
-  the board in one tap. Check where every menu, sheet, and warning returns
-  the player after success or dismissal.
+      the board in one tap. Check where every menu, sheet, and warning returns
+      the player after success or dismissal.
 - [ ] **Fit the decision to the screen.** Check the word, score, position, and
-  preview action at the narrowest supported phone width. Make alternate
-  choices easy to reach, with touch targets around 44 px where practical.
+      preview action at the narrowest supported phone width. Make alternate
+      choices easy to reach, with touch targets around 44 px where practical.
 - [ ] **Keep the board editable until the save.** Preview the exact selected
-  placement. Check that going back lets you edit the draft, and reopening
-  results restores the sort and selection. Placement arrows should update
-  the board using the placements already loaded.
+      placement. Check that going back lets you edit the draft, and reopening
+      results restores the sort and selection. Placement arrows should update
+      the board using the placements already loaded.
 - [ ] **Make the save clear and recoverable.** Show the final save with the
-  rack preview. Show a saving state and disable repeat saves. Preserve the
-  play and still-valid entries after a failed save. Check a retry, a dictionary
-  warning, and a bag that changes before saving. After success, verify that the
-  board, score, rack, and next player agree.
+      rack preview. Show a saving state and disable repeat saves. Preserve the
+      play and still-valid entries after a failed save. Check a retry, a dictionary
+      warning, and a bag that changes before saving. After success, verify that the
+      board, score, rack, and next player agree.
 - [ ] **Check requests separately from taps.** For a normal drafted play,
-  verify that opening the draw picker sends zero turn-save requests and that
-  the final save sends one. Keep validation on the server and load placement
-  details when needed.
+      verify that opening the draw picker sends zero turn-save requests and that
+      the final save sends one. Keep validation on the server and load placement
+      details when needed.
 - [ ] **Verify and document the change.** Replay the same turn at 320 px and
-  390 px and on a physical phone with the keyboard open. Check the empty-bag
-  and opponent-turn paths, and spot-check the desktop layout. Record the
-  device, tap count, any remaining friction, and the matching action-map
-  entry.
+      390 px and on a physical phone with the keyboard open. Check the empty-bag
+      and opponent-turn paths, and spot-check the desktop layout. Record the
+      device, tap count, any remaining friction, and the matching action-map
+      entry.
 
 ## Changelog
 

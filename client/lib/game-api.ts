@@ -4,6 +4,7 @@ import {
   deleteGuestPracticeGame,
   listGuestPracticeGames,
   loadGuestPracticeGame,
+  setGuestPracticeGameBagState,
   setGuestPracticeGameRack,
   submitGuestPracticeAction,
 } from "./guest-practice-games";
@@ -11,6 +12,7 @@ import type { BoardTile } from "@/lib/game-data";
 import type {
   CreateGameInput,
   GameActionInput,
+  GameBagStateInput,
   GameFinalResult,
   GameParticipantRole,
   GameStatus,
@@ -41,6 +43,7 @@ export type PersistedGame = {
   dictionary: string;
   opponentName: string;
   currentPlayerId: string | null;
+  bagEmptyConfirmed?: boolean;
   passStreak: number;
   endedReason: string | null;
   endedBy: string | null;
@@ -193,6 +196,23 @@ export async function setPersistedGameRack(
       status: response.status,
     });
   }
+  return response.json() as Promise<PersistedGame>;
+}
+
+export async function setPersistedGameBagState(
+  gameId: string,
+  input: GameBagStateInput,
+): Promise<PersistedGame> {
+  if (isPracticeGameId(gameId))
+    return setGuestPracticeGameBagState(gameId, input);
+  const response = await authenticatedRequest(
+    `/api/games/${encodeURIComponent(gameId)}/bag-state`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+  if (!response.ok) throw new Error(await readApiError(response));
   return response.json() as Promise<PersistedGame>;
 }
 

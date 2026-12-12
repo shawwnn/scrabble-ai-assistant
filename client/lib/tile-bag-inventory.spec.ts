@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildInventoryGroup } from "./tile-bag-inventory";
+import {
+  buildInventoryGroup,
+  getTileBagPreviewCount,
+} from "./tile-bag-inventory";
 
 const tile = (id: string, letter: string) => ({
   id,
@@ -68,5 +71,45 @@ describe("buildInventoryGroup", () => {
     expect(group.tiles).toMatchObject([
       { letter: "?", points: 0, status: "seen-rack" },
     ]);
+  });
+});
+
+describe("getTileBagPreviewCount", () => {
+  it("keeps the candidate inventory count on the user's turn", () => {
+    expect(
+      getTileBagPreviewCount({
+        candidateCount: 93,
+        activeRole: "user",
+      }),
+    ).toBe(93);
+  });
+
+  it("reserves the hidden seven-tile opponent rack on the opponent's turn", () => {
+    expect(
+      getTileBagPreviewCount({
+        candidateCount: 93,
+        activeRole: "opponent",
+      }),
+    ).toBe(86);
+  });
+
+  it("uses a known partial opponent rack near the end of the game", () => {
+    expect(
+      getTileBagPreviewCount({
+        candidateCount: 5,
+        activeRole: "opponent",
+        opponentRackCount: 3,
+      }),
+    ).toBe(2);
+  });
+
+  it("never returns a negative count", () => {
+    expect(
+      getTileBagPreviewCount({
+        candidateCount: 2,
+        activeRole: "opponent",
+        opponentRackCount: 7,
+      }),
+    ).toBe(0);
   });
 });

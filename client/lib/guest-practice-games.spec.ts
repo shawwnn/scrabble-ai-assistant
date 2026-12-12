@@ -4,6 +4,7 @@ import {
   deleteGuestPracticeGame,
   listGuestPracticeGames,
   loadGuestPracticeGame,
+  setGuestPracticeGameBagState,
   setGuestPracticeGameRack,
   submitGuestPracticeAction,
 } from "./guest-practice-games";
@@ -93,6 +94,46 @@ describe("guest practice games", () => {
     expect(nextGame.turns).toHaveLength(1);
     expect(nextGame.players[0].score).toBe(nextGame.turns[0].score);
     expect(nextGame.bagCount).toBe(ready.bag.length - 2);
+  });
+
+  it("allows a short rack without consuming hidden inventory after bag confirmation", () => {
+    const game = createGuestPracticeGame({ opponentName: "Empty bag test" });
+    const tiles = game.bag.slice(0, 2);
+    const ready = setGuestPracticeGameRack(
+      game.id,
+      game.players[0].id,
+      tiles.map(({ id }) => id),
+    );
+    const empty = setGuestPracticeGameBagState(game.id, {
+      playerId: ready.players[0].id,
+      bagEmptyConfirmed: true,
+    });
+    updateStoredGame(game.id, (current) => ({
+      ...current,
+      board: {
+        "7,8": {
+          letter: game.bag[2].letter,
+          points: game.bag[2].points,
+        },
+      },
+    }));
+    const nextGame = submitGuestPracticeAction(game.id, {
+      type: "play",
+      playerId: empty.players[0].id,
+      placements: [
+        {
+          row: 7,
+          col: 7,
+          tileId: tiles[0].id,
+          letter: tiles[0].letter,
+        },
+      ],
+    });
+
+    expect(nextGame.bagEmptyConfirmed).toBe(true);
+    expect(nextGame.bag.length).toBe(empty.bag.length);
+    expect(nextGame.players[0].rack).toHaveLength(1);
+    expect(nextGame.status).toBe("ongoing");
   });
 
   it("passes twice only after confirming the deadlock", () => {

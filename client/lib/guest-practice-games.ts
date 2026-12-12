@@ -1,9 +1,11 @@
 import type {
   CreateGameInput,
   GameActionInput,
+  GameBagStateInput,
   UserGameSummary,
 } from "@shared/game";
 import {
+  drawableBagCount,
   nextPassStreak,
   passWouldEndGame,
   playEndsWithEmptyRack,
@@ -114,6 +116,7 @@ export function createGuestPracticeGame(input: CreateGameInput): PersistedGame {
     dictionary: input.dictionary ?? "CSW",
     opponentName,
     currentPlayerId: first,
+    bagEmptyConfirmed: false,
     passStreak: 0,
     endedReason: null,
     endedBy: null,
@@ -230,6 +233,31 @@ export function setGuestPracticeGameRack(
   );
   return nextGame;
 }
+
+export function setGuestPracticeGameBagState(
+  id: string,
+  input: GameBagStateInput,
+): PersistedGame {
+  const game = loadGuestPracticeGame(id);
+  if (!game) throw new Error("Practice game not found or expired.");
+  if (game.status !== "ongoing")
+    throw new Error("This game is already completed.");
+  if (game.currentPlayerId !== input.playerId)
+    throw new Error("It is not this player's turn.");
+  if (
+    input.expectedLastTurnNumber !== undefined &&
+    input.expectedLastTurnNumber !== (game.turns[0]?.turnNumber ?? 0)
+  )
+    throw new Error("The current turn has changed.");
+
+  const nextGame = {
+    ...game,
+    bagEmptyConfirmed: input.bagEmptyConfirmed,
+  };
+  saveGuestPracticeGame(id, nextGame);
+  return nextGame;
+}
+
 export function submitGuestPracticeAction(
   id: string,
   input: GameActionInput,
@@ -241,7 +269,10 @@ export function submitGuestPracticeAction(
   if (!game || !player) throw new Error("Practice game not found or expired.");
   if (input.type === "pass") {
     const passStreak = nextPassStreak(game.passStreak);
-    const ended = passWouldEndGame(game.passStreak, game.bag.length);
+    const ended = passWouldEndGame(
+      game.passStreak,
+      drawableBagCount(game.bag.length, game.bagEmptyConfirmed),
+    );
     if (ended && !input.confirmEnd) {
       const error = Object.assign(
         new Error("Both players have passed twice in succession."),
@@ -317,7 +348,7 @@ export function submitGuestPracticeAction(
       throw new Error(
         "Every exchanged tile must come from the acting player's rack.",
       );
-    if (game.bag.length < 7)
+    if (drawableBagCount(game.bag.length, game.bagEmptyConfirmed) < 7)
       throw new Error(
         "There must be at least seven tiles in the bag to exchange.",
       );
@@ -383,14 +414,17 @@ export function submitGuestPracticeAction(
   const validation = validateMove(game.board, pending);
   if (validation.status !== "valid") throw new Error(validation.reason);
   const used = new Set(placements.map((placement) => placement.tileId));
+  const drawableBag = game.bagEmptyConfirmed ? [] : game.bag;
   const drawIds =
-    player.role === "user" && input.replacementTileIds?.length
+    player.role === "user" &&
+    !game.bagEmptyConfirmed &&
+    input.replacementTileIds?.length
       ? input.replacementTileIds
       : player.role === "user"
-        ? game.bag.slice(0, used.size).map((tile) => tile.id)
+        ? drawableBag.slice(0, used.size).map((tile) => tile.id)
         : [];
   const consumedIds = player.role === "user" ? drawIds : [...used];
-  const replacements = game.bag.filter((tile) => drawIds.includes(tile.id));
+  const replacements = drawableBag.filter((tile) => drawIds.includes(tile.id));
   const boardAfter = { ...game.board, ...pending };
   const bagAfter = game.bag.filter((tile) => !consumedIds.includes(tile.id));
   const rackAfter =
@@ -401,7 +435,7 @@ export function submitGuestPracticeAction(
         ]
       : null;
   const ended = playEndsWithEmptyRack(
-    bagAfter.length,
+    drawableBagCount(bagAfter.length, game.bagEmptyConfirmed),
     player.role === "user" ? rackAfter.length : null,
     input.observedRackEmpty === true,
   );

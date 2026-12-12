@@ -23,6 +23,41 @@ export type InventoryGroup = {
   tiles: InventoryTile[];
 };
 
+export type TileBagPreviewRole = "user" | "opponent" | null;
+
+export type TileBagPreviewInput = {
+  /** The current candidate inventory after the user's known rack and board. */
+  candidateCount: number;
+  activeRole: TileBagPreviewRole;
+  /**
+   * The hidden opponent rack reserve. When omitted, the normal seven-tile
+   * turn rule is inferred from the candidate inventory.
+   */
+  opponentRackCount?: number;
+};
+
+/**
+ * Returns the turn-aware total shown in the Tile Bag control.
+ *
+ * The persisted candidate inventory already excludes the user's known rack,
+ * but it can still include the hidden opponent rack. On the opponent's turn,
+ * reserve that rack from the displayed total without exposing its letters.
+ */
+export function getTileBagPreviewCount({
+  candidateCount,
+  activeRole,
+  opponentRackCount,
+}: TileBagPreviewInput): number {
+  const safeCandidateCount = Math.max(0, Math.floor(candidateCount));
+  if (activeRole !== "opponent") return safeCandidateCount;
+
+  const reserve =
+    opponentRackCount === undefined
+      ? Math.min(7, safeCandidateCount)
+      : Math.max(0, Math.min(7, Math.floor(opponentRackCount)));
+  return Math.max(0, safeCandidateCount - reserve);
+}
+
 export function inventoryLetter(tile: TileInventorySource): string {
   return tile.wildcard ? "?" : tile.letter.toUpperCase();
 }
