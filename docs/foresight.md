@@ -313,6 +313,7 @@ Current reference cases:
 - [2012 North American Championship, Round 3 — AVA at I2](../server/fixtures/foresight-ava-i2-board.json)
 - [2012 North American Championship, Round 3 — ORZO at H6](../server/fixtures/foresight-rzo-h6-board.json)
 - [2012 North American Championship, Round 3 — HIERODULE at F8](../server/fixtures/foresight-hierodule-f8-board.json)
+- [2024 Word Cup, Round 19 — NEOLITH at M2 (defensive research candidate)](../server/fixtures/foresight-neolith-m2-board.json)
 
 ## Current phase: data collection
 
@@ -323,9 +324,34 @@ rack transition, submitted play, textual reason, specific favorable tile
 draws, and connected follow-up plays in each record.
 
 The implementation should wait until the fixture set is large and varied
-enough to reveal reliable patterns for future-turn value, rack leave quality,
-board openness, and opponent risk. At that point, use the collected examples
-to define and validate the Foresight search and scoring model.
+enough to reveal reliable production-ranking patterns for future-turn value,
+rack leave quality, board openness, and opponent risk. A narrow, explainable
+Offensive Foresight prototype may begin now while fixture collection
+continues; the collected examples are not yet sufficient to claim a final
+general-purpose ranking model.
+
+### Defensive research candidate — NEOLITH at M2
+
+The new [NEOLITH fixture](../server/fixtures/foresight-neolith-m2-board.json)
+records a defensive Foresight position from 2024 Word Cup Round 19. The player
+is already safely ahead and has two blanks remaining in the bag. From the rack
+`E H I I N O T`, the player uses six tiles to play `NEOLITH` down `M2:M8`,
+reusing the existing `L` at `M5`, scoring 22 points and leaving `I`.
+
+This is not an offensive draw-and-bingo example. Its value is defensive:
+filling the M-column corridor materially reduces the opponent's accessible
+seven-letter comeback routes. The position review identifies column B, the
+`A8` hook, and the `OUZEL` anchor with E/L access as the remaining practical
+bingo-prone areas. The six-tile play also creates one replenishment draw toward
+the two known blanks, but the fixture does not treat that draw as guaranteed.
+
+This example motivates a derived Foresight lane state. Each calculation should
+recompute or cache the accessible seven-letter corridors, anchors, hooks,
+premium squares, blank-dependent routes, and the change in opponent access
+before and after each candidate move. The state should describe board geometry
+and legal opportunities; it should not become a second persisted tile-bag
+source of truth. The fixture remains `reviewed: false` while the exact lane
+enumeration and defensive comparison are being validated.
 
 ## Draft working definition — subject to revision
 
@@ -400,9 +426,396 @@ and all current Foresight records remain `reviewed: false`. Defensive
 Foresight therefore remains a planned capability rather than a pattern
 confirmed by the current fixture set.
 
-## Scope for the first implementation
+## Third observation — sequential full-game review (provisional)
 
-The first implementation should focus on a clear two-turn comparison and an
-explainable result. It does not need to solve the entire game tree. The
-calculation can become more sophisticated as reference games reveal which
-heuristics best predict strong play.
+The temporary worksheet now contains a turn-by-turn review of one complete
+23-turn reference game. Normal Analyze was run first for every turn, then the
+recorded move was checked for a concrete Foresight continuation. The review
+confirmed five Offensive candidates: Turns 6, 7, 8, 9, and 17. No Defensive
+candidate was confirmed.
+
+The sequential review adds these reusable rules:
+
+1. **Foresight is a state transition, not a static-board lookup.** Evaluate the
+   candidate move, then account for the intervening opponent turn before
+   scoring the player’s next opportunity. A continuation that works only on
+   the immediately projected board is weaker evidence than one that survives
+   a legal opponent response.
+2. **A future play does not have to be a bingo.** Turn 17 `EAU` scored only 7
+   but preserved `EEOO?`; after the exact `W,Z` draw and the intervening
+   `GRAPEY`, `ZOOEAE` scored 68. High-scoring connected non-bingos, premium
+   access, and blank preservation can therefore be valid Offensive Foresight
+   value.
+3. **A favorable draw must lead to the strongest useful continuation, not just
+   any legal word.** The reference follow-up may differ from the engine’s best
+   follow-up: the game recorded `ZO` for 49, while the same `W,Z` scenario
+   supported `ZOOEAE` for 68. Store both the recorded move and the calculated
+   best continuation.
+4. **Low score, a blank, or an `S` is only a trigger for inspection.** Turns
+   10, 12, 14, 15, and 20 produced review signals but were not promoted to
+   Foresight because the leave or board produced no supported continuation or
+   threat. These are important negative examples for avoiding false positives.
+5. **Foresight can confirm a Normal Analyze best move.** Turn 7 `FIB` was
+   already the current best play, yet its `IIMT` leave created a specific
+   multi-draw bingo family. Foresight is therefore not defined only by
+   sacrificing immediate points.
+6. **Bag feasibility is a separate validation layer.** The worksheet currently
+   proves legal board scenarios and exact draw-to-play connections; it does
+   not yet assign draw probabilities. Exact bag reconstruction must happen
+   from Turn 1 through the decision turn, be checked against recorded bag
+   counts, and stop at the information cutoff so future turns do not leak into
+   a real-time recommendation.
+
+The current working formula is:
+
+> Normal Analyze current move → projected leave and board → intervening
+> opponent response → exact favorable draw scenario → strongest connected
+> future play → bag and uncertainty validation.
+
+## Shared Analyze dependency and cache contract
+
+Foresight must be accessible even when the user has not manually run Analyze.
+The Foresight action owns the dependency on Normal Analyze, but both abilities
+must share one canonical current-position analysis result.
+
+The required behavior is:
+
+1. When Foresight is requested, look up the Normal Analyze result using a cache
+   key containing the exact board, rack, dictionary, rules, premium metadata,
+   blank-tile state, and analysis version.
+2. If a complete cached Analyze result exists, reuse it immediately.
+3. If Analyze is already running for the same key, await that in-flight
+   computation instead of starting a second one.
+4. If no result exists, run Normal Analyze internally, cache the complete
+   result, and then continue into Foresight.
+5. Use the cached Analyze move set as Foresight’s current-turn candidate source;
+   do not rerun the same current-board search.
+6. Spend the additional Foresight computation only on projected boards,
+   opponent-response scenarios, draw scenarios, and future plays. Those
+   projected analyses may use their own cache entries.
+7. If the prerequisite Analyze computation fails or the position is invalid,
+   stop Foresight and show the same actionable error rather than producing a
+   partial recommendation.
+
+The cache must retain the complete legal candidate data Foresight needs—not
+only Analyze’s single displayed recommendation—including placements, scores,
+rack leaves, projected board changes, crosswords, and legality metadata. This
+keeps Analyze and Foresight on one source of truth while allowing Foresight to
+take longer for its genuinely additional work.
+
+The interface should expose the stages clearly: `Preparing Analyze` when
+Foresight has to create the prerequisite result, followed by `Computing
+Foresight` for future-state evaluation. If Analyze is already available, skip
+the first stage. A user should never need to click Analyze manually before
+using Foresight.
+
+This review strengthens the Offensive plan but does not validate Defensive
+Foresight. The detailed turn evidence remains in
+`docs/foresight-reference-turn-review.tmp.md`.
+
+## Scope decision — tile bag, probability, and Defensive Foresight
+
+### Tile-bag reconstruction and probability scoring are separate but connected
+
+These are not one indivisible feature:
+
+- **Tile-bag reconstruction** determines which tiles remain possible at the
+  decision point. It is a state/accounting problem: start from the standard
+  distribution, replay known events from Turn 1 through the decision turn,
+  validate against recorded bag counts, and distinguish known tiles from
+  hidden opponent tiles.
+- **Probability scoring** uses that reconstructed tile state to estimate the
+  likelihood of favorable draws and future scenarios. It is a ranking and
+  combinatorics problem that also needs draw count, opponent intervention,
+  uncertainty, and scenario comparison.
+
+They are interconnected because probability scoring needs a tile-state input,
+but structural Foresight can run without either one by reporting only legal
+scenarios. Reconstruction can also be implemented before probability scoring
+to reject impossible draws and provide bag-confidence metadata.
+
+The current decision gate is therefore:
+
+1. **Structural Offensive Foresight:** current Analyze result, projected
+   board, intervening response, exact favorable draw, and connected future
+   play. This is the minimum explainable capability.
+2. **Bag-state integration:** use the existing Manual Board or Ongoing Game
+   tile-bag snapshot to validate remaining-tile feasibility and expose exact,
+   derived, or unavailable bag confidence. Live flows must not reconstruct a
+   second bag.
+3. **Probability scoring:** later layer that ranks scenarios by draw
+   probability and expected future value. It should not be silently implied by
+   a legal favorable-draw example.
+
+Probability scoring remains a separate product decision. Treating it as a
+later layer prevents probability work from being mistaken for the basic
+Foresight concept.
+
+### Implementation checkpoint — read-only tile-state contract
+
+The first implementation boundary is a read-only `ForesightTileState`
+contract in `client/lib/foresight-tile-state.ts`. Foresight consumes this
+snapshot; it does not own, monitor, mutate, or reconstruct the live bag.
+
+- Manual Board adapts its existing `buildManualTileInventory` result and marks
+  the snapshot `derived`, because it is calculated from the visible board and
+  current rack.
+- Ongoing Game adapts the persisted `game.bag` and marks the snapshot
+  `exact` for the saved game state.
+- The snapshot includes remaining physical tiles, bag count, source, a stable
+  multiset fingerprint, and confidence metadata.
+- Bag order and physical IDs do not change the fingerprint because probability
+  scoring depends on tile counts, not draw-array ordering.
+- If no bag snapshot exists, structural Foresight may continue, but a future
+  probability scorer must report probability as unavailable rather than invent
+  a reconstructed bag.
+
+This contract is intentionally usable before probability scoring is built. The
+first probability slice now consumes the snapshot through
+`client/lib/foresight-probability.ts` and calculates the chance of one exact
+favorable tile multiset. It does not add another tile-bag source of truth.
+
+### Probability layer checkpoint — exact favorable draw only
+
+The initial probability primitive is deliberately narrow:
+
+- Input is the read-only `ForesightTileState` plus specific favorable tiles,
+  including duplicates and explicit `?` blank tiles.
+- The result is the chance of drawing that exact multiset without replacement;
+  it uses combinations, so draw order does not matter.
+- A requested letter is a physical letter. A blank is not silently substituted
+  unless the favorable draw explicitly includes `?`.
+- The result reports the normalized tiles, draw count, available counts,
+  numerator, denominator, probability, percentage, and a status of calculated,
+  impossible, unavailable, or invalid.
+- This layer does not rank current moves, estimate future score, model an
+  opponent, or claim that an exact draw is generally likely.
+
+The first scenario boundary is now
+`client/lib/foresight-offensive.ts`. It accepts a current Analyze `Move`, an
+exact favorable draw, an optional connected future `Move`, and a textual
+reason, then attaches the probability result. It does not yet generate
+candidates, simulate the intervening board, model an opponent, or rank
+scenarios. Expected future score, multiple draw sizes, and scenario ranking
+remain later layers.
+
+### Defensive Foresight is explicitly out of the current pipeline
+
+Defensive Foresight is documented as a future capability only. It is **not**
+part of the current implementation pipeline, current UI flow, acceptance gate,
+or first Offensive prototype. Do not build defensive warnings, opponent-rack
+inference, defensive ranking, or defensive fixture requirements until
+Offensive Foresight is approved end to end and a later scope decision
+reintroduces this phase.
+
+The defensive business rules below remain preserved as research notes for that
+future decision; they are not current delivery requirements.
+
+## Implementation roadmap and business-logic checklists
+
+Foresight should be implemented in separate phases. Offensive Foresight must
+be approved end to end before Defensive Foresight is added. Both phases must
+return explanations, not only an opaque score.
+
+### Phase 0 — shared position contract
+
+Before either mode ranks a move, the calculation must have a consistent
+position model:
+
+- [ ] Read the current board as exact coordinates and letters.
+- [ ] Read the player’s current rack and calculate the rack after each
+  candidate play.
+- [ ] Apply the active dictionary and legal-placement rules.
+- [ ] Preserve premium-square metadata and whether a premium has already been
+  consumed.
+- [ ] Use remaining tile counts when known; otherwise label the result as a
+  scenario or estimate rather than a probability.
+- [ ] For a two-turn plan, represent the intervening opponent response and the
+  resulting board; do not evaluate the follow-up on a frozen board only.
+- [ ] Make Foresight available without a prior manual Analyze action.
+- [ ] Reuse a complete cached or in-flight Normal Analyze result instead of
+  recomputing the current position.
+- [ ] Cache-key the shared result by board, rack, dictionary, rules, premium
+  metadata, blank state, and analysis version.
+- [ ] Keep current-turn score, projected score, rack leave, and board state
+  as separate values.
+- [ ] Reject illegal overlaps, disconnected plays, invalid cross-words, and
+  impossible rack transitions before ranking.
+
+### Phase 1 — Offensive Foresight
+
+#### Business goal
+
+Choose or discover a current play whose combined value is stronger than its
+immediate score alone. The first version should optimize the player’s next
+scoring opportunity and explain the tradeoff.
+
+#### Offensive business logic
+
+1. Generate legal current-turn candidates from the board and player rack.
+2. Score each candidate immediately.
+3. Simulate the candidate on a projected board.
+4. Calculate the resulting rack leave.
+5. Enumerate specific favorable tile draws consistent with the remaining bag
+   when bag information is available.
+6. Apply an intervening opponent response scenario before evaluating the
+   player’s next turn; distinguish a recorded response from a modeled best
+   response.
+7. For every favorable draw, generate connected legal next-turn plays with
+   exact coordinates and scores.
+8. Include non-bingo hook families and premium-lane access, not only bingo
+   completions.
+9. Rank candidates using transparent components: immediate score, projected
+   future value, leave quality, board access, and opponent exposure.
+10. Return the best candidate plus the strongest supporting scenarios, not only
+   the candidate’s rank.
+
+#### Offensive submodes
+
+- [ ] **Setup:** preserve or create a leave, hook, lane, anchor, or premium
+  access that produces strong next-turn opportunities. This covers `UM`,
+  `QI`, `GOR`, `AVA`, and `ORZO`.
+- [ ] **Discovery:** search for high-value current plays assembled through
+  existing anchors or separated board structures, including non-obvious
+  bingos such as `HIERODULE`.
+- [ ] Do not require every Offensive result to have a favorable future draw;
+  Discovery can be valuable because of the current play itself.
+
+#### Offensive result contract
+
+Every result should be able to show:
+
+- [ ] current word, direction, start coordinate, placed tiles, and immediate
+  score;
+- [ ] rack before and rack after;
+- [ ] the projected board change;
+- [ ] specific favorable draw tiles or an explicit “no draw required” reason;
+- [ ] connected follow-up word, coordinates, score, and bingo status when
+  applicable;
+- [ ] the intervening opponent response used and the resulting board state;
+- [ ] the reason the move is preferable to a pure immediate-score choice;
+- [ ] uncertainty when tile-bag or opponent information is incomplete; and
+- [ ] a clear distinction between calculated result and human reference note.
+
+#### Offensive acceptance checklist
+
+- [ ] Reproduce the legal board transitions in all six current Offensive
+  fixtures.
+- [ ] Explain at least one favorable continuation for `UM`, `QI`, and `GOR`.
+- [ ] Explain hook-family value for `AVA` and `ORZO`, even without a listed
+  next-turn bingo.
+- [ ] Detect or represent the current-turn discovery pattern in `HIERODULE`.
+- [ ] Never show a favorable draw without an exact connected play.
+- [ ] Never claim “guaranteed” or “high chance” without the tile-count basis.
+- [ ] Keep Analyze’s immediate-score behavior separate from Foresight’s
+  future-value ranking.
+- [ ] Make deeper calculation time visible with a thinking/progress state.
+- [ ] Keep the result explainable enough to compare current points with future
+  opportunity.
+
+#### Offensive phase gate
+
+Do not begin Defensive Foresight implementation until the Offensive result
+contract works end to end, the six fixtures can be replayed, and the product
+team approves the explanation and ranking behavior. More Offensive fixtures
+can continue to be added during this phase.
+
+### Phase 2 — Defensive Foresight (future backlog; out of current pipeline)
+
+> **Scope exclusion:** Do not implement this phase now. It remains a future
+> backlog for a later explicit product decision.
+
+#### Business goal
+
+Choose or recommend a lower-risk current play, or warn about a submitted play,
+when the main value is reducing the opponent’s best next-turn opportunity.
+Immediate points are secondary. The primary defensive question is:
+
+> After this move, how strong can the opponent’s next play be on this board?
+
+#### Defensive business logic
+
+1. Inspect the candidate player move or the opponent’s just-recorded move.
+2. Simulate the resulting board, rack leave, and remaining tile pool.
+3. Use the known opponent rack when available.
+4. When the opponent rack is unknown, enumerate plausible racks from remaining
+   tile counts and label the result as an inference.
+5. Generate the opponent’s strongest legal replies, including bingos,
+   extensions, parallel plays, and premium-square plays.
+6. Compare the opponent’s best opportunities before and after the candidate
+   move.
+7. Prefer moves that reduce the opponent’s best score, bingo probability,
+   premium access, or comeback potential, even when the defensive move scores
+   fewer points.
+8. Return the threat, the blocking action, the evidence, and confidence; do
+   not silently alter or reject the player’s move.
+
+#### Defensive threat categories
+
+- [ ] **Exposed hooks and extensions:** detect replies such as `URGENT` being
+  extended to `TURGENT`.
+- [ ] **Suspicious low-score plays:** flag an opponent using an `S` for roughly
+  20 points or less, especially 11–19, when the remaining-tile evidence makes
+  multiple `S` tiles or a strong leave plausible.
+- [ ] **Endgame one- and two-tile plays:** increase warning sensitivity when
+  the opponent spends only one or two tiles and may preserve a bingo-friendly
+  five- or six-tile leave.
+- [ ] **Blank non-bingos:** flag an opponent who uses a blank in a non-bingo
+  when the resulting leave or board access could support a next-turn bingo.
+- [ ] **Premium territory:** identify reachable triple-letter/triple-word
+  squares and recommend occupying or obstructing scarce premiums, especially
+  for `Z` and other high-value tiles.
+- [ ] **Bingo lanes and comeback routes:** close lanes that give the opponent
+  several connected bingo options on a shrinking or clunky board.
+- [ ] **Parallel-play blockers:** identify placements whose letters and board
+  geometry leave few legal parallel or perpendicular replies. Validate letters
+  against the active dictionary; do not hard-code assumptions about pairs such
+  as `CH`, `NY`, `BY`, `FY`, `MY`, `KY`, or `ST`.
+
+#### Defensive result contract
+
+Every warning or defensive recommendation should show:
+
+- [ ] the candidate move or opponent move being evaluated;
+- [ ] the opponent reply, bingo family, hook, lane, tile, or premium square
+  creating the threat;
+- [ ] the opponent rack or tile-count evidence used;
+- [ ] the defensive move or blocked square that reduces the threat;
+- [ ] the estimated opponent opportunity before and after;
+- [ ] confidence: possible, likely, or high risk; and
+- [ ] a clear statement that hidden-rack conclusions are probabilistic.
+
+#### Defensive acceptance checklist
+
+- [ ] Demonstrate that a low-scoring move can outrank a higher-scoring move
+  when it materially reduces the opponent’s best reply.
+- [ ] Test a known `S` warning, an endgame one-/two-tile warning, and a blank
+  non-bingo warning.
+- [ ] Test dictionary-based exposure such as `URGENT` → `TURGENT`.
+- [ ] Test denial of a reachable premium square, including a `Z` on a triple
+  letter square.
+- [ ] Test a clunky-board position where blocking one lane removes multiple
+  opponent bingos.
+- [ ] Show no warning as certain when the opponent rack or bag is unknown.
+- [ ] Keep defensive warnings separate from Offensive ranking and allow the
+  player to inspect the reason before submitting.
+- [ ] Add reviewed defensive fixtures before using defensive heuristics as
+  production rules.
+
+#### Defensive phase gate
+
+Defensive Foresight remains out of the first release. Begin it only after the
+Offensive phase is approved and after defensive fixtures contain known threat
+signals, defensive alternatives, and reviewed outcomes.
+
+### Phase 3 — combined product behavior
+
+After both modes are individually reliable:
+
+- [ ] Let the player choose Offensive or Defensive Foresight explicitly.
+- [ ] Keep the two scores and explanations separate rather than hiding them
+  in one blended number.
+- [ ] Optionally show a combined recommendation only when both modes have
+  sufficient evidence.
+- [ ] Make the tradeoff visible: points gained now, future value created, and
+  opponent value denied.

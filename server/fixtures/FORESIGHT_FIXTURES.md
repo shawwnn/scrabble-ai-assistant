@@ -39,7 +39,9 @@ The JSON files are the source data in Git.
 ## Current collection phase
 
 Keep adding and syncing fixture JSONs while the Foresight dataset is being
-built. Do not implement the Foresight gameplay calculation yet. Leave new
+built. The current implementation only provides the read-only tile-state
+contract and exact favorable-draw probability primitive; it does not yet
+implement full Foresight gameplay ranking. Leave new
 records as `reviewed: false` until their board coordinates, rack transition,
 submitted play, reason, favorable draws, and connected follow-up plays have
 been checked. The eventual feature should be designed from the patterns in
