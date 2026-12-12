@@ -97,18 +97,19 @@ Icons are rendered as SVGs through `lucide-react`. The icon should communicate t
 ## Manual Board
 
 On mobile and tablet, Manual Board uses a sticky single-row action bar below
-the rack. From left to right it shows **Menu** (20%), **Load JSON** (30%),
-**Analyze**, **Results**, or **Add rack** (30%), and **Tile Bag** (20%).
+the rack. From left to right it shows **Menu**, **Load JSON**, **Analyze**,
+**Foresight**, and **Tile Bag**. The row compresses secondary and trailing
+actions on narrow screens; accessible labels and titles remain available.
 **Pick tile** stays inside Menu → Build this position. **Edit rack** stays beside
 the current seven-tile rack and is not duplicated in the primary action row.
 Tile Bag opens the read-only unseen/seen inventory while keeping the board and
 rack visible behind the drawer.
 
 Offensive Foresight is a separate labeled action beside the desktop Analyze
-controls and an inline collapsible panel below the board on compact screens.
-The same action is available on Manual Board and Ongoing Game when a rack is
-available. The initial shell does not add a second action-bar slot or a
-Defensive mode.
+controls, a trailing action in the compact Manual Board action bar, and an
+inline collapsible panel below the board on compact screens. It is disabled
+until Analyze has completed for the exact current board and rack; clicking it
+never silently starts Analyze. The initial shell does not add a Defensive mode.
 
 On phones below 768 px wide, the bar sits at the bottom of the shared page
 inset when the board and rack fit onscreen. It stays sticky when the page
@@ -183,7 +184,7 @@ alone does not. Desktop uses its existing sidebar and wide results sheet.
 | `quick-place` | `Hand`, Menu → Build this position | Opens the standard Manual Board drawer with A–Z, blanks, typing, undo, and clear selection. Undo requires a placement, and Clear requires a selected tile. Pick a tile to return to the board, then tap a square. Tap or swipe down on the handle to dismiss. |
 | `clear-board` | `RotateCcw`, Menu → Build this position and desktop sidebar | Disabled without board tiles or while analyzing. Confirm or cancel. Confirmation clears the board and keeps the source rack. |
 | `analyze` | `Sparkles`, action bar and desktop sidebar | A nonempty rack is required. Opens compact points-first results on mobile/tablet and a right sheet on desktop. Analysis shows a spinner. A dictionary warning offers **Analyze anyway** or **Go back**. A result with no plays offers **Edit rack** on mobile. |
-| `foresight` | `Sparkles`, desktop sidebar and compact inline panel on Manual Board and Ongoing Game | Opens the Offensive Foresight result surface. The panel can collapse back to the board. The shell preserves the current board and rack; deeper calculation states use **Preparing Analyze** and **Thinking** labels. Ongoing Game consumes its persisted bag read-only. |
+| `foresight` | `Sparkles`, desktop sidebar, compact action bar, and inline panel on Manual Board | Enabled only after a completed Analyze result matches the current board and rack. Disabled state explains that Analyze is required; loading uses **Thinking**. Opens the Offensive Foresight result surface, which can collapse back to the board. A board/rack edit clears the result, and an in-flight result is discarded if the position changes. The panel is non-modal, so pull-to-refresh remains available from a non-interactive page surface. |
 | `manual-results` | `ArrowLeft`, primary action bar and Menu | Reopens saved results; dismiss returns to board. |
 | `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, placement strip | Available when multiple placements are loaded. Same-board return with updated placement, score, and remaining rack. |
 | `clear-placement-preview` | `X` and **Clear** in the action bar; **Clear preview** on desktop | Available during a preview, including loading, error, and single-placement states. Returns to the source board and rack while keeping cached results. |
@@ -191,7 +192,7 @@ alone does not. Desktop uses its existing sidebar and wide results sheet.
 | `tile-bag` | `PackageOpen`, rightmost action bar button and desktop sidebar | Opens read-only unseen/seen inventory. |
 | `fixture` | `FolderOpen`, Menu → Load position | Opens the standard drawer for choosing a reviewed fixture. A populated board or rack requires confirmation. A failed load keeps the selection and shows retry in the drawer. If no fixtures are available, **Load JSON** opens the standard drawer and **Open Fixture Lab** navigates to Fixture Lab. |
 | `keyboard` | `Keyboard`, Menu → Board tools | Opens the standard drawer and returns to the board on dismissal. |
-| `refresh-app` | `RefreshCw`, pull from the upper half of the Manual Board viewport on mobile/tablet or use the desktop header button | At the top of the page, pull down from anywhere in the upper half of the viewport, including the header, preview strip, or non-tile board cells. A gesture that starts on an editable rack or board tile belongs to direct manipulation and must not trigger refresh, including rack-to-board placement. A tap on the navigation button still opens navigation, and a tap on a board cell still selects it. Lift your finger when **Release to refresh** appears. An empty position shows a spinner and reloads. With board tiles, a rack, or a JSON draft, **Cancel** keeps your work and **Refresh app** reloads. If a standalone PWA keeps the same document alive after the reload request, the pull gesture re-arms automatically. The gesture is disabled while Board actions, a drawer, sheet, picker, warning, or confirmation is open. |
+| `refresh-app` | `RefreshCw`, pull from the upper half of the Manual Board viewport on mobile/tablet or use the desktop header button | At the top of the page, pull down from anywhere in the upper half of the viewport, including the header, preview strip, or non-tile board cells. A gesture that starts on an editable rack or board tile belongs to direct manipulation and must not trigger refresh, including rack-to-board placement. A tap on the navigation button still opens navigation, and a tap on a board cell still selects it. Lift your finger when **Release to refresh** appears. An empty position shows a spinner and reloads. With board tiles, a rack, or a JSON draft, **Cancel** keeps your work and **Refresh app** reloads. If a standalone PWA keeps the same document alive after the reload request, the pull gesture re-arms automatically. The gesture is disabled while Board actions, a drawer, sheet, picker, warning, or confirmation is open; the non-modal Foresight panel does not disable it. |
 | `board-focus-zoom` | `ZoomIn` / `ZoomOut`, board viewport and its accessible **Zoom board** / **Show full board** control | Available on editable and read-only shared boards; fixed at `1.7×`, with no loading or disabled state. Double-tap any board point to focus there, or use the accessible control to toggle the current mode. While focused, swipe up/left/down/right to crawl across the board; clamping keeps the board inside its viewport. Empty cells and read-only placed tiles are touch surfaces. It remains active through ordinary board actions and returns to full board when the board page is left or refreshed. A second board double-tap or **Show full board** returns to the same board context; no drawer or nested confirmation is opened. |
 | Blank tile letter | Letter grid, blank-tile dialog | Assign A–Z to the blank. Analyze reopens the dialog if an unassigned blank remains. |
 
