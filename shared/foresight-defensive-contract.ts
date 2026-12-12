@@ -13,6 +13,11 @@ export type DefensiveForesightWarning = {
   confidence: DefensiveForesightConfidence;
   evidence: DefensiveForesightEvidence[];
   reason: string;
+  affectedCoordinates?: string[];
+  possibleReplies?: string[];
+  probability?: number | null;
+  immediateScore?: number;
+  threatReduction?: number | null;
 };
 
 export type DefensiveForesightRequest = {
@@ -21,6 +26,7 @@ export type DefensiveForesightRequest = {
   dictionary: DictionaryName;
   bag: string[];
   candidates: Move[];
+  opponentRack?: string[];
   opponentMove?: Move;
   pendingMove?: Move;
   endgameThreshold?: number;
