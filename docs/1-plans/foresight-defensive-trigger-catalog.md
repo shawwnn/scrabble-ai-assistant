@@ -17,7 +17,7 @@ source tiles, legal reply, probability status, and uncertainty.
 | `HOOK_EXPOSURE` | Pending play creates a legal prefix, suffix, or parallel hook | Dictionary, coordinate, opponent tile hypothesis | Exact hook and affected square |
 | `BINGO_LANE_OPEN` | Projected board contains a legal bingo route | Board projection and dictionary search | Route, direction, and supporting tiles |
 | `PREMIUM_ACCESS` | Opponent reply can reach a premium square | Projected board and premium coordinates | Premium square and legal reply |
-| `RESTRICTED_HOOK` | Letter geometry reduces or changes parallel access | Active dictionary and cross-checks | Legal words only; no hard-coded claims |
+| `RESTRICTED_HOOK` | Exactly one legal extension survives the pending play, bag, and dictionary snapshot | Active dictionary, bag, coordinate | Exact legal word and affected square; no hard-coded claims |
 | `THREAT_REDUCED` | Candidate move lowers opponent threat value | Before/after reply comparison | Defensive recommendation |
 | `NO_ACTIONABLE_THREAT` | Signals exist but no material legal threat is found | Completed bounded search | No defensive move recommended |
 | `DATA_UNAVAILABLE` | Required bag, board, or play evidence is missing | Input validation | Explain unavailable evidence |

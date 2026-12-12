@@ -3,6 +3,12 @@
 Status: approved to begin; Defensive Foresight remains separate from
 Offensive Foresight
 
+Current checkpoint: phases 0–6 are implemented as an isolated Manual Board
+vertical slice. Phase 7 has fixture-contract QA and focused detector coverage;
+additional reviewed defensive games remain data work. Phase 8 has stale-result
+protection, timing, a default-on `VITE_ENABLE_DEFENSIVE_FORESIGHT` rollout
+flag, and desktop/mobile verification still pending.
+
 The [Defensive Trigger Catalog](foresight-defensive-trigger-catalog.md) is the
 contract. The implementation proceeds in small commits. Keep each production
 code phase below 50 changed lines and each documentation phase below 120
@@ -28,7 +34,7 @@ label.
 
 Exit: no detector can infer hidden tiles from score alone.
 
-## Phase 2 — pure trigger detectors
+## Phase 2 — pure trigger detectors (implemented)
 
 Split into subphases when needed:
 
@@ -39,7 +45,7 @@ Split into subphases when needed:
 
 Exit: detectors return evidence only; they do not rank moves or mutate state.
 
-## Phase 3 — opponent reply search
+## Phase 3 — opponent reply search (implemented for known racks)
 
 - Generate legal opponent replies from plausible rack hypotheses.
 - Search bingos, hooks, parallel plays, and premium-square access.
@@ -48,7 +54,7 @@ Exit: detectors return evidence only; they do not rank moves or mutate state.
 
 Exit: every warning can point to a legal reply or is marked as a weak signal.
 
-## Phase 4 — defensive candidate comparison
+## Phase 4 — defensive candidate comparison (implemented for known racks)
 
 - Evaluate Normal Analyze candidates after projection.
 - Compare opponent opportunity before and after each candidate.
@@ -58,7 +64,7 @@ Exit: every warning can point to a legal reply or is marked as a weak signal.
 Exit: a lower-scoring move is recommended only with visible threat-reduction
 evidence.
 
-## Phase 5 — defensive API and deterministic results
+## Phase 5 — defensive API and deterministic results (implemented)
 
 - Add a defensive request mode or isolated defensive endpoint.
 - Validate the trigger and evidence contract at the request boundary.
@@ -67,7 +73,7 @@ evidence.
 
 Exit: no defensive response can be mistaken for an Offensive result.
 
-## Phase 6 — Manual Board UI
+## Phase 6 — Manual Board UI (implemented)
 
 - Keep the Analyze prerequisite used by Offensive Foresight.
 - Add an explicit Offensive/Defensive mode choice.

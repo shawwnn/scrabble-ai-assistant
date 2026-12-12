@@ -1,6 +1,6 @@
 # Foresight — Product Concept
 
-Status: early concept
+Status: active Offensive and Defensive prototypes; fixture review continues
 
 ## Working definition
 
@@ -63,15 +63,16 @@ The first end-to-end version was approved as the prerequisite boundary. The
 new Defensive plan now proceeds separately and must not alter Offensive
 ranking or result codes.
 
-## Defensive Foresight — planned follow-up capability
+## Defensive Foresight — safety boundary and current MVP
 
-Defensive Foresight is a separate feature phase after Offensive Foresight is
-end to end and approved. Its trigger safety contract is defined in the
+Defensive Foresight remains a separate pipeline from Offensive Foresight. Its
+trigger safety contract is defined in the
 [Defensive Trigger Catalog](1-plans/foresight-defensive-trigger-catalog.md)
 and its delivery sequence is defined in the
 [Defensive Implementation Phases](1-plans/foresight-defensive-implementation-phases.md).
-It should warn the player about suspicious or exposed
-positions without presenting an inference as certainty.
+The current MVP warns about suspicious or exposed positions without
+presenting an inference as certainty. It is available on Manual Board after
+Analyze and a selected placement; it does not silently run Analyze.
 
 ### Defensive value is not immediate score
 
@@ -214,15 +215,17 @@ Potential defensive warning output should include:
   low-confidence heuristic;
 - an uncertainty label such as possible, likely, or high risk.
 
-## Implementation order
+## Implementation order and current status
 
 1. Finish and validate Offensive Foresight using the collected fixture set.
 2. Approve the offensive calculation and explanation flow end to end.
 3. Implement Defensive Foresight as a separate capability with its own
-   fixtures, warning language, tile-inference rules, and tests.
+   fixtures, warning language, tile-inference rules, and tests. The isolated
+   API, known-rack comparison, pending-hook warnings, Manual Board mode, and
+   rollout guard are now implemented; fixture expansion and broader game-flow
+   integration remain follow-up work.
 
-Defensive Foresight is now authorized as the next implementation stream. It
-must remain separate from the completed Offensive result contract.
+Defensive Foresight must remain separate from the Offensive result contract.
 
 ## Two-horizon calculation
 
@@ -319,20 +322,18 @@ Current reference cases:
 - [2012 North American Championship, Round 3 — HIERODULE at F8](../server/fixtures/foresight-hierodule-f8-board.json)
 - [2024 Word Cup, Round 19 — NEOLITH at M2 (defensive research candidate)](../server/fixtures/foresight-neolith-m2-board.json)
 
-## Current phase: data collection
+## Current phase: defensive MVP plus data collection
 
-Foresight remains a reference-data collection effort and an initial Offensive
-prototype. Continue uploading Foresight fixture JSONs as new positions and
+Foresight remains a reference-data collection effort alongside two narrow
+prototypes. Continue uploading Foresight fixture JSONs as new positions and
 photo series become available. Keep the board coordinates, rack transition,
 submitted play, textual reason, specific favorable tile draws, and connected
-follow-up plays in each record.
+follow-up plays in each record; defensive candidates may also record
+`defensive_observation`.
 
-The implementation should wait until the fixture set is large and varied
-enough to reveal reliable production-ranking patterns for future-turn value,
-rack leave quality, board openness, and opponent risk. A narrow, explainable
-Offensive Foresight prototype may begin now while fixture collection
-continues; the collected examples are not yet sufficient to claim a final
-general-purpose ranking model.
+The collected examples are not yet sufficient to claim a final general-purpose
+ranking model. Defensive probability is exact only for supplied bag evidence;
+hidden opponent racks remain unavailable unless explicitly provided.
 
 ### Current Offensive implementation checkpoint
 
@@ -372,6 +373,22 @@ before and after each candidate move. The state should describe board geometry
 and legal opportunities; it should not become a second persisted tile-bag
 source of truth. The fixture remains `reviewed: false` while the exact lane
 enumeration and defensive comparison are being validated.
+
+### Current Defensive implementation checkpoint
+
+The Manual Board mode selector exposes Offensive and Defensive separately.
+Defensive requests reuse the completed Analyze result and the read-only live
+tile-bag snapshot. With a pending unsubmitted play, the engine can report
+dictionary-backed hook exposure and restricted hooks. With a supplied
+opponent rack, it additionally searches legal bingo/premium replies and
+compares Normal Analyze candidates for threat reduction. The response states
+whether coverage is `known-opponent-rack`, `pending-play-only`, or
+`unavailable`, and may include a recommended blocking move.
+
+Manual Board does not currently know an opponent rack, so its defensive
+surface will honestly show pending-play evidence or `DATA_UNAVAILABLE`; low
+score, blank, endgame, bingo-lane, premium, and candidate-block warnings need
+ongoing-game turn data or an explicit opponent-rack input in a later phase.
 
 ## Draft working definition — subject to revision
 
