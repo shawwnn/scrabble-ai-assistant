@@ -78,6 +78,8 @@ import {
 import ScrabbleBoard from "@/components/ScrabbleBoard";
 import RackTileRow from "@/components/RackTileRow";
 import GameAnalysisPanel from "@/components/game/GameAnalysisPanel";
+import ForesightPanel from "@/components/analyzer/ForesightPanel";
+import type { ForesightPanelStage } from "@/components/analyzer/foresight-panel-model";
 import GameResultCard from "@/components/game/GameResultCard";
 import LastMoveIndicator from "@/components/game/LastMoveIndicator";
 import {
@@ -118,8 +120,13 @@ import {
   getUnusedRackTiles,
 } from "@/lib/game-rack";
 import { normalizeRack } from "@/lib/rack";
+import { boardToAnalysisInput } from "@/lib/analysis-input";
+import { getSharedAnalysis, requestSharedAnalysis } from "@/lib/shared-analysis-cache";
+import { requestForesight } from "@/lib/foresight-api";
+import { createOngoingGameForesightTileState } from "@/lib/foresight-tile-state";
 import { tilePoints } from "@shared/tiles";
-import type { Move } from "@shared/api";
+import type { AnalyzeRequest, Move } from "@shared/api";
+import type { ForesightResponse } from "@shared/foresight";
 
 type GameDragSource =
   | { kind: "rack"; id: string }
@@ -389,6 +396,11 @@ function PersistedActionGameShell({
   const [analysisHasResults, setAnalysisHasResults] = useState(false);
   const [analysisQueryRackSignature, setAnalysisQueryRackSignature] =
     useState("");
+  const [foresightOpen, setForesightOpen] = useState(false);
+  const [foresightStage, setForesightStage] =
+    useState<ForesightPanelStage>("idle");
+  const [foresightResult, setForesightResult] =
+    useState<ForesightResponse | null>(null);
   const [turnHistoryOpen, setTurnHistoryOpen] = useState(false);
   const [replenishmentAction, setReplenishmentAction] = useState<{
     input: PersistedAction;
@@ -538,6 +550,10 @@ function PersistedActionGameShell({
     () => getAnalysisRackLetters(workingRack, pending),
     [workingRack, pending],
   );
+  const foresightTileState = useMemo(
+    () => (game ? createOngoingGameForesightTileState(game) : null),
+    [game],
+  );
   useAnalyzerWarmup(Boolean(analysisRack));
   const currentAnalysisRackSignature = rackSignature(analysisRack);
   const hasCurrentAnalysisResults =
@@ -610,6 +626,9 @@ function PersistedActionGameShell({
     setOpponentPlayConfirmation(null);
     setReplenishmentAction(null);
     setAnalysisOpen(false);
+    setForesightOpen(false);
+    setForesightStage("idle");
+    setForesightResult(null);
     setAnalysisHasResults(false);
     setPlacementPreview(null);
     setAnalysisQueryRackSignature("");
