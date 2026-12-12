@@ -767,6 +767,13 @@ export default function AnalyzerManual() {
                 analyzing || Object.keys(editor.board).length === 0
               }
             />
+            <ForesightPanel
+              className="hidden lg:block"
+              open={foresightOpen}
+              stage={foresightStage}
+              onRun={() => setForesightOpen(true)}
+              onToggle={() => setForesightOpen(false)}
+            />
             <button
               type="button"
               className={[
@@ -1051,6 +1058,13 @@ export default function AnalyzerManual() {
           </div>
         </div>
       </div>
+      <ForesightPanel
+        className="lg:hidden"
+        open={foresightOpen}
+        stage={foresightStage}
+        onRun={() => setForesightOpen(true)}
+        onToggle={() => setForesightOpen(false)}
+      />
       <MobileBoardActionBar
         mobileBreakpoint="lg"
         menuAsDrawer
