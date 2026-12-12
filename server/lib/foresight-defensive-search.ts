@@ -11,6 +11,8 @@ import { detectSpecialOpponentSignals } from "./foresight-defensive-special-sign
 import { detectHookExposure } from "./foresight-defensive-hook-exposure.js";
 import { findOpponentReplyEvidence } from "./foresight-defensive-replies.js";
 import { createReplyWarnings } from "./foresight-defensive-reply-warnings.js";
+import { compareDefensiveCandidates } from "./foresight-defensive-candidates.js";
+import { createThreatReductionWarning } from "./foresight-defensive-candidate-warning.js";
 
 export function searchDefensiveForesight(
   input: DefensiveForesightRequest,
@@ -37,14 +39,17 @@ export function searchDefensiveForesight(
     ? "known-opponent-rack"
     : "pending-play-only";
   const replyEvidence = findOpponentReplyEvidence(context, dictionary);
+  const comparisons = compareDefensiveCandidates(context, dictionary);
   const warnings = [
     ...detectSmallPlaySignals(context),
     ...detectSpecialOpponentSignals(context),
     ...detectHookExposure(context, dictionary),
     ...createReplyWarnings(replyEvidence),
+    ...(comparisons[0] ? [createThreatReductionWarning(comparisons[0])] : []),
   ];
+  const recommendedMove = comparisons[0]?.move;
   return warnings.length
-    ? { status: "ready", coverage, warnings }
+    ? { status: "ready", coverage, warnings, recommendedMove }
     : {
         status: "no-warning",
         coverage,
