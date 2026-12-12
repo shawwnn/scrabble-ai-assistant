@@ -17,6 +17,11 @@ import {
 
 type Candidate = { pointerId: number; x: number; y: number };
 
+function isZoomControl(event: ReactPointerEvent<HTMLDivElement>): boolean {
+  return event.target instanceof HTMLElement &&
+    Boolean(event.target.closest("[data-board-zoom-control]"));
+}
+
 export function useBoardZoom(viewportRef: RefObject<HTMLDivElement>) {
   const [gesture, setGesture] = useState<BoardZoomGestureState>(
     createBoardZoomGestureState,
@@ -36,6 +41,10 @@ export function useBoardZoom(viewportRef: RefObject<HTMLDivElement>) {
   }, []);
 
   const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (isZoomControl(event)) {
+      candidate.current = null;
+      return;
+    }
     if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
     candidate.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
   }, []);
@@ -49,6 +58,10 @@ export function useBoardZoom(viewportRef: RefObject<HTMLDivElement>) {
   }, [cancelPointer]);
 
   const handlePointerUp = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (isZoomControl(event)) {
+      candidate.current = null;
+      return;
+    }
     const current = candidate.current;
     candidate.current = null;
     if (!current || current.pointerId !== event.pointerId) return;
@@ -71,6 +84,10 @@ export function useBoardZoom(viewportRef: RefObject<HTMLDivElement>) {
   }, [cancelPointer, gesture, viewportRef]);
 
   const handleClickCapture = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("[data-board-zoom-control]")) {
+      suppressClick.current = false;
+      return;
+    }
     if (!suppressClick.current) return;
     suppressClick.current = false;
     event.preventDefault();
