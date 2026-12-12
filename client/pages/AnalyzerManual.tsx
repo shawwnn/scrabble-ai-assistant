@@ -542,6 +542,40 @@ export default function AnalyzerManual() {
     }
   }
 
+  async function calculateForesight(): Promise<void> {
+    setForesightOpen(true);
+    if (!data) {
+      setForesightStage("preparing");
+      setForesightResult({
+        status: "unavailable",
+        scenarios: [],
+        message: "Analyze this position before running Foresight.",
+      });
+      return;
+    }
+    setForesightStage("thinking");
+    setForesightResult(null);
+    try {
+      const result = await requestForesight({
+        board: data.board,
+        rack: data.rack,
+        dictionary: data.dictionary,
+        candidates: data.suggestions,
+        bag: foresightTileState.remainingTiles.map((tile) => tile.letter),
+        maxDrawTiles: 2,
+      });
+      setForesightResult(result);
+      setForesightStage(result.scenarios.length ? "ready" : "unavailable");
+    } catch (reason) {
+      setForesightStage("error");
+      setForesightResult({
+        status: "error",
+        scenarios: [],
+        message: reason instanceof Error ? reason.message : "Foresight failed.",
+      });
+    }
+  }
+
   function clearBoard(): void {
     analysis.reset();
     setAnalysisOpen(false);
@@ -782,7 +816,7 @@ export default function AnalyzerManual() {
               open={foresightOpen}
               stage={foresightStage}
               result={foresightResult}
-              onRun={() => setForesightOpen(true)}
+              onRun={() => void calculateForesight()}
               onToggle={() => setForesightOpen(false)}
             />
             <button
@@ -1074,7 +1108,7 @@ export default function AnalyzerManual() {
         open={foresightOpen}
         stage={foresightStage}
         result={foresightResult}
-        onRun={() => setForesightOpen(true)}
+        onRun={() => void calculateForesight()}
         onToggle={() => setForesightOpen(false)}
       />
       <MobileBoardActionBar
