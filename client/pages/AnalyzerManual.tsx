@@ -54,6 +54,7 @@ import { normalizeRack } from "@/lib/rack";
 import { buildManualTileInventory } from "@/lib/manual-tile-inventory";
 import { tilePoints } from "@shared/tiles";
 import type { ForesightResponse } from "@shared/foresight";
+import type { AnalyzeResponse } from "@shared/api";
 import JsonBoardLoader from "@/components/analyzer/JsonBoardLoader";
 import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
 import RackTileRow from "@/components/RackTileRow";
@@ -473,10 +474,10 @@ export default function AnalyzerManual() {
   }
 
   async function analyzeCurrentBoard(allowInvalidBoardWords = false) {
-    if (analyzing) return;
+    if (analyzing) return null;
     if (data) {
       setAnalysisOpen(true);
-      return;
+      return data;
     }
     const rack = normalizeRack(editor.rack).split("");
     const unassignedBlank = Object.keys(editor.board).find(
@@ -485,7 +486,7 @@ export default function AnalyzerManual() {
     if (unassignedBlank) {
       setError("Choose a letter for each blank tile before analyzing.");
       editor.setWildcardKey(unassignedBlank);
-      return;
+      return null;
     }
     const board = Object.entries(editor.board).map(([key, tile]) => {
       const [row, col] = key.split(",").map(Number);
@@ -499,7 +500,7 @@ export default function AnalyzerManual() {
     if (!rack.length) {
       setError("Enter your rack before analyzing.");
       if (isCompact) openRackEditor();
-      return;
+      return null;
     }
     setError("");
     setStatus("");
@@ -516,10 +517,11 @@ export default function AnalyzerManual() {
         limitPerWordLength: 5,
         allowInvalidBoardWords,
       });
-      if (!stillCurrent()) return;
+      if (!stillCurrent()) return null;
       setDictionaryOverrideIssues([]);
       analysis.accept(result);
       setAnalysisOpen(true);
+      return result;
     } catch (reason) {
       if (!stillCurrent()) return;
       const isDictionaryMismatch =
@@ -537,6 +539,7 @@ export default function AnalyzerManual() {
         setDictionaryOverrideIssues([]);
         setError(reason instanceof Error ? reason.message : "Analysis failed.");
       }
+      return null;
     } finally {
       setAnalyzing(false);
     }
@@ -544,23 +547,24 @@ export default function AnalyzerManual() {
 
   async function calculateForesight(): Promise<void> {
     setForesightOpen(true);
-    if (!data) {
+    let position: AnalyzeResponse | null = data;
+    if (!position) {
       setForesightStage("preparing");
-      setForesightResult({
-        status: "unavailable",
-        scenarios: [],
-        message: "Analyze this position before running Foresight.",
-      });
+      position = await analyzeCurrentBoard();
+    }
+    if (!position) {
+      setForesightStage("error");
+      setForesightResult({ status: "error", scenarios: [], message: "Analyze could not be prepared." });
       return;
     }
     setForesightStage("thinking");
     setForesightResult(null);
     try {
       const result = await requestForesight({
-        board: data.board,
-        rack: data.rack,
-        dictionary: data.dictionary,
-        candidates: data.suggestions,
+        board: position.board,
+        rack: position.rack,
+        dictionary: position.dictionary,
+        candidates: position.suggestions,
         bag: foresightTileState.remainingTiles.map((tile) => tile.letter),
         maxDrawTiles: 2,
       });
