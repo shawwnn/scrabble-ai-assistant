@@ -104,6 +104,10 @@ the current seven-tile rack and is not duplicated in the primary action row.
 Tile Bag opens the read-only unseen/seen inventory while keeping the board and
 rack visible behind the drawer.
 
+Offensive Foresight is a separate labeled action beside the desktop Analyze
+controls and an inline collapsible panel below the board on compact screens.
+The initial shell does not add a second action-bar slot or a Defensive mode.
+
 On phones below 768 px wide, the bar sits at the bottom of the shared page
 inset when the board and rack fit onscreen. It stays sticky when the page
 scrolls and accounts for the bottom safe area. The rack stays directly below
@@ -177,6 +181,7 @@ alone does not. Desktop uses its existing sidebar and wide results sheet.
 | `quick-place` | `Hand`, Menu → Build this position | Opens the standard Manual Board drawer with A–Z, blanks, typing, undo, and clear selection. Undo requires a placement, and Clear requires a selected tile. Pick a tile to return to the board, then tap a square. Tap or swipe down on the handle to dismiss. |
 | `clear-board` | `RotateCcw`, Menu → Build this position and desktop sidebar | Disabled without board tiles or while analyzing. Confirm or cancel. Confirmation clears the board and keeps the source rack. |
 | `analyze` | `Sparkles`, action bar and desktop sidebar | A nonempty rack is required. Opens compact points-first results on mobile/tablet and a right sheet on desktop. Analysis shows a spinner. A dictionary warning offers **Analyze anyway** or **Go back**. A result with no plays offers **Edit rack** on mobile. |
+| `foresight` | `Sparkles`, desktop sidebar and compact inline panel | Opens the Offensive Foresight result surface. The panel can collapse back to the board. The shell preserves the current board and rack; deeper calculation states will use **Preparing Analyze** and **Thinking** labels. |
 | `manual-results` | `ArrowLeft`, primary action bar and Menu | Reopens saved results; dismiss returns to board. |
 | `previous-placement`, `next-placement` | `ChevronLeft`, `ChevronRight`, placement strip | Available when multiple placements are loaded. Same-board return with updated placement, score, and remaining rack. |
 | `clear-placement-preview` | `X` and **Clear** in the action bar; **Clear preview** on desktop | Available during a preview, including loading, error, and single-placement states. Returns to the source board and rack while keeping cached results. |
