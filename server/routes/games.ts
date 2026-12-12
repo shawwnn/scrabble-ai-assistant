@@ -275,18 +275,34 @@ async function cleanupCreatedGame(gameId: string, playerIds: string[]) {
 }
 
 async function loadGame(gameId: string, currentOwnerId?: string) {
-  let gameQuery = getSupabase()
-    .from("games")
-    .select(
-      "id,status,dictionary,opponent_name,current_player_id,board,bag," +
-        "pass_streak,ended_reason,ended_by,ended_at,final_result",
-    )
-    .eq("id", gameId);
-  if (currentOwnerId) gameQuery = gameQuery.eq("owner_id", currentOwnerId);
-  const { data: gameData, error: gameError } = await gameQuery.maybeSingle();
+  const readGame = (includeFinalResult: boolean) => {
+    let gameQuery = getSupabase()
+      .from("games")
+      .select(
+        "id,status,dictionary,opponent_name,current_player_id,board,bag," +
+          "pass_streak,ended_reason,ended_by,ended_at" +
+          (includeFinalResult ? ",final_result" : ""),
+      )
+      .eq("id", gameId);
+    if (currentOwnerId) gameQuery = gameQuery.eq("owner_id", currentOwnerId);
+    return gameQuery.maybeSingle();
+  };
+
+  let gameResult = await readGame(true);
+  if (
+    gameResult.error &&
+    isMissingColumnError(gameResult.error, "games", "final_result")
+  )
+    gameResult = await readGame(false);
+  const { data: gameData, error: gameError } = gameResult;
   if (gameError) throw gameError;
   if (!gameData) return null;
-  const game = gameData as unknown as GameRow;
+  const game = {
+    ...(gameData as unknown as Omit<GameRow, "final_result">),
+    final_result:
+      (gameData as unknown as Partial<Pick<GameRow, "final_result">>)
+        .final_result ?? null,
+  } as GameRow;
 
   const { data: membershipData, error: membershipError } = await getSupabase()
     .from("game_players")
