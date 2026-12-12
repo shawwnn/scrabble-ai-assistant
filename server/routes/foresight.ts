@@ -21,7 +21,7 @@ const requestSchema = z.object({
   dictionary: z.enum(DICTIONARY_NAMES),
   candidates: z.array(move).min(1).max(10),
   bag: z.array(z.string().regex(/^[A-Za-z?]$/)).max(100),
-  maxDrawTiles: z.number().int().min(1).max(2).default(2),
+  maxDrawTiles: z.number().int().min(1).max(7).default(7),
 });
 
 export const handleForesight: RequestHandler = (req, res) => {

@@ -7,6 +7,7 @@ import { findFutureEvidence } from "./foresight-future-evidence.js";
 
 const MAX_CANDIDATES = 10;
 const MAX_SCENARIOS = 24;
+const DEFAULT_MAX_DRAW_TILES = 7;
 
 export function searchForesightScenarios(
   input: ForesightRequest,
@@ -14,7 +15,12 @@ export function searchForesightScenarios(
 ): ForesightResponse {
   const scenarios = [] as ForesightResponse["scenarios"];
   let skipped = 0;
+  let truncated = false;
   for (const currentMove of input.candidates.slice(0, MAX_CANDIDATES)) {
+    if (scenarios.length >= MAX_SCENARIOS) {
+      truncated = true;
+      break;
+    }
     const drawCount = 7 - currentMove.leftoverRack.length;
     if (currentMove.bingo || drawCount === 0) {
       scenarios.push({
@@ -35,12 +41,15 @@ export function searchForesightScenarios(
       });
       continue;
     }
-    if (drawCount < 1 || drawCount > (input.maxDrawTiles ?? 2)) {
+    if (drawCount < 1 || drawCount > (input.maxDrawTiles ?? DEFAULT_MAX_DRAW_TILES)) {
       skipped += 1;
       continue;
     }
     const board = projectForesightBoard(input.board, currentMove);
-    for (const favorableTiles of enumerateTileDraws(input.bag, drawCount)) {
+    const remainingSlots = MAX_SCENARIOS - scenarios.length;
+    const draws = enumerateTileDraws(input.bag, drawCount, remainingSlots);
+    if (draws.length >= remainingSlots) truncated = true;
+    for (const favorableTiles of draws) {
       const future = findFutureEvidence(
         board,
         [...currentMove.leftoverRack, ...favorableTiles],
@@ -71,8 +80,15 @@ export function searchForesightScenarios(
     (left, right) => (right.rankingScore ?? 0) - (left.rankingScore ?? 0),
   );
   return {
-    status: scenarios.length ? (skipped ? "partial" : "ready") : "unavailable",
+    status: scenarios.length ? (skipped || truncated ? "partial" : "ready") : "unavailable",
     scenarios: scenarios.slice(0, MAX_SCENARIOS),
-    ...(skipped ? { message: `${skipped} candidates need more than the supported draw depth.` } : {}),
+    ...((skipped || truncated)
+      ? {
+          message: [
+            skipped ? `${skipped} candidates exceed the configured draw depth.` : "",
+            truncated ? "Results were capped to keep the calculation bounded." : "",
+          ].filter(Boolean).join(" "),
+        }
+      : {}),
   };
 }

@@ -566,7 +566,7 @@ export default function AnalyzerManual() {
         dictionary: position.dictionary,
         candidates: position.suggestions,
         bag: foresightTileState.remainingTiles.map((tile) => tile.letter),
-        maxDrawTiles: 2,
+        maxDrawTiles: 7,
       });
       setForesightResult(result);
       setForesightStage(result.scenarios.length ? "ready" : "unavailable");
