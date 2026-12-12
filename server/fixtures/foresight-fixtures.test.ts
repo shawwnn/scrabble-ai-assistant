@@ -9,6 +9,7 @@ const offensiveFixtures = [
   "foresight-rzo-h6-board.json",
   "foresight-hierodule-f8-board.json",
 ];
+const defensiveFixtures = ["foresight-neolith-m2-board.json"];
 
 describe("offensive Foresight fixture contract", () => {
   it.each(offensiveFixtures)("preserves the training fields in %s", (file) => {
@@ -23,5 +24,22 @@ describe("offensive Foresight fixture contract", () => {
     expect(fixture.foresight.submitted_play.word).toEqual(expect.any(String));
     expect(fixture.foresight.reason).toEqual(expect.any(String));
     expect(fixture.foresight.favorable_tile_draws).toEqual(expect.any(Array));
+  });
+});
+
+describe("defensive Foresight fixture contract", () => {
+  it.each(defensiveFixtures)("preserves defensive evidence in %s", (file) => {
+    const fixture = JSON.parse(
+      readFileSync(new URL(`./${file}`, import.meta.url), "utf8"),
+    );
+    expect(fixture.is_foresight).toBe(true);
+    expect(fixture.reviewed).toBe(false);
+    expect(fixture.foresight.defensive_observation).toEqual(
+      expect.objectContaining({
+        blocked_access_after: expect.any(Object),
+        remaining_access_after: expect.any(Array),
+        confidence: expect.any(String),
+      }),
+    );
   });
 });
