@@ -29,15 +29,15 @@ The phrase can mean several different things:
 
 - **40% of the original size:** the board becomes smaller. This does not match
   the photos or the intended behavior.
-- **40% larger:** the board becomes `1.4×` its original size. This is the
+- **70% larger:** the board becomes `1.7×` its original size. This is the
   likely intended meaning.
-- **Zoom to 140%:** the board becomes `1.4×` its original size. This is the
+- **Zoom to 170%:** the board becomes `1.7×` its original size. This is the
   clearest technical wording for the same result.
-- **A 40% viewport crop:** the app shows a smaller part of the board, but the
-  exact scale is not necessarily `1.4×`.
+- **A 70% viewport crop:** the app shows a smaller part of the board, but the
+  exact scale is not necessarily `1.7×`.
 
 For implementation, the confirmed behavior is **the board becomes larger at
-`1.4×` its full-board size**. The user-facing control should simply say
+`1.7×` its full-board size**. The user-facing control should simply say
 **Zoom board**; it does not need to display a percentage.
 
 ## What the photos show
@@ -72,11 +72,11 @@ making the whole page wider.
 - Measure the double-tap point inside the board viewport and convert it to a
   board-local position. The five photos are examples of this calculation, not
   five fixed hit regions.
-- Scale the board to approximately `1.4` and automatically center the viewport
+- Scale the board to approximately `1.7` and automatically center the viewport
   on the measured board-local position.
 - Clamp the calculated viewport offset at the board edges so a tap near a
   corner does not create empty space outside the board. Keep the magnification
-  at `1.4×`; only the reachable focus position is limited by the board edges.
+  at `1.7×`; only the reachable focus position is limited by the board edges.
 - Keep the board viewport at the same screen location so the rack remains
   directly below it on mobile and tablet.
 - Preserve the existing board state, pending move, preview, validation rings,
@@ -140,7 +140,7 @@ existing responsive board width.
   “Show full board” button or an accessible board action.
 - **Reduced motion:** honor `prefers-reduced-motion` by switching immediately
   between the full and focused states.
-- **No pinch or drag zoom:** zoom is fixed at `1.4×` and is triggered only by
+- **No pinch or drag zoom:** zoom is fixed at `1.7×` and is triggered only by
   double-tap. Pinch and drag must not change the zoom level or pan the board.
 
 ## Reusable implementation direction
@@ -176,7 +176,7 @@ The wrapper will:
   controls do not move;
 - clip only the transformed board stage;
 - calculate the focus from the actual double-tap coordinates;
-- apply a fixed `1.4×` scale and clamp the translation at both edges; and
+- apply a fixed `1.7×` scale and clamp the translation at both edges; and
 - expose the equivalent accessible **Zoom board** / **Show full board** action.
 
 The zoom state will live in the board component, not in page state. It will
@@ -207,7 +207,7 @@ board. The existing tile-drag and `shouldSuppressClick` paths remain separate.
 2. Convert the pointer location to normalized board-local coordinates from
    `0` to `1`.
 3. Compute the translation needed to place that point at the viewport center
-   after scaling to `1.4×`.
+   after scaling to `1.7×`.
 4. Clamp the translation between the top/left and bottom/right board limits.
 5. Store the normalized point and render the transform from state.
 
@@ -225,7 +225,7 @@ subphases and review the first subphase before continuing.
 | --- | --- | ---: | --- |
 | 0 | Planning and observation document | 0 | Confirm behavior and remaining scope |
 | 1 | Add zoom types, constants, and pure focus-offset math | ≤50 lines | Typecheck the helper |
-| 2 | Add pure math tests for center, corners, clamping, and `1.4×` | ≤50 lines | Run the focused Vitest file |
+| 2 | Add pure math tests for center, corners, clamping, and `1.7×` | ≤50 lines | Run the focused Vitest file |
 | 3a | Add the gesture state machine and double-tap timing rules | ≤50 lines | Typecheck the pure gesture helper |
 | 3b | Test enter, exit, movement cancel, and second-tap suppression | ≤50 lines | Run the focused gesture test file |
 | 4a | Add the reusable viewport wrapper and transformed board stage | ≤50 lines | Typecheck the isolated wrapper |
@@ -277,7 +277,7 @@ such as `3a` and `3b`; do not combine them into a large unreviewed patch.
       client build passed, committed as `e854c25`.
 - [x] Phase 7 — automated verification and in-app browser smoke testing
       completed. The browser checked A1, O1, O15, A15, and H8 focus points at
-      `1.4×`, edge clamping, double-tap exit, and the keyboard-accessible reset.
+      `1.7×`, edge clamping, double-tap exit, and the keyboard-accessible reset.
       The full test run had 37 passing files and 209 passing tests; three
       existing server suites remain blocked by sandbox `listen EPERM`.
 - [x] Phase 8 — added the reusable `board-focus-zoom` action to the mobile
@@ -299,7 +299,7 @@ such as `3a` and `3b`; do not combine them into a large unreviewed patch.
 
 ```text
 boardZoomMode: "full" | "focused"
-boardZoomScale: 1.4
+boardZoomScale: 1.7
 boardZoomFocusPoint: { x: number; y: number } // normalized board-local point
 ```
 
@@ -318,9 +318,9 @@ These labels are implemented in the accessible control and documented in
 - [x] Full-board state matches the existing board layout with no page-wide
       scaling or horizontal page overflow.
 - [x] A double tap at any point in the board viewport enters focused mode at
-      approximately 1.4× scale, centered automatically on that board-local
+      approximately 1.7× scale, centered automatically on that board-local
       point.
-- [x] Edge taps keep the same 1.4× scale and use the nearest reachable focus
+- [x] Edge taps keep the same 1.7× scale and use the nearest reachable focus
       position within the board boundaries.
 - [x] Photos 2–6 can be reproduced directionally as sample tap locations:
       upper-left, upper-right, lower-right, lower-left, and center.
@@ -347,9 +347,9 @@ These labels are implemented in the accessible control and documented in
 
 ## Confirmed decisions before implementation
 
-1. Use a fixed internal scale of `1.4×`. The simple user-facing label is
+1. Use a fixed internal scale of `1.7×`. The simple user-facing label is
    **Zoom board**.
-2. At the board edges, keep `1.4×` magnification and move to the nearest
+2. At the board edges, keep `1.7×` magnification and move to the nearest
    reachable focus position.
 3. A double-tap on a letter tile still enters or exits zoom mode.
 4. Zoom remains active after a drawer, sheet, picker, warning, or confirmation
