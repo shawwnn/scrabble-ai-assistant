@@ -1,4 +1,6 @@
 import { ChevronDown, Sparkles } from "lucide-react";
+import type { ForesightResponse } from "@shared/foresight";
+import ForesightScenarioSummary from "./ForesightScenarioSummary";
 import {
   foresightStageCopy,
   isForesightBusy,
@@ -11,6 +13,7 @@ type Props = {
   onRun: () => void;
   onToggle: () => void;
   className?: string;
+  result?: ForesightResponse | null;
 };
 export default function ForesightPanel({
   open,
@@ -18,6 +21,7 @@ export default function ForesightPanel({
   onRun,
   onToggle,
   className = "",
+  result = null,
 }: Props) {
   const busy = isForesightBusy(stage);
   return (
@@ -47,9 +51,13 @@ export default function ForesightPanel({
       {open && (
         <div className="mt-3 space-y-1 text-sm" aria-live="polite">
           <p className="font-semibold text-foreground">{foresightStageCopy[stage]}</p>
-          <p className="text-muted-foreground">
-            Current move, leave, draw, and future-play evidence will appear here.
-          </p>
+          {result?.scenarios[0] ? (
+            <ForesightScenarioSummary scenario={result.scenarios[0]} />
+          ) : (
+            <p className="text-muted-foreground">
+              {result?.message ?? "Current move, leave, draw, and future-play evidence will appear here."}
+            </p>
+          )}
         </div>
       )}
     </section>
