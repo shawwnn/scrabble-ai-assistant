@@ -228,7 +228,8 @@ subphases and review the first subphase before continuing.
 | 2 | Add pure math tests for center, corners, clamping, and `1.4×` | ≤50 lines | Run the focused Vitest file |
 | 3a | Add the gesture state machine and double-tap timing rules | ≤50 lines | Typecheck the pure gesture helper |
 | 3b | Test enter, exit, movement cancel, and second-tap suppression | ≤50 lines | Run the focused gesture test file |
-| 4 | Add the reusable viewport wrapper and transformed board stage | ≤50 lines | Typecheck and inspect full-board layout |
+| 4a | Add the reusable viewport wrapper and transformed board stage | ≤50 lines | Typecheck the isolated wrapper |
+| 4b | Recalculate the offset on resize and animate the transform | ≤50 lines | Typecheck responsive recalculation |
 | 5 | Add accessible Zoom board / Show full board control and reduced-motion behavior | ≤50 lines | Keyboard and screen-reader state review |
 | 6 | Integrate the wrapper into `ScrabbleBoard` without changing page consumers | ≤50 lines | Confirm all existing board props still work |
 | 7 | Verify tile taps, tile drags, previews, drawers, and read-only boards | ≤50 lines | Focused interaction tests and manual flow checks |
@@ -250,7 +251,11 @@ such as `3a` and `3b`; do not combine them into a large unreviewed patch.
       `dd65d16`.
 - [x] Phase 3b — added four focused gesture tests; all passed and committed as
       `146c352`.
-- [ ] Phases 4–8 — not started.
+- [x] Phase 4a — added the reusable viewport and transformed stage; committed
+      as `704cdc3`.
+- [x] Phase 4b — added resize recalculation and the transform transition;
+      committed as `2d247a0`.
+- [ ] Phases 5–8 — not started.
 
 ### Verification order
 
