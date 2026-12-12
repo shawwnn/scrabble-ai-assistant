@@ -1,0 +1,32 @@
+import type { ForesightScenario } from "@shared/foresight";
+
+function coordinate(row: number, col: number): string {
+  return `${String.fromCharCode(65 + col)}${row + 1}`;
+}
+
+type Props = { scenario: ForesightScenario };
+
+export default function ForesightScenarioSummary({ scenario }: Props) {
+  const future = scenario.futureMove;
+  const probability = scenario.drawProbability;
+  return (
+    <div className="space-y-1 rounded-lg border border-border bg-background/80 p-3 text-xs">
+      <p className="font-bold">
+        Current: {scenario.currentMove.word} · {scenario.currentMove.score} points
+      </p>
+      <p className="text-muted-foreground">
+        Leave: {scenario.currentMove.leftoverRack.join("") || "empty"}
+      </p>
+      <p>
+        Draw: <span className="font-semibold">{scenario.favorableTiles.join(", ")}</span>
+        {probability === null ? " · probability unavailable" : ` · ${(probability * 100).toFixed(1)}%`}
+      </p>
+      {future && (
+        <p>
+          Next: <span className="font-semibold">{future.word}</span> · {future.score} points at {coordinate(future.row, future.col)} {future.direction}
+        </p>
+      )}
+      <p className="text-muted-foreground">{scenario.reason}</p>
+    </div>
+  );
+}
