@@ -6,6 +6,16 @@ export type ForesightPanelStage =
   | "unavailable"
   | "error";
 
+export type DefensiveForesightTriggerProps = {
+  open: boolean;
+  stage: ForesightPanelStage;
+  onRun: () => void;
+  onToggle: () => void;
+  disabled?: boolean;
+  blockedMessage?: string;
+  showTrigger?: boolean;
+};
+
 export const foresightStageCopy: Record<ForesightPanelStage, string> = {
   idle: "Plan the current turn around a stronger next opportunity.",
   preparing: "Preparing the shared Analyze result…",

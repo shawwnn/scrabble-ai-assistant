@@ -1,19 +1,9 @@
 import { ChevronDown } from "lucide-react";
 import {
+  type DefensiveForesightTriggerProps,
   isForesightBusy,
-  type ForesightPanelStage,
 } from "./foresight-panel-model";
 import DefensiveForesightButton from "./DefensiveForesightButton";
-
-type Props = {
-  open: boolean;
-  stage: ForesightPanelStage;
-  onRun: () => void;
-  onToggle: () => void;
-  disabled?: boolean;
-  blockedMessage?: string;
-  showTrigger?: boolean;
-};
 
 export default function DefensiveForesightTrigger({
   open,
@@ -23,7 +13,7 @@ export default function DefensiveForesightTrigger({
   disabled = false,
   blockedMessage,
   showTrigger = true,
-}: Props) {
+}: DefensiveForesightTriggerProps) {
   const busy = isForesightBusy(stage);
   return (
     <>
@@ -39,7 +29,7 @@ export default function DefensiveForesightTrigger({
             Defensive Foresight
           </p>
         )}
-        {open && (
+        {open ? (
           <button
             type="button"
             onClick={onToggle}
@@ -48,11 +38,11 @@ export default function DefensiveForesightTrigger({
           >
             <ChevronDown className="h-4 w-4 rotate-180" aria-hidden="true" />
           </button>
-        )}
+        ) : null}
       </div>
-      {disabled && !busy && blockedMessage && (
+      {disabled && !busy && blockedMessage ? (
         <p className="mt-2 text-xs text-muted-foreground">{blockedMessage}</p>
-      )}
+      ) : null}
     </>
   );
 }
