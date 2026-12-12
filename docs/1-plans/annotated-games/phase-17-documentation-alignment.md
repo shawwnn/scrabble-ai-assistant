@@ -19,5 +19,3 @@ The new endgame phase notes stay below 50 lines and within 120 characters per
 line. Existing long planning documents were edited only at the contradictory
 scope statements.
 
-Human-eye save-flow clearance is recorded in
-`docs/2-changes/annotated-game-save-flow-human-qa.md`.
