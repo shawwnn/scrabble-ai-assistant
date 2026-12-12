@@ -94,7 +94,14 @@ function getNormalAdjustments(
 
 function buildSettlement(
   input: GameSettlementInput,
-  details: Omit<GameFinalResult, "kind">,
+  details: Pick<
+    GameFinalResult,
+    | "userUnplayedPoints"
+    | "opponentUnplayedPoints"
+    | "userScoreAdjustment"
+    | "opponentScoreAdjustment"
+  > &
+    Partial<Pick<GameFinalResult, "winnerPlayerId" | "isTie">>,
 ): GameSettlement {
   const userScore = input.user.score + details.userScoreAdjustment;
   const opponentScore = input.opponent.score + details.opponentScoreAdjustment;
@@ -109,6 +116,10 @@ function buildSettlement(
   return {
     result: {
       kind: input.kind,
+      userPlayerId: input.user.id,
+      opponentPlayerId: input.opponent.id,
+      userScore,
+      opponentScore,
       ...details,
       winnerPlayerId,
       isTie: details.isTie || winnerPlayerId === null,

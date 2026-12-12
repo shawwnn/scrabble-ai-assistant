@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type TurnPagerProps = {
   position: number;
@@ -8,6 +9,8 @@ type TurnPagerProps = {
   onPrevious: () => void;
   onNext: () => void;
   currentLabel?: string;
+  compact?: boolean;
+  className?: string;
 };
 
 export default function TurnPager({
@@ -18,10 +21,12 @@ export default function TurnPager({
   onPrevious,
   onNext,
   currentLabel,
+  compact = false,
+  className,
 }: TurnPagerProps) {
   return (
     <nav
-      className="flex items-center justify-between gap-3"
+      className={cn("flex items-center justify-between gap-3", className)}
       aria-label="Turn pagination"
     >
       <Button
@@ -30,13 +35,21 @@ export default function TurnPager({
         aria-label="Previous turn"
         aria-keyshortcuts="ArrowLeft"
         variant="outline"
-        className="min-h-11 flex-1 sm:flex-none"
+        className={cn(
+          "min-h-11",
+          compact ? "w-11 flex-none px-2" : "flex-1 sm:flex-none",
+        )}
         onClick={onPrevious}
         disabled={!canPrevious}
       >
-        ← Previous
+        {compact ? "←" : "← Previous"}
       </Button>
-      <span className="shrink-0 text-center text-sm font-semibold text-muted-foreground">
+      <span
+        className={cn(
+          "shrink-0 text-center text-sm font-semibold text-muted-foreground",
+          compact && "max-w-16 truncate text-xs",
+        )}
+      >
         {currentLabel ?? `${position + 1} of ${total}`}
       </span>
       <Button
@@ -44,11 +57,14 @@ export default function TurnPager({
         data-action-id="next-turn"
         aria-label="Next turn"
         aria-keyshortcuts="ArrowRight"
-        className="min-h-11 flex-1 sm:flex-none"
+        className={cn(
+          "min-h-11",
+          compact ? "w-11 flex-none px-2" : "flex-1 sm:flex-none",
+        )}
         onClick={onNext}
         disabled={!canNext}
       >
-        Next →
+        {compact ? "→" : "Next →"}
       </Button>
     </nav>
   );

@@ -6,6 +6,7 @@ import type {
   CreateGameInput,
   GameActionInput,
   GameEndReason,
+  GameFinalResult,
 } from "@shared/game";
 import { tilePoints } from "../../shared/tiles.js";
 import {
@@ -44,6 +45,7 @@ type GameRow = {
   ended_reason: string | null;
   ended_by: string | null;
   ended_at: string | null;
+  final_result: GameFinalResult | null;
 };
 type GamePlayerRow = {
   player_id: string;
@@ -248,14 +250,15 @@ async function loadGame(gameId: string, currentOwnerId?: string) {
   let gameQuery = getSupabase()
     .from("games")
     .select(
-      "id,status,dictionary,opponent_name,current_player_id,board,bag,pass_streak,ended_reason,ended_by,ended_at",
+      "id,status,dictionary,opponent_name,current_player_id,board,bag," +
+        "pass_streak,ended_reason,ended_by,ended_at,final_result",
     )
     .eq("id", gameId);
   if (currentOwnerId) gameQuery = gameQuery.eq("owner_id", currentOwnerId);
   const { data: gameData, error: gameError } = await gameQuery.maybeSingle();
   if (gameError) throw gameError;
   if (!gameData) return null;
-  const game = gameData as GameRow;
+  const game = gameData as unknown as GameRow;
 
   const { data: membershipData, error: membershipError } = await getSupabase()
     .from("game_players")
@@ -288,6 +291,7 @@ async function loadGame(gameId: string, currentOwnerId?: string) {
     endedReason: game.ended_reason,
     endedBy: game.ended_by,
     endedAt: game.ended_at,
+    finalResult: game.final_result ?? null,
     opponentName: game.opponent_name,
     board: normalizeBoard(game.board ?? {}),
     bag,
@@ -356,23 +360,39 @@ export const handlePublicGames: RequestHandler = async (req, res) => {
     const { data, error } = await query;
     if (error) throw error;
     const loaded = await Promise.all(
-      (data ?? []).map(async (row) => ({ row, game: await loadGame(String(row.id)) })),
+      (data ?? []).map(async (row) => ({
+        row,
+        game: await loadGame(String(row.id)),
+      })),
     );
     return res.json({
-      games: loaded.flatMap(({ row, game }) => game ? [{
-        id: game.id,
-        status: game.status,
-        isPinned: false,
-        opponentName: game.opponentName,
-        currentPlayerId: game.currentPlayerId,
-        currentPlayerRole: game.players.find((player) => player.id === game.currentPlayerId)?.role ?? null,
-        userScore: game.players.find((player) => player.role === "user")?.score ?? 0,
-        opponentScore: game.players.find((player) => player.role === "opponent")?.score ?? 0,
-        turnCount: game.turns.length,
-        endedReason: game.endedReason as GameEndReason | null,
-        endedAt: game.endedAt,
-        updatedAt: String(row.updated_at),
-      }] : []),
+      games: loaded.flatMap(({ row, game }) =>
+        game
+          ? [
+              {
+                id: game.id,
+                status: game.status,
+                isPinned: false,
+                opponentName: game.opponentName,
+                currentPlayerId: game.currentPlayerId,
+                currentPlayerRole:
+                  game.players.find(
+                    (player) => player.id === game.currentPlayerId,
+                  )?.role ?? null,
+                userScore:
+                  game.players.find((player) => player.role === "user")
+                    ?.score ?? 0,
+                opponentScore:
+                  game.players.find((player) => player.role === "opponent")
+                    ?.score ?? 0,
+                turnCount: game.turns.length,
+                endedReason: game.endedReason as GameEndReason | null,
+                endedAt: game.endedAt,
+                updatedAt: String(row.updated_at),
+              },
+            ]
+          : [],
+      ),
     });
   } catch (error) {
     console.error("Unable to list public games", error);
@@ -879,7 +899,9 @@ router.post("/:gameId/actions", async (req, res) => {
             return res.status(409).json({
               code: "replenishment_required",
               replacementCount,
-              error: `Choose ${replacementCount} replacement tile${replacementCount === 1 ? "" : "s"} before ending this turn.`,
+              error:
+                `Choose ${replacementCount} replacement tile` +
+                `${replacementCount === 1 ? "" : "s"} before ending this turn.`,
             });
           if (
             new Set(replacementTileIds).size !== replacementTileIds.length ||
@@ -987,9 +1009,7 @@ router.post("/:gameId/actions", async (req, res) => {
         return res
           .status(422)
           .json({ error: "A submitted tile letter is invalid." });
-      const rackTile = knownRack?.find(
-        (tile) => tile.id === placement.tileId,
-      );
+      const rackTile = knownRack?.find((tile) => tile.id === placement.tileId);
       const bagTile =
         !knownRack && placement.tileId
           ? bag.find((tile) => tile.id === placement.tileId)
@@ -1068,7 +1088,9 @@ router.post("/:gameId/actions", async (req, res) => {
           return res.status(409).json({
             code: "replenishment_required",
             replacementCount,
-            error: `Choose ${replacementCount} replacement tile${replacementCount === 1 ? "" : "s"} before ending this turn.`,
+            error:
+              `Choose ${replacementCount} replacement tile` +
+              `${replacementCount === 1 ? "" : "s"} before ending this turn.`,
           });
         if (
           new Set(replacementTileIds).size !== replacementTileIds.length ||
@@ -1156,8 +1178,22 @@ function isMissingHookRpcError(error: unknown): boolean {
       (message.includes("could not find function") ||
         message.includes("does not exist") ||
         message.includes("schema cache"))) ||
-    (message.includes("turns") && message.includes("hook") &&
+    (message.includes("turns") &&
+      message.includes("hook") &&
       message.includes("does not exist"))
+  );
+}
+
+function isMissingResultRpcError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const details = error as Record<string, unknown>;
+  const message = [details.code, details.message, details.details]
+    .filter((value): value is string => typeof value === "string")
+    .join(" ")
+    .toLowerCase();
+  return (
+    message.includes("record_annotated_game_action") &&
+    message.includes("p_final_result")
   );
 }
 
@@ -1180,6 +1216,7 @@ async function persistTurnAction({
   endedReason,
   now,
   turnNumber,
+  finalResult,
 }: {
   res: Response;
   game: Awaited<ReturnType<typeof loadGame>> & object;
@@ -1199,6 +1236,7 @@ async function persistTurnAction({
   endedReason: "pass_deadlock" | "empty_bag_and_rack" | null;
   now: string;
   turnNumber: number;
+  finalResult?: GameFinalResult | null;
 }) {
   await recordActionWithRpc({
     game,
@@ -1218,6 +1256,7 @@ async function persistTurnAction({
     endedReason,
     now,
     turnNumber,
+    finalResult,
   });
   return res.json(await loadGame(game.id, owner));
 }
@@ -1240,6 +1279,7 @@ async function recordActionWithRpc({
   endedReason,
   now,
   turnNumber,
+  finalResult,
 }: {
   game: Awaited<ReturnType<typeof loadGame>> & object;
   player: NonNullable<Awaited<ReturnType<typeof loadGame>>>["players"][number];
@@ -1258,6 +1298,7 @@ async function recordActionWithRpc({
   endedReason: "resigned" | "pass_deadlock" | "empty_bag_and_rack" | null;
   now: string;
   turnNumber: number;
+  finalResult?: GameFinalResult | null;
 }) {
   const completed = Boolean(endedReason);
   const rpcArgs = {
@@ -1283,24 +1324,43 @@ async function recordActionWithRpc({
     p_board_after: boardAfter,
     p_pass_streak_after: passStreak,
     p_turn_number: turnNumber,
+    p_final_result: finalResult ?? null,
   };
   const supabase = getSupabase();
   const result = await supabase.rpc("record_annotated_game_action", rpcArgs);
   if (!result.error) return;
+  if (isMissingResultRpcError(result.error)) {
+    if (finalResult)
+      throw new Error(
+        "The game-result migration is required before completing this game.",
+      );
+    const { p_final_result: _result, ...legacyRpcArgs } = rpcArgs;
+    const legacyResult = await supabase.rpc(
+      "record_annotated_game_action",
+      legacyRpcArgs,
+    );
+    if (legacyResult.error) throw legacyResult.error;
+    return;
+  }
   if (!isMissingHookRpcError(result.error)) throw result.error;
 
   // The hook column/RPC is an additive migration. Keep actions working while
   // an older deployment is being upgraded; the hook is simply unavailable in
   // that compatibility path.
-  const {
-    p_hook: _hook,
-    ...legacyRpcArgs
-  } = rpcArgs;
+  const { p_hook: _hook, ...legacyRpcArgs } = rpcArgs;
   const legacyResult = await supabase.rpc(
     "record_annotated_game_action",
     legacyRpcArgs,
   );
-  if (legacyResult.error) throw legacyResult.error;
+  if (!legacyResult.error) return;
+  if (!isMissingResultRpcError(legacyResult.error) || finalResult)
+    throw legacyResult.error;
+  const { p_final_result: _result, ...legacyWithoutResult } = legacyRpcArgs;
+  const compatibilityResult = await supabase.rpc(
+    "record_annotated_game_action",
+    legacyWithoutResult,
+  );
+  if (compatibilityResult.error) throw compatibilityResult.error;
 }
 
 router.post("/:gameId/moves", async (req, res) => {

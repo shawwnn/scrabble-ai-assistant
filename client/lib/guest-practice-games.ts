@@ -1,14 +1,22 @@
-import type { CreateGameInput, GameActionInput, UserGameSummary } from "@shared/game";
+import type {
+  CreateGameInput,
+  GameActionInput,
+  UserGameSummary,
+} from "@shared/game";
 import { standardTileDistribution, tilePoints } from "@shared/tiles";
 import type { PersistedGame } from "./game-api";
 import { validateMove, type BoardTile } from "./game-data";
-import { GUEST_GAMES_KEY, loadGuestPracticeSession, startGuestPracticeSession } from "./guest-practice-store";
+import {
+  GUEST_GAMES_KEY,
+  loadGuestPracticeSession,
+  startGuestPracticeSession,
+} from "./guest-practice-store";
 
 const browserStorage = () =>
   typeof window === "undefined" ? null : window.localStorage;
 const randomId = () =>
   globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
-const shuffleTiles = <T,>(tiles: T[]) =>
+const shuffleTiles = <T>(tiles: T[]) =>
   [...tiles].sort(() => Math.random() - 0.5);
 const readGames = () => {
   const storage = browserStorage();
@@ -21,21 +29,30 @@ const readGames = () => {
   }
 };
 const saveGuestPracticeGame = (id: string, game: PersistedGame) => {
-  const games = readGames().map((candidate) => candidate.id === id ? game : candidate);
+  const games = readGames().map((candidate) =>
+    candidate.id === id ? game : candidate,
+  );
   browserStorage()?.setItem(GUEST_GAMES_KEY, JSON.stringify(games));
 };
 function createBag() {
-  return Object.entries(standardTileDistribution).flatMap(([letter, count]) =>
-    Array.from({ length: count }, () => ({
-      id: `tile-${randomId()}`,
-      letter,
-      points: tilePoints[letter] ?? 0,
-      ...(letter === "?" ? { wildcard: true } : {}),
-    })),
-  ).sort(() => Math.random() - 0.5);
+  return Object.entries(standardTileDistribution)
+    .flatMap(([letter, count]) =>
+      Array.from({ length: count }, () => ({
+        id: `tile-${randomId()}`,
+        letter,
+        points: tilePoints[letter] ?? 0,
+        ...(letter === "?" ? { wildcard: true } : {}),
+      })),
+    )
+    .sort(() => Math.random() - 0.5);
 }
 const createPlayer = (id, role, name, turnOrder) => ({
-  id, role, name, score: 0, rack: role === "user" ? [] : null, turnOrder,
+  id,
+  role,
+  name,
+  score: 0,
+  rack: role === "user" ? [] : null,
+  turnOrder,
 });
 export function createGuestPracticeGame(input: CreateGameInput): PersistedGame {
   loadGuestPracticeSession() ?? startGuestPracticeSession();
@@ -45,22 +62,44 @@ export function createGuestPracticeGame(input: CreateGameInput): PersistedGame {
   const opponentName = input.opponentName?.trim() || "Opponent";
   const bag = createBag();
   const game = {
-    id: `practice_${randomId()}`, status: "ongoing" as const,
-    dictionary: input.dictionary ?? "CSW", opponentName, currentPlayerId: first,
-    passStreak: 0, endedReason: null, endedBy: null, endedAt: null, board: {},
-    bag, bagCount: bag.length,
+    id: `practice_${randomId()}`,
+    status: "ongoing" as const,
+    dictionary: input.dictionary ?? "CSW",
+    opponentName,
+    currentPlayerId: first,
+    passStreak: 0,
+    endedReason: null,
+    endedBy: null,
+    endedAt: null,
+    finalResult: null,
+    board: {},
+    bag,
+    bagCount: bag.length,
     players: [
-      createPlayer(userId, "user", "You", input.firstPlayer === "opponent" ? 2 : 1),
-      createPlayer(opponentId, "opponent", opponentName, input.firstPlayer === "opponent" ? 1 : 2),
+      createPlayer(
+        userId,
+        "user",
+        "You",
+        input.firstPlayer === "opponent" ? 2 : 1,
+      ),
+      createPlayer(
+        opponentId,
+        "opponent",
+        opponentName,
+        input.firstPlayer === "opponent" ? 1 : 2,
+      ),
     ],
     turns: [],
   } satisfies PersistedGame;
-  browserStorage()?.setItem(GUEST_GAMES_KEY, JSON.stringify([...readGames(), game]));
+  browserStorage()?.setItem(
+    GUEST_GAMES_KEY,
+    JSON.stringify([...readGames(), game]),
+  );
   return game;
 }
 export function loadGuestPracticeGame(id: string) {
   return loadGuestPracticeSession()
-    ? readGames().find((game) => game.id === id) ?? null
+    ? (readGames().find((game) => game.id === id) ?? null)
     : null;
 }
 
@@ -72,7 +111,9 @@ export function listGuestPracticeGames(
     .filter((game) => game.status === status)
     .map((game) => {
       const user = game.players.find((player) => player.role === "user");
-      const opponent = game.players.find((player) => player.role === "opponent");
+      const opponent = game.players.find(
+        (player) => player.role === "opponent",
+      );
       const current = game.players.find(
         (player) => player.id === game.currentPlayerId,
       );
@@ -89,7 +130,8 @@ export function listGuestPracticeGames(
         endedReason: null,
         endedAt: game.endedAt,
         updatedAt:
-          game.turns[game.turns.length - 1]?.createdAt ?? new Date().toISOString(),
+          game.turns[game.turns.length - 1]?.createdAt ??
+          new Date().toISOString(),
       };
     });
 }
@@ -117,7 +159,9 @@ export function setGuestPracticeGameRack(
   );
   if (selected.some((tile) => !tile))
     throw new Error("Every selected tile must come from the tile bag.");
-  const tiles = selected.filter((tile): tile is NonNullable<typeof tile> => Boolean(tile));
+  const tiles = selected.filter((tile): tile is NonNullable<typeof tile> =>
+    Boolean(tile),
+  );
   const selectedIds = new Set(tileIds);
   const nextGame = {
     ...game,
@@ -131,7 +175,11 @@ export function setGuestPracticeGameRack(
   };
   browserStorage()?.setItem(
     GUEST_GAMES_KEY,
-    JSON.stringify(readGames().map((candidate) => candidate.id === id ? nextGame : candidate)),
+    JSON.stringify(
+      readGames().map((candidate) =>
+        candidate.id === id ? nextGame : candidate,
+      ),
+    ),
   );
   return nextGame;
 }
@@ -140,7 +188,9 @@ export function submitGuestPracticeAction(
   input: GameActionInput,
 ): PersistedGame {
   const game = loadGuestPracticeGame(id);
-  const player = game?.players.find((candidate) => candidate.id === input.playerId);
+  const player = game?.players.find(
+    (candidate) => candidate.id === input.playerId,
+  );
   if (!game || !player) throw new Error("Practice game not found or expired.");
   if (input.type === "pass") {
     const passStreak = game.passStreak + 1;
@@ -155,18 +205,31 @@ export function submitGuestPracticeAction(
     const nextGame = {
       ...game,
       status: ended ? ("completed" as const) : game.status,
-      currentPlayerId: ended ? null : game.players.find((candidate) => candidate.id !== player.id)?.id ?? null,
+      currentPlayerId: ended
+        ? null
+        : (game.players.find((candidate) => candidate.id !== player.id)?.id ??
+          null),
       passStreak,
       endedReason: ended ? "pass_deadlock" : null,
       endedBy: ended ? player.id : null,
       endedAt: ended ? new Date().toISOString() : null,
-      turns: [{
-        id: `turn-${randomId()}`, playerId: player.id, playerName: player.name,
-        turnNumber: (game.turns[0]?.turnNumber ?? 0) + 1, move: [], words: [],
-        score: 0, hook: null, actionType: "pass" as const,
-        boardAfter: game.board, passStreakAfter: passStreak,
-        createdAt: new Date().toISOString(),
-      }, ...game.turns],
+      turns: [
+        {
+          id: `turn-${randomId()}`,
+          playerId: player.id,
+          playerName: player.name,
+          turnNumber: (game.turns[0]?.turnNumber ?? 0) + 1,
+          move: [],
+          words: [],
+          score: 0,
+          hook: null,
+          actionType: "pass" as const,
+          boardAfter: game.board,
+          passStreakAfter: passStreak,
+          createdAt: new Date().toISOString(),
+        },
+        ...game.turns,
+      ],
     };
     saveGuestPracticeGame(id, nextGame);
     return nextGame;
@@ -189,31 +252,55 @@ export function submitGuestPracticeAction(
     const tileIds = input.tileIds ?? [];
     const selected = player.rack.filter((tile) => tileIds.includes(tile.id));
     if (!selected.length || selected.length !== tileIds.length)
-      throw new Error("Every exchanged tile must come from the acting player's rack.");
+      throw new Error(
+        "Every exchanged tile must come from the acting player's rack.",
+      );
     if (game.bag.length < 7)
-      throw new Error("There must be at least seven tiles in the bag to exchange.");
+      throw new Error(
+        "There must be at least seven tiles in the bag to exchange.",
+      );
     const pool = shuffleTiles([...game.bag, ...selected]);
     const replacements = pool.slice(0, selected.length);
     const nextGame = {
       ...game,
       bag: pool.slice(selected.length),
       bagCount: game.bag.length,
-      currentPlayerId: game.players.find((candidate) => candidate.id !== player.id)?.id ?? null,
+      currentPlayerId:
+        game.players.find((candidate) => candidate.id !== player.id)?.id ??
+        null,
       passStreak: 0,
-      players: game.players.map((candidate) => candidate.id === player.id
-        ? { ...candidate, rack: [...player.rack.filter((tile) => !tileIds.includes(tile.id)), ...replacements] }
-        : candidate),
-      turns: [{
-        id: `turn-${randomId()}`, playerId: player.id, playerName: player.name,
-        turnNumber: (game.turns[0]?.turnNumber ?? 0) + 1,
-        move: {
-          tileIds,
-          returned: selected.map((tile) => tile.letter),
-          drawn: replacements.map((tile) => tile.letter),
+      players: game.players.map((candidate) =>
+        candidate.id === player.id
+          ? {
+              ...candidate,
+              rack: [
+                ...player.rack.filter((tile) => !tileIds.includes(tile.id)),
+                ...replacements,
+              ],
+            }
+          : candidate,
+      ),
+      turns: [
+        {
+          id: `turn-${randomId()}`,
+          playerId: player.id,
+          playerName: player.name,
+          turnNumber: (game.turns[0]?.turnNumber ?? 0) + 1,
+          move: {
+            tileIds,
+            returned: selected.map((tile) => tile.letter),
+            drawn: replacements.map((tile) => tile.letter),
+          },
+          words: [],
+          score: 0,
+          hook: null,
+          actionType: "exchange" as const,
+          boardAfter: game.board,
+          passStreakAfter: 0,
+          createdAt: new Date().toISOString(),
         },
-        words: [], score: 0, hook: null, actionType: "exchange" as const,
-        boardAfter: game.board, passStreakAfter: 0, createdAt: new Date().toISOString(),
-      }, ...game.turns],
+        ...game.turns,
+      ],
     };
     saveGuestPracticeGame(id, nextGame);
     return nextGame;
@@ -223,18 +310,23 @@ export function submitGuestPracticeAction(
     throw new Error("Practice play currently requires your known rack.");
   const placements = input.placements ?? [];
   const pending = Object.fromEntries(
-    placements.map(({ row, col, letter, wildcard }) => [`${row},${col}`, {
-      letter, points: wildcard ? 0 : tilePoints[letter] ?? 0,
-    }]),
+    placements.map(({ row, col, letter, wildcard }) => [
+      `${row},${col}`,
+      {
+        letter,
+        points: wildcard ? 0 : (tilePoints[letter] ?? 0),
+      },
+    ]),
   ) as Record<string, BoardTile>;
   const validation = validateMove(game.board, pending);
   if (validation.status !== "valid") throw new Error(validation.reason);
   const used = new Set(placements.map((placement) => placement.tileId));
-  const drawIds = player.role === "user" && input.replacementTileIds?.length
-    ? input.replacementTileIds
-    : player.role === "user"
-      ? game.bag.slice(0, used.size).map((tile) => tile.id)
-      : [];
+  const drawIds =
+    player.role === "user" && input.replacementTileIds?.length
+      ? input.replacementTileIds
+      : player.role === "user"
+        ? game.bag.slice(0, used.size).map((tile) => tile.id)
+        : [];
   const consumedIds = player.role === "user" ? drawIds : [...used];
   const replacements = game.bag.filter((tile) => drawIds.includes(tile.id));
   const boardAfter = { ...game.board, ...pending };
@@ -243,7 +335,8 @@ export function submitGuestPracticeAction(
     board: boardAfter,
     bag: game.bag.filter((tile) => !consumedIds.includes(tile.id)),
     bagCount: game.bag.length - consumedIds.length,
-    currentPlayerId: game.players.find((candidate) => candidate.id !== player.id)?.id ?? null,
+    currentPlayerId:
+      game.players.find((candidate) => candidate.id !== player.id)?.id ?? null,
     passStreak: 0,
     players: game.players.map((candidate) =>
       candidate.id === player.id && player.role === "user"
@@ -257,13 +350,23 @@ export function submitGuestPracticeAction(
           }
         : candidate,
     ),
-    turns: [{
-      id: `turn-${randomId()}`, playerId: player.id, playerName: player.name,
-      turnNumber: (game.turns[0]?.turnNumber ?? 0) + 1, move: placements,
-      words: validation.words, score: validation.score, hook: null,
-      actionType: "play" as const, boardAfter, passStreakAfter: 0,
-      createdAt: new Date().toISOString(),
-    }, ...game.turns],
+    turns: [
+      {
+        id: `turn-${randomId()}`,
+        playerId: player.id,
+        playerName: player.name,
+        turnNumber: (game.turns[0]?.turnNumber ?? 0) + 1,
+        move: placements,
+        words: validation.words,
+        score: validation.score,
+        hook: null,
+        actionType: "play" as const,
+        boardAfter,
+        passStreakAfter: 0,
+        createdAt: new Date().toISOString(),
+      },
+      ...game.turns,
+    ],
   };
   saveGuestPracticeGame(id, nextGame);
   return nextGame;

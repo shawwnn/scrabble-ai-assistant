@@ -34,6 +34,10 @@ export type GameSettlementKind = "normal" | "resignation";
 
 export type GameFinalResult = {
   kind: GameSettlementKind;
+  userPlayerId: string;
+  opponentPlayerId: string;
+  userScore: number;
+  opponentScore: number;
   winnerPlayerId: string | null;
   isTie: boolean;
   userUnplayedPoints: number;

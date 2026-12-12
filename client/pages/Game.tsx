@@ -1856,6 +1856,30 @@ function PersistedActionGameShell({
           <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
         </Button>}
       </header>
+      {!isCompleted && (
+        <div className="flex items-center justify-between gap-2 sm:hidden">
+          <span className="min-w-0 truncate text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            {turnTitle}
+          </span>
+          {orderedTurns.length > 0 && (
+            <TurnPager
+              compact
+              className="shrink-0 gap-1"
+              position={navigation.position}
+              total={navigation.totalPositions}
+              canPrevious={navigation.canPrevious}
+              canNext={navigation.canNext}
+              onPrevious={navigation.goPrevious}
+              onNext={navigation.goNext}
+              currentLabel={
+                navigation.isCurrent
+                  ? "Current"
+                  : `Turn ${orderedTurns[navigation.position]?.turnNumber ?? navigation.position + 1}`
+              }
+            />
+          )}
+        </div>
+      )}
       {deleteError && (
         <p role="alert" className="px-3 text-sm text-destructive sm:px-0">
           {deleteError}
@@ -2063,7 +2087,13 @@ function PersistedActionGameShell({
         }
       />
       {orderedTurns.length > 0 && (
-        <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+        <div
+          className={
+            isCompleted
+              ? "rounded-2xl border border-border bg-card p-3 shadow-sm"
+              : "hidden rounded-2xl border border-border bg-card p-3 shadow-sm sm:block"
+          }
+        >
           <TurnPager
             position={navigation.position}
             total={navigation.totalPositions}
