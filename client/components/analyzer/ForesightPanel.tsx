@@ -51,8 +51,16 @@ export default function ForesightPanel({
       {open && (
         <div className="mt-3 space-y-1 text-sm" aria-live="polite">
           <p className="font-semibold text-foreground">{foresightStageCopy[stage]}</p>
-          {result?.scenarios[0] ? (
-            <ForesightScenarioSummary scenario={result.scenarios[0]} />
+          {result?.scenarios.length ? (
+            <div className="space-y-2">
+              {result.scenarios.slice(0, 3).map((scenario, index) => (
+                <div key={`${scenario.currentMove.word}-${scenario.favorableTiles.join("")}-${index}`}>
+                  {index > 0 && <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Alternative {index}</p>}
+                  <ForesightScenarioSummary scenario={scenario} />
+                </div>
+              ))}
+              {result.message && <p className="text-xs text-muted-foreground">{result.message}</p>}
+            </div>
           ) : (
             <p className="text-muted-foreground">
               {result?.message ?? "Current move, leave, draw, and future-play evidence will appear here."}
