@@ -108,6 +108,35 @@ inset when the board and rack fit onscreen. It stays sticky when the page
 scrolls and accounts for the bottom safe area. The rack stays directly below
 the board as viewport height changes.
 
+### Tile interaction hierarchy (proposed; on hold)
+
+This hierarchy is documented for future consideration. Implementation remains
+deferred while other features are prioritized.
+
+Direct manipulation is the primary tile interaction on mobile, tablet, and
+desktop for editable tiles only. Press and hold a current rack tile or a tile
+placed by the current editable move, move past the drag threshold, and release
+it on an available destination. Tiles inherited from previous moves, saved
+board state, analysis input, or a read-only preview never become drag sources.
+The floating preview is 10% larger than the source tile only while it is
+actively following the finger, mouse, or pen. Valid releases commit; invalid
+releases or cancellations return the tile without changing state.
+
+Do not show green/red board or rack target highlighting. Target availability is
+validated internally and communicated by commit versus return behavior.
+
+Tap placement is the secondary interaction: tap a rack tile, then tap an empty
+board square, or use the existing selected-letter flow. A tap that does not
+cross the drag threshold must never be interpreted as a drag. Empty cells and
+fixed previous-move tiles never create a drag candidate.
+
+On Manual Board, a gesture that starts on an editable tile owns the entire
+gesture. In particular, dragging a new rack tile to the board must suppress
+the upper-half pull-to-refresh gesture, even when the pointer crosses that
+refresh zone. Pull-to-refresh remains available from non-tile surfaces at the
+top of the page. Drawers, sheets, inputs, navigation, and their handles keep
+their own gestures.
+
 ### Manual Board layout
 
 ```text
@@ -154,7 +183,7 @@ alone does not. Desktop uses its existing sidebar and wide results sheet.
 | `tile-bag` | `PackageOpen`, rightmost action bar button and desktop sidebar | Opens read-only unseen/seen inventory. |
 | `fixture` | `FolderOpen`, Menu → Load position | Opens the standard drawer for choosing a reviewed fixture. A populated board or rack requires confirmation. A failed load keeps the selection and shows retry in the drawer. If no fixtures are available, **Load JSON** opens the standard drawer and **Open Fixture Lab** navigates to Fixture Lab. |
 | `keyboard` | `Keyboard`, Menu → Board tools | Opens the standard drawer and returns to the board on dismissal. |
-| `refresh-app` | `RefreshCw`, pull from the upper half of the Manual Board viewport on mobile/tablet or use the desktop header button | At the top of the page, pull down from anywhere in the upper half of the viewport, including the header, preview strip, or board cells. A tap on the navigation button still opens navigation, and a tap on a board cell still selects it. Lift your finger when **Release to refresh** appears. An empty position shows a spinner and reloads. With board tiles, a rack, or a JSON draft, **Cancel** keeps your work and **Refresh app** reloads. If a standalone PWA keeps the same document alive after the reload request, the pull gesture re-arms automatically. The gesture is disabled while Board actions, a drawer, sheet, picker, warning, or confirmation is open. |
+| `refresh-app` | `RefreshCw`, pull from the upper half of the Manual Board viewport on mobile/tablet or use the desktop header button | At the top of the page, pull down from anywhere in the upper half of the viewport, including the header, preview strip, or non-tile board cells. A gesture that starts on an editable rack or board tile belongs to direct manipulation and must not trigger refresh, including rack-to-board placement. A tap on the navigation button still opens navigation, and a tap on a board cell still selects it. Lift your finger when **Release to refresh** appears. An empty position shows a spinner and reloads. With board tiles, a rack, or a JSON draft, **Cancel** keeps your work and **Refresh app** reloads. If a standalone PWA keeps the same document alive after the reload request, the pull gesture re-arms automatically. The gesture is disabled while Board actions, a drawer, sheet, picker, warning, or confirmation is open. |
 | Blank tile letter | Letter grid, blank-tile dialog | Assign A–Z to the blank. Analyze reopens the dialog if an unassigned blank remains. |
 
 ## Ongoing Game
