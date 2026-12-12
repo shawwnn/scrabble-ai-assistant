@@ -31,6 +31,10 @@ export default function ForesightScenarioSummary({ scenario }: Props) {
           Next: <span className="font-semibold">{future.word}</span> · {future.score} points at {coordinate(future.row, future.col)} {future.direction}
         </p>
       )}
+      <p className="text-muted-foreground">
+        Bingo monitor: {scenario.bingoMonitoring.horizontal} horizontal · {scenario.bingoMonitoring.vertical} vertical
+        {scenario.bingoMonitoring.routes.length ? ` · ${scenario.bingoMonitoring.routes.slice(0, 2).map((route) => route.word).join(", ")}` : " · no analyzed bingo route"}
+      </p>
       <p className="text-muted-foreground">{scenario.reason}</p>
     </div>
   );
