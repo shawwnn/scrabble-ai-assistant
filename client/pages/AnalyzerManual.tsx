@@ -615,6 +615,49 @@ export default function AnalyzerManual() {
     }
   }
 
+  async function calculateDefensiveForesight(): Promise<void> {
+    setForesightOpen(true);
+    if (!defensiveForesightEligible || !data || !preview) {
+      setForesightStage("idle");
+      setDefensiveForesightResult({
+        status: "unavailable",
+        warnings: [],
+        message: data
+          ? "Select an analyzed play before running Defensive Foresight."
+          : "Run Analyze first to unlock Defensive Foresight.",
+      });
+      return;
+    }
+    const position: AnalyzeResponse = data;
+    const pendingMove = preview.move;
+    const stillCurrent = analysis.capture();
+    setForesightStage("thinking");
+    setDefensiveForesightResult(null);
+    try {
+      const result = await requestDefensiveForesight(
+        createDefensiveForesightRequest(
+          position,
+          pendingMove,
+          foresightTileState.remainingTiles.map((tile) => tile.letter),
+        ),
+      );
+      if (!stillCurrent()) return;
+      setDefensiveForesightResult(result);
+      setForesightStage(result.warnings.length ? "ready" : "unavailable");
+    } catch (reason) {
+      if (!stillCurrent()) return;
+      setForesightStage("error");
+      setDefensiveForesightResult({
+        status: "error",
+        warnings: [],
+        message:
+          reason instanceof Error
+            ? reason.message
+            : "Defensive Foresight failed.",
+      });
+    }
+  }
+
   function clearBoard(): void {
     analysis.reset();
     setAnalysisOpen(false);
