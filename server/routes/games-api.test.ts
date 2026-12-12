@@ -32,6 +32,7 @@ type FakeState = {
   turns: Array<Record<string, unknown>>;
   gameInsertError: boolean;
   missingTurnHookColumn: boolean;
+  missingGameFinalResultColumn: boolean;
   missingHookRpc: boolean;
 };
 
@@ -84,6 +85,7 @@ function freshState(): FakeState {
     turns: [],
     gameInsertError: false,
     missingTurnHookColumn: false,
+    missingGameFinalResultColumn: false,
     missingHookRpc: false,
   };
 }
@@ -102,6 +104,8 @@ function queryFor(table: keyof FakeState) {
   const query: Record<string, any> = {
     select: (columns?: string) => {
       query._selectsHook = columns?.split(",").includes("hook") ?? false;
+      query._selectsFinalResult =
+        columns?.split(",").includes("final_result") ?? false;
       return query;
     },
     eq: (column: string, value: unknown) => {
@@ -173,6 +177,19 @@ function queryFor(table: keyof FakeState) {
       return {
         data: null,
         error: { code: "42703", message: "column turns.hook does not exist" },
+      };
+    if (
+      operation === "select" &&
+      table === "games" &&
+      query._selectsFinalResult &&
+      state.missingGameFinalResultColumn
+    )
+      return {
+        data: null,
+        error: {
+          code: "42703",
+          message: "column games.final_result does not exist",
+        },
       };
     if (operation === "select") return { data: executeSelect(), error: null };
     if (operation === "delete") {
@@ -415,6 +432,22 @@ describe("private annotated game routes", () => {
 
     expect(response.status).toBe(200);
     expect(body.turns[0]).toMatchObject({ actionType: "pass", hook: null });
+  });
+
+  it("loads games from deployments without the optional final-result column", async () => {
+    state.missingGameFinalResultColumn = true;
+
+    const privateResponse = await request(`/api/games/${gameId}`);
+    const privateBody = await privateResponse.json();
+
+    expect(privateResponse.status).toBe(200);
+    expect(privateBody.finalResult).toBeNull();
+
+    const publicResponse = await request(`/api/public-games/${gameId}`);
+    const publicBody = await publicResponse.json();
+
+    expect(publicResponse.status).toBe(200);
+    expect(publicBody.finalResult).toBeNull();
   });
 
   it("keeps play actions working before the hook RPC migration is applied", async () => {
