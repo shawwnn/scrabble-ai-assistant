@@ -935,6 +935,40 @@ describe("private annotated game routes", () => {
     });
   });
 
+  it("saves alternating user and opponent turns", async () => {
+    state.games[0].bag = [
+      { id: "bag-b", letter: "B", points: 3 },
+      { id: "bag-c", letter: "C", points: 3 },
+      { id: "bag-e", letter: "E", points: 1 },
+      { id: "bag-f", letter: "F", points: 4 },
+    ];
+    state.gamePlayers[0].rack = [
+      { id: "rack-a", letter: "A", points: 1 },
+      { id: "rack-t", letter: "T", points: 1 },
+    ];
+
+    const userTurn = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: userPlayerId,
+      placements: [
+        { row: 7, col: 7, tileId: "rack-a", letter: "A" },
+        { row: 7, col: 8, tileId: "rack-t", letter: "T" },
+      ],
+    });
+    const opponentTurn = await request(`/api/games/${gameId}/actions`, {
+      type: "play",
+      playerId: opponentPlayerId,
+      placements: [{ row: 7, col: 9, tileId: "bag-e", letter: "E" }],
+    });
+
+    expect(userTurn.status).toBe(200);
+    expect(opponentTurn.status).toBe(200);
+    expect(state.gamePlayers[0].score).toBe(4);
+    expect(state.gamePlayers[1].score).toBeGreaterThan(0);
+    expect(state.games[0].current_player_id).toBe(userPlayerId);
+    expect(state.turns).toHaveLength(2);
+  });
+
   it("persists the hook string for a confirmed play", async () => {
     state.games[0].board = {
       "7,8": { letter: "N", points: 1 },
