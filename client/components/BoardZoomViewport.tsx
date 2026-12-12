@@ -2,18 +2,17 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   BOARD_ZOOM_SCALE,
   getBoardZoomOffset,
-  type BoardZoomMode,
-  type BoardZoomPoint,
 } from "@/lib/board-zoom";
 import BoardZoomControl from "@/components/BoardZoomControl";
+import { useBoardZoom } from "@/hooks/useBoardZoom";
 
-type Props = { children: ReactNode; className?: string; mode?: BoardZoomMode; focus?: BoardZoomPoint | null };
-type BoardZoomProps = Props & { onToggle?: () => void };
+type Props = { children: ReactNode; className?: string };
 
-export default function BoardZoomViewport(props: BoardZoomProps) {
-  const { children, className = "", mode = "full", focus = null, onToggle } = props;
+export default function BoardZoomViewport({ children, className = "" }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const zoom = useBoardZoom(viewportRef);
+  const { mode, focus } = zoom;
   const [offset, setOffset] = useState({ x: 0, y: 0 });
 
   useLayoutEffect(() => {
@@ -40,8 +39,18 @@ export default function BoardZoomViewport(props: BoardZoomProps) {
       : "none";
 
   return (
-    <div ref={viewportRef} className={`relative min-w-0 overflow-hidden ${className}`} data-board-zoom-mode={mode}>
-      <BoardZoomControl focused={mode === "focused"} onToggle={onToggle} />
+    <div
+      ref={viewportRef}
+      className={`relative min-w-0 overflow-hidden touch-manipulation ${className}`}
+      data-board-zoom-mode={mode}
+      onPointerDown={zoom.handlePointerDown}
+      onPointerMove={zoom.handlePointerMove}
+      onPointerUp={zoom.handlePointerUp}
+      onPointerCancel={zoom.cancelPointer}
+      onPointerLeave={zoom.cancelPointer}
+      onClickCapture={zoom.handleClickCapture}
+    >
+      <BoardZoomControl focused={mode === "focused"} onToggle={zoom.toggle} />
       <div
         ref={stageRef}
         className="board-zoom-stage origin-top-left"
