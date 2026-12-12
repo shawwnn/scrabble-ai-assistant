@@ -59,13 +59,18 @@ show two related offensive patterns:
   `HIERODULE` bingo example, even when a straightforward dictionary search does
   not surface it.
 
-The first end-to-end version should be approved against these offensive
-patterns before defensive warnings are implemented.
+The first end-to-end version was approved as the prerequisite boundary. The
+new Defensive plan now proceeds separately and must not alter Offensive
+ranking or result codes.
 
 ## Defensive Foresight — planned follow-up capability
 
 Defensive Foresight is a separate feature phase after Offensive Foresight is
-end to end and approved. It should warn the player about suspicious or exposed
+end to end and approved. Its trigger safety contract is defined in the
+[Defensive Trigger Catalog](1-plans/foresight-defensive-trigger-catalog.md)
+and its delivery sequence is defined in the
+[Defensive Implementation Phases](1-plans/foresight-defensive-implementation-phases.md).
+It should warn the player about suspicious or exposed
 positions without presenting an inference as certainty.
 
 ### Defensive value is not immediate score
@@ -213,12 +218,11 @@ Potential defensive warning output should include:
 
 1. Finish and validate Offensive Foresight using the collected fixture set.
 2. Approve the offensive calculation and explanation flow end to end.
-3. Design Defensive Foresight as a separate capability with its own fixtures,
-   warning language, tile-inference rules, and tests.
+3. Implement Defensive Foresight as a separate capability with its own
+   fixtures, warning language, tile-inference rules, and tests.
 
-Defensive Foresight is intentionally not part of the first implementation.
-Its requirements should remain documented here while offensive data
-collection and implementation continue.
+Defensive Foresight is now authorized as the next implementation stream. It
+must remain separate from the completed Offensive result contract.
 
 ## Two-horizon calculation
 
@@ -618,26 +622,25 @@ candidates, simulate the intervening board, model an opponent, or rank
 scenarios. Expected future score, multiple draw sizes, and scenario ranking
 remain later layers.
 
-### Defensive Foresight is explicitly out of the current pipeline
+### Defensive Foresight has a separate current pipeline
 
-Defensive Foresight is documented as a future capability only. It is **not**
-part of the current implementation pipeline, current UI flow, acceptance gate,
-or first Offensive prototype. Do not build defensive warnings, opponent-rack
-inference, defensive ranking, or defensive fixture requirements until
-Offensive Foresight is approved end to end and a later scope decision
-reintroduces this phase.
+Defensive Foresight is now authorized as a separate follow-up pipeline. It is
+not merged into the current Offensive request, ranking, or result namespace.
+Defensive warnings, opponent-rack inference, defensive ranking, and defensive
+fixtures must follow the separate trigger catalog and phase plan.
 
-The defensive business rules below remain preserved as research notes for that
-future decision; they are not current delivery requirements.
+The defensive business rules below remain the product requirements for this
+new implementation stream.
 
 ## Implementation roadmap and business-logic checklists
 
 Foresight should be implemented in separate phases. Offensive Foresight must
-be approved end to end before Defensive Foresight is added. Both phases must
+remain stable while Defensive Foresight is added. Both phases must
 return explanations, not only an opaque score.
 
 The product and delivery sequence for the one-button flow is maintained in
-[Foresight Implementation Phases](1-plans/foresight-implementation-phases.md).
+[Foresight Implementation Phases](1-plans/foresight-implementation-phases.md)
+and the defensive stream is maintained in the linked Defensive plan above.
 The immediate UI target is one `Foresight` action with a collapsible,
 explainable result panel; no Offensive/Defensive mode selector is needed yet.
 
@@ -739,15 +742,14 @@ Every result should be able to show:
 
 #### Offensive phase gate
 
-Do not begin Defensive Foresight implementation until the Offensive result
-contract works end to end, the six fixtures can be replayed, and the product
-team approves the explanation and ranking behavior. More Offensive fixtures
-can continue to be added during this phase.
+Keep Defensive Foresight isolated while the Offensive result contract, six
+fixture replay, explanation, and ranking behavior remain stable. More
+Offensive fixtures can continue to be added without changing the defensive
+contract.
 
-### Phase 2 — Defensive Foresight (future backlog; out of current pipeline)
+### Phase 2 — Defensive Foresight (separate active pipeline)
 
-> **Scope exclusion:** Do not implement this phase now. It remains a future
-> backlog for a later explicit product decision.
+> **Scope boundary:** Implement this phase separately from Offensive Foresight.
 
 #### Business goal
 
@@ -828,9 +830,9 @@ Every warning or defensive recommendation should show:
 
 #### Defensive phase gate
 
-Defensive Foresight remains out of the first release. Begin it only after the
-Offensive phase is approved and after defensive fixtures contain known threat
-signals, defensive alternatives, and reviewed outcomes.
+Defensive Foresight may proceed after the Offensive prerequisite is stable,
+but it must remain behind its own feature boundary until defensive fixtures
+contain known threat signals, defensive alternatives, and reviewed outcomes.
 
 ### Phase 3 — combined product behavior
 

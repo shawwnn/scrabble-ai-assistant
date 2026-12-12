@@ -1,0 +1,97 @@
+# Defensive Foresight Implementation Phases
+
+Status: approved to begin; Defensive Foresight remains separate from
+Offensive Foresight
+
+The [Defensive Trigger Catalog](foresight-defensive-trigger-catalog.md) is the
+contract. The implementation proceeds in small commits. Keep each production
+code phase below 50 changed lines and each documentation phase below 120
+changed lines. Split a phase into numbered subphases when it would exceed the
+limit. Run focused tests before each local commit, then continue.
+
+## Phase 0 — contract freeze
+
+- Add shared defensive request, response, warning, confidence, and evidence
+  types.
+- Add the trigger catalog and fixture requirements.
+- Keep Defensive out of the existing Offensive response shape.
+
+Exit: every warning maps to one catalog trigger and has a safe uncertainty
+label.
+
+## Phase 1 — live evidence boundary
+
+- Reuse the live remaining-tile snapshot read-only.
+- Normalize board, rack, opponent play, pending play, and turn metadata.
+- Reject incomplete evidence with `DATA_UNAVAILABLE`.
+- Add bag and evidence contract tests.
+
+Exit: no detector can infer hidden tiles from score alone.
+
+## Phase 2 — pure trigger detectors
+
+Split into subphases when needed:
+
+1. Low-score/small-play and multiple-S signals.
+2. Blank non-bingo and endgame one-/two-tile signals.
+3. Pending hook and extension exposure.
+4. Bingo lanes, premium access, and restricted parallel hooks.
+
+Exit: detectors return evidence only; they do not rank moves or mutate state.
+
+## Phase 3 — opponent reply search
+
+- Generate legal opponent replies from plausible rack hypotheses.
+- Search bingos, hooks, parallel plays, and premium-square access.
+- Calculate exact or unavailable probability from the live bag.
+- Report bounded search coverage.
+
+Exit: every warning can point to a legal reply or is marked as a weak signal.
+
+## Phase 4 — defensive candidate comparison
+
+- Evaluate Normal Analyze candidates after projection.
+- Compare opponent opportunity before and after each candidate.
+- Calculate immediate score cost and threat reduction separately.
+- Rank only when the evidence supports a tradeoff.
+
+Exit: a lower-scoring move is recommended only with visible threat-reduction
+evidence.
+
+## Phase 5 — defensive API and deterministic results
+
+- Add a defensive request mode or isolated defensive endpoint.
+- Validate the trigger and evidence contract at the request boundary.
+- Return one primary warning and supporting evidence.
+- Preserve `NO_ACTIONABLE_THREAT` and `DATA_UNAVAILABLE` as valid outcomes.
+
+Exit: no defensive response can be mistaken for an Offensive result.
+
+## Phase 6 — Manual Board UI
+
+- Keep the Analyze prerequisite used by Offensive Foresight.
+- Add an explicit Offensive/Defensive mode choice.
+- Show a collapsible defensive panel with trigger, confidence, threat,
+  affected coordinates, probability, and recommended block.
+- Support pending unsubmitted plays without changing the board.
+
+Exit: users can inspect a warning before submitting a move.
+
+## Phase 7 — fixtures and QA
+
+- Add defensive fixtures for every catalog trigger.
+- Keep new fixtures `reviewed: false` until manually verified.
+- Test known S signals, blanks, endgame plays, hooks, premiums, and blocks.
+- Test missing bag data and unknown opponent racks.
+
+Exit: fixture output matches the catalog and never overstates certainty.
+
+## Phase 8 — performance and rollout
+
+- Add cancellation, stale-position protection, timing, and coverage labels.
+- Verify desktop and mobile flows.
+- Keep Defensive behind a feature flag until fixture review is complete.
+- Only then consider combined Offensive/Defensive recommendations.
+
+Defensive Foresight does not alter Offensive ranking. Any combined view must
+show points gained, future value created, and opponent value denied separately.
