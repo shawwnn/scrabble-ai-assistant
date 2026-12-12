@@ -617,6 +617,11 @@ Foresight should be implemented in separate phases. Offensive Foresight must
 be approved end to end before Defensive Foresight is added. Both phases must
 return explanations, not only an opaque score.
 
+The product and delivery sequence for the one-button flow is maintained in
+[Foresight Implementation Phases](1-plans/foresight-implementation-phases.md).
+The immediate UI target is one `Foresight` action with a collapsible,
+explainable result panel; no Offensive/Defensive mode selector is needed yet.
+
 ### Phase 0 — shared position contract
 
 Before either mode ranks a move, the calculation must have a consistent
