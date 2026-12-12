@@ -9,6 +9,7 @@ const candidate = {
   row: 7,
   col: 7,
   direction: "horizontal",
+  score: 1,
   tiles: [{ row: 7, col: 7, letter: "R" }],
   leftoverRack: ["A", "A", "A", "A", "A", "A"],
 } as any;
@@ -34,6 +35,8 @@ describe("searchForesightScenarios", () => {
       futureMove: { word: "RE" },
       drawProbability: 1,
       probabilityStatus: "calculated",
+      expectedFutureScore: 2,
+      rankingScore: 3,
     });
   });
 });
