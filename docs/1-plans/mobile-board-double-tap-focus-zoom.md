@@ -5,6 +5,14 @@ Branch: `codex/board-double-tap-zoom-observation`
 Observed from: Photos 1–6 supplied with the request  
 Date: 2026-12-12
 
+## Git ownership
+
+This feature is developed on the separate branch
+`codex/board-double-tap-zoom-observation`. Its commits are kept separate from
+unrelated Foresight work in the shared working tree. Each implementation phase
+is committed locally before the next phase begins; the branch is merged into
+`main` only after the focused tests and responsive smoke checks pass.
+
 ## Implementation constraints
 
 - Break the implementation into reviewable phases of no more than **50 lines
@@ -95,6 +103,15 @@ making the whole page wider.
   including placing, selecting, dragging, or editing tiles.
 - Only a board double-tap enters or exits zoom mode. Other actions must not
   silently reset it.
+- While focused, a single-pointer swipe pans the board in the swipe direction:
+  swipe up to reveal lower rows, left to reveal right-side columns, down to
+  reveal upper rows, and right to reveal left-side columns.
+- Panning keeps the fixed `1.7×` scale and clamps at all four board edges, so
+  it never exposes empty space beyond the board.
+- Empty cells, editable tiles, and read-only placed tiles are all valid touch
+  surfaces for panning. A completed swipe must not activate the tile button.
+- The focused board owns touch movement only while focused. Full-board mode
+  keeps normal page scrolling and the Manual Board pull-to-refresh gesture.
 
 ## Focus-region interpretation
 
@@ -240,6 +257,9 @@ subphases and review the first subphase before continuing.
 | 6c | Integrate the viewport into `ScrabbleBoard` without page changes | ≤50 lines | Run typecheck and client build |
 | 7 | Verify tile taps, tile drags, previews, drawers, and read-only boards | ≤50 lines | Focused interaction tests and manual flow checks |
 | 8 | Update the mobile action map and finish responsive verification | ≤50 lines | Run typecheck, tests, build, and phone/tablet checks |
+| 9a | Add reusable clamping for focused swipe offsets | ≤50 lines | Run geometry tests |
+| 9b | Add focused-only four-direction board panning and swipe-click suppression | ≤50 lines | Typecheck and run zoom tests |
+| 9c | Document panning, read-only touch surfaces, and branch ownership | ≤50 lines | Review action map and plan |
 
 If Phase 3, 4, or 6 needs more code than the boundary allows, use subphases
 such as `3a` and `3b`; do not combine them into a large unreviewed patch.
@@ -283,6 +303,14 @@ such as `3a` and `3b`; do not combine them into a large unreviewed patch.
 - [x] Phase 8 — added the reusable `board-focus-zoom` action to the mobile
       action map and completed the final focused checks. The remaining server
       failures are environment restrictions, not board-zoom failures.
+- [x] Phase 9a — added reusable board-edge clamping for pan offsets; committed
+      as `adba979` with five geometry tests passing.
+- [x] Phase 9b — added focused-only swipe panning, four-edge clamping, and
+      swipe-click suppression for editable and read-only board cells; committed
+      as `5250e40`. Typecheck and nine focused tests pass.
+- [x] Phase 9c — documented the focused pan gesture, read-only tile surfaces,
+      pull-refresh coexistence, and the owning feature branch. A 390px browser
+      smoke check confirmed `1.7×` focus, left/up panning, and double-tap exit.
 
 ### Verification order
 
@@ -301,6 +329,7 @@ such as `3a` and `3b`; do not combine them into a large unreviewed patch.
 boardZoomMode: "full" | "focused"
 boardZoomScale: 1.7
 boardZoomFocusPoint: { x: number; y: number } // normalized board-local point
+boardZoomPanOffset: { x: number; y: number } // clamped pixel offset while focused
 ```
 
 Implemented internal action ID: `board-focus-zoom`.
@@ -322,6 +351,8 @@ These labels are implemented in the accessible control and documented in
       point.
 - [x] Edge taps keep the same 1.7× scale and use the nearest reachable focus
       position within the board boundaries.
+- [x] While focused, swipes in all four directions crawl across the board at
+      the same `1.7×` scale and stop at the board edges.
 - [x] Photos 2–6 can be reproduced directionally as sample tap locations:
       upper-left, upper-right, lower-right, lower-left, and center.
 - [x] A second double tap from any focused view restores the full board.
@@ -330,11 +361,13 @@ These labels are implemented in the accessible control and documented in
 - [ ] The focused state remains active while other board actions are performed.
 - [ ] The focused state remains active after a drawer, sheet, picker, warning,
       or confirmation closes.
-- [x] Pinch and drag do not zoom or pan the board; movement cancellation is
-      covered by the focused gesture tests.
+- [x] Pinch never changes the zoom level; unfocused drags remain ordinary page
+      or tile gestures, while focused swipes pan only within board bounds.
 - [ ] Leaving the board page or refreshing resets the board to full view.
 - [x] The same reusable behavior is integrated at `ScrabbleBoard`, the shared
       boundary used by every board surface listed above.
+- [ ] Read-only placed tiles receive the same zoom and pan touch behavior as
+      empty cells without activating a placement action.
 - [ ] Tile drag, analysis preview, pull-to-refresh, drawers, and dialogs do
       not regress.
 - [ ] The rack remains directly below the board on mobile/tablet.
@@ -354,7 +387,12 @@ These labels are implemented in the accessible control and documented in
 3. A double-tap on a letter tile still enters or exits zoom mode.
 4. Zoom remains active after a drawer, sheet, picker, warning, or confirmation
    closes.
-5. Do not support pinch or drag zoom. Double-tap is the only zoom trigger and
-   the magnification is fixed.
+5. Do not support pinch or variable zoom. Double-tap is the only zoom trigger;
+   swiping is allowed only to pan an already-focused board at the fixed scale.
 6. Leaving the board page or refreshing resets the view to the full board.
+7. While focused, use a single finger to swipe up, left, down, and right. The
+   board should crawl in the swipe direction without page scroll or pinch zoom.
+8. Repeat the swipes from empty cells and read-only placed tiles. No tile
+   placement or selection should occur when the gesture moves past the pan
+   threshold.
 

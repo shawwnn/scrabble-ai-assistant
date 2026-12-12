@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BOARD_ZOOM_SCALE,
+  clampBoardZoomOffset,
   getBoardZoomFocus,
   getBoardZoomOffset,
 } from "@/lib/board-zoom";
@@ -31,6 +32,17 @@ describe("board zoom geometry", () => {
     expect(getBoardZoomOffset(100, 100, 100, 100, { x: 1, y: 1 })).toEqual({
       x: -70,
       y: -70,
+    });
+  });
+
+  it("clamps swipe offsets to the scaled board edges", () => {
+    expect(clampBoardZoomOffset(100, 100, 100, 100, { x: 10, y: -100 })).toEqual({
+      x: 0,
+      y: -70,
+    });
+    expect(clampBoardZoomOffset(100, 100, 100, 100, { x: -100, y: 10 })).toEqual({
+      x: -70,
+      y: 0,
     });
   });
 });

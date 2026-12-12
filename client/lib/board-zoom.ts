@@ -45,11 +45,24 @@ export function getBoardZoomOffset(
   const y = clampBoardZoomPoint(focus.y);
   const targetX = viewportWidth / 2 - x * stageWidth * BOARD_ZOOM_SCALE;
   const targetY = viewportHeight / 2 - y * stageHeight * BOARD_ZOOM_SCALE;
+
+  return clampBoardZoomOffset(viewportWidth, viewportHeight, stageWidth, stageHeight, {
+    x: targetX,
+    y: targetY,
+  });
+}
+
+export function clampBoardZoomOffset(
+  viewportWidth: number,
+  viewportHeight: number,
+  stageWidth: number,
+  stageHeight: number,
+  offset: BoardZoomOffset,
+): BoardZoomOffset {
   const minX = viewportWidth - stageWidth * BOARD_ZOOM_SCALE;
   const minY = viewportHeight - stageHeight * BOARD_ZOOM_SCALE;
-
   return {
-    x: Math.min(0, Math.max(minX, targetX)),
-    y: Math.min(0, Math.max(minY, targetY)),
+    x: Math.min(0, Math.max(minX, offset.x)),
+    y: Math.min(0, Math.max(minY, offset.y)),
   };
 }
