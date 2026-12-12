@@ -2075,6 +2075,19 @@ function PersistedActionGameShell({
               onResultsChange={updateAnalysisResults}
             />
           )}
+        {!isCompleted &&
+          !navigation.isHistorical &&
+          currentPlayer &&
+          analysisRack.length > 0 && (
+            <ForesightPanel
+              open={foresightOpen}
+              stage={foresightStage}
+              result={foresightResult}
+              onRun={() => void calculateForesight()}
+              onToggle={() => setForesightOpen((open) => !open)}
+              className="mt-4"
+            />
+          )}
       </section>
       {rackCelebration && (
         <section
