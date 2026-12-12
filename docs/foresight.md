@@ -317,11 +317,11 @@ Current reference cases:
 
 ## Current phase: data collection
 
-For now, Foresight is a reference-data collection effort rather than an
-implemented gameplay feature. Continue uploading Foresight fixture JSONs as
-new positions and photo series become available. Keep the board coordinates,
-rack transition, submitted play, textual reason, specific favorable tile
-draws, and connected follow-up plays in each record.
+Foresight remains a reference-data collection effort and an initial Offensive
+prototype. Continue uploading Foresight fixture JSONs as new positions and
+photo series become available. Keep the board coordinates, rack transition,
+submitted play, textual reason, specific favorable tile draws, and connected
+follow-up plays in each record.
 
 The implementation should wait until the fixture set is large and varied
 enough to reveal reliable production-ranking patterns for future-turn value,
@@ -329,6 +329,20 @@ rack leave quality, board openness, and opponent risk. A narrow, explainable
 Offensive Foresight prototype may begin now while fixture collection
 continues; the collected examples are not yet sufficient to claim a final
 general-purpose ranking model.
+
+### Current Offensive implementation checkpoint
+
+The first vertical slice is now available on Manual Board and Ongoing Game:
+the one-button panel reuses or prepares Normal Analyze, consumes the existing
+read-only tile-bag snapshot, projects current candidates, searches exact
+one- or two-tile refills, reports connected future moves, and exposes exact
+probability plus transparent expected-future ranking evidence. Discovery
+bingos can also be returned without requiring a favorable draw.
+
+The bingo monitor reports horizontal and vertical routes from the bounded
+future analyzer suggestions and labels that coverage explicitly. It is not an
+exhaustive bag or opponent-response model. Full fixture replay, deeper draw
+search, and intervening-response modeling remain follow-up Offensive work.
 
 ### Defensive research candidate — NEOLITH at M2
 
