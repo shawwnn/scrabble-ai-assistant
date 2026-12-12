@@ -4,6 +4,23 @@ Status: implemented on `docs/mobile-manual-board-audit`
 Commit: `020c181`
 Scope: Manual Board on mobile and tablet, using Ongoing Game as the interaction reference.
 
+## TL;DR — Why pull-to-refresh looked intermittent
+
+The first fix worked on the **Manual board** header, but a swipe starting in
+the blank space above it or the preview below it could turn into ordinary
+scrolling. The Board actions drawer could also pass a swipe to the page
+behind it, where **Release to refresh** could appear. **Keyboard controls**
+only opens a hotkey settings drawer. You can refresh as soon as the board opens.
+
+With the page at the top and the drawers closed, pull down from anywhere in
+the upper half of the Manual Board viewport, including the board cells. The
+indicator follows your finger. Lift it when you see **Release to refresh**.
+An empty board shows **Refreshing…** and reloads. If you have tiles, a rack,
+or a JSON draft, the app asks before discarding your work. If a standalone PWA
+keeps the same document alive after the reload request, the gesture unlocks
+itself so the next pull works too. Taps still select board cells, and swiping
+up still scrolls the page.
+
 ## Outcome
 
 Manual Board now follows the mobile patterns established in Ongoing Game.

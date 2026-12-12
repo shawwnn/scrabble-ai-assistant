@@ -2,112 +2,190 @@
 
 ## Status
 
-Implementation and automated verification completed on 2026-12-04.
+On hold — undecided; implementation deferred while other features are
+prioritized.
 
-The feature is a direct-manipulation drag-and-drop interaction: the tile
-follows the pointer during the gesture, valid drop targets are highlighted,
-and an invalid release visibly returns the tile to its starting position.
+This document supersedes the 2026-12-04 contract. Direct manipulation is the
+primary tile interaction on mobile and desktop, with tap placement as the
+secondary fallback. This is a product and interaction specification; it does
+not claim that the current code already matches every rule below.
 
-## Preserved original contract
+## Interaction hierarchy
 
-The original interaction was not removed or replaced:
+### Primary: direct manipulation
 
-- Desktop HTML5 `draggable`, `dragstart`, `dragover`, and `drop` handlers
-  remain available as the fallback path.
-- The existing board and rack drop callbacks still own state changes.
-- The existing touch/pen pointer threshold and click suppression behavior are
-  preserved through the shared hook.
-- Board cells continue to identify themselves with `data-board-cell` and
-  `data-board-key`; editable rack slots continue to identify themselves with
-  `data-rack-tile-index`.
-- Read-only analysis previews and saved/submitted game tiles do not gain edit
-  handlers accidentally.
+The user presses and holds an editable tile from the rack or board, then moves
+it with a finger, mouse, or pen. A tile from a previous committed move is
+never an editable drag source.
 
-## Phase gates
+1. Pointer down records the tile and its original position.
+2. A small movement threshold distinguishes a drag from a tap.
+3. After the threshold, a floating tile preview follows the pointer.
+4. The preview is exactly 10% larger than the rendered source tile (`1.10x`).
+5. The enlargement is an active-drag animation only. It is not shown on an
+   ordinary tap, after release, or while the tile is stationary.
+6. Releasing on an available empty board coordinate commits the placement.
+7. Releasing on an available rack position performs the supported rack move or
+   board-to-rack return.
+8. Releasing on an occupied, unavailable, or unrecognized surface makes no
+   state change and returns the preview to its source position.
 
-### Gate 1 — interaction inventory and boundaries: passed
+The preview preserves the tile's letter, points, blank state, and source
+identity throughout the gesture. The source tile remains logically owned by
+its original location until a valid release commits the move.
 
-Reviewed the existing `usePointerDragDrop`, `ScrabbleBoard`, `RackTileRow`,
-`useBoardEditor`, analyzer pages, and live-game surfaces before changing the
-interaction contract.
+The source boundary is explicit:
 
-The editable surfaces are:
+- current rack tiles may be dragged to an available board coordinate;
+- tiles placed by the current editable move may be dragged to another
+  available coordinate or back to the rack;
+- tiles inherited from previous moves, saved board state, analysis input, or a
+  read-only preview remain fixed and never start a drag candidate;
+- empty board cells and fixed board tiles do not initiate direct manipulation.
 
-- Manual analyzer board and rack.
-- Analyzer results main board and rack.
-- Gameplay-review/fixture board and rack.
-- Ongoing-game pending tiles and active rack.
-- Prototype game pending tiles and active rack.
+### Secondary: tap placement
 
-The focused results pop-out remains read-only. On the main results board,
-selected play tiles that originated from the rack remain editable while tiles
-already present in the analyzed input position stay fixed. In ongoing games,
-saved board tiles remain fixed; pending/loaded tiles and rack tiles remain
-editable.
+The interaction uses a candidate state so the system can distinguish a tap
+from a drag deterministically:
 
-### Gate 2 — shared direct-manipulation engine: passed
+1. On pointer down, only an editable tile creates a drag candidate. No board
+   or rack state changes yet.
+2. If the pointer is released before the movement threshold, the candidate is
+   discarded and the normal tap action runs.
+3. If movement crosses the threshold, the candidate becomes an active drag.
+   The page prevents the follow-up click, shows the 1.10x preview, and direct
+   manipulation owns the rest of the gesture.
+4. On pointer up, only a valid destination commits. Otherwise the candidate
+   returns without a state change.
 
-`usePointerDragDrop` now supports mouse, touch, and pen pointer gestures. It
-keeps a live `dragState` containing the tile preview, pointer position, and
-current target. `DragOverlay` renders that preview above the page so the tile
-visibly follows the pointer or finger.
+For a non-editable tile, empty cell, or other surface there is no drag
+candidate at all. The system therefore cannot confuse that gesture with a
+tile drag; it remains a normal page, board, or pull-to-refresh gesture.
 
-The native browser drag path remains intact. When the custom pointer gesture
-has crossed its movement threshold, the browser ghost is cancelled so the
-custom overlay is the single visible drag representation.
+If the pointer is released before the drag threshold, the normal tap flow is:
 
-### Gate 3 — target validation and recovery: passed
+- tap a rack tile, then tap an empty board square to place it;
+- tap an editable board tile to select/remove it according to the page flow;
+- tap a board square while a letter is selected to place that letter.
 
-The board and rack provide the same target metadata to the shared engine.
-Target validators reject occupied board cells and a full rack. The UI shows:
+Tap remains the recovery path for users who do not want to drag and for
+assistive or keyboard input. It is also available after a cancelled or invalid
+drag.
 
-- Green target feedback for a valid board square or rack slot.
-- Red target feedback for an occupied or otherwise invalid target.
-- Red feedback when the pointer is outside a recognized drop zone.
-- A no-commit snap-back animation after an invalid release or cancellation.
+### Target feedback rule
 
-Valid drops continue through the existing state callbacks, including:
+Do not show green/red target highlighting or target outlines for board squares
+or rack positions. Target validation remains internal and must reject occupied
+or unavailable destinations, but the user learns the outcome from release:
 
-- rack → board;
-- board → board;
-- board → rack;
-- rack → rack reordering.
+- valid release: commit and remove the floating preview;
+- invalid release or cancellation: no commit and snap the preview back.
 
-### Gate 4 — screen integration: passed
+The floating 10%-larger tile is the only drag-specific visual feedback required
+by this contract.
 
-The direct interaction is wired into the manual analyzer, results page,
-fixture review, gameplay review, ongoing game, and prototype game. On results,
-only selected rack-origin play tiles remain editable on the main board, while
-the board-focus pop-out remains read-only.
+## Gesture ownership and native mobile behavior
 
-### Gate 5 — automated verification: passed
+Direct manipulation owns a gesture when it starts on an editable draggable
+tile. This includes a rack-to-board placement of a new tile and a move of an
+editable board tile. Once the movement threshold is crossed, pull-to-refresh,
+page scrolling, drawer dragging, and native HTML5 drag visuals must not take
+over that gesture.
 
-- `pnpm typecheck` — passed.
-- `pnpm test` with local-port permission — 21 files and 110 tests passed.
-- `pnpm build` — client and server production bundles passed.
-- `git diff --check` — passed.
+Ordinary page gestures remain available when the gesture does not start on an
+editable tile:
 
-The unprivileged test attempt could not bind the temporary Express test
-servers (`listen EPERM`); rerunning with local-port access completed all 110
-tests successfully.
+- an empty board square or fixed previous-move tile may still participate in
+  normal board behavior, but neither can start direct manipulation;
+- the Manual Board upper-half pull-to-refresh gesture may still start at the
+  top of the page from a non-tile surface;
+- drawers, sheets, inputs, navigation, and their handles retain their own
+  gestures.
 
-## Human acceptance checklist
+For Manual Board, a downward gesture beginning on a rack tile or editable
+board tile must never trigger pull-to-refresh, even when it begins in the upper
+50% of the screen. A rack-to-board drag has priority for its entire gesture,
+including when the pointer crosses the refresh start zone.
 
-Before release, review the interaction in a real browser at mobile, tablet,
-and desktop sizes:
+Arbitration must use source identity rather than viewport position alone. A
+coarse pointer is not itself a reason to hand a draggable tile to
+pull-to-refresh; the source tile decides ownership. Pull-to-refresh should be
+reserved for explicitly non-tile surfaces so a fixed board tile is not
+mistaken for a draggable tile or a refresh handle.
 
-1. Press and hold a rack tile; it follows the finger/mouse before release.
-2. Move over an empty board square; the square becomes a valid target.
-3. Move over an occupied square or full rack; the target becomes invalid.
-4. Release outside the board and rack; no state changes and the tile returns.
-5. Drag rack → board, board → board, board → rack, and rack → rack.
-6. Click without moving; normal selection/click behavior still works.
-7. Confirm the results pop-out is read-only, selected rack-origin play tiles
-   remain draggable on the main board, and original analyzed-board tiles stay
-   fixed.
-8. Confirm saved/submitted ongoing-game tiles remain fixed while pending tiles
-   and the active rack remain draggable.
-9. Repeat with mouse, touch, and pen/stylus where available.
+## Why touch dragging was explicitly disabled
 
-If any manual check fails, treat it as a follow-up phase rather than changing
-the original drop callbacks without first updating this contract.
+Touch dragging was not deleted accidentally. The current branch added an
+input-mode guard in commit `feb3b0a` (`Fix mobile tile bag and touch
+selection`):
+
+- `ScrabbleBoard` and `RackTileRow` disable direct manipulation when
+  `(pointer: coarse)` is reported;
+- `usePointerDragDrop` rejects `pointerType === "touch"`;
+- mobile therefore uses tap-to-select instead of real drag-and-drop.
+
+The change made touch tile selection and the mobile tile-bag flow more
+predictable, and avoided direct dragging competing with scrolling, drawers, and
+Manual Board pull-to-refresh. The earlier
+`feature/direct-manipulation-drag-drop` branch at `0b8b0f2` did support touch
+and pen pointer gestures, but predates the current mobile gesture guards.
+
+The revised contract intentionally changes that decision: direct manipulation
+returns as the primary mobile tile interaction, but it wins only when the
+gesture starts on a draggable tile. Tap remains the secondary fallback.
+
+## Existing implementation foundation
+
+The code already contains most of the required state machine:
+
+- `usePointerDragDrop` tracks source, pointer identity, movement threshold,
+  preview, target resolution, valid release, cancellation, and return animation;
+- `DragOverlay` renders the floating tile through a portal;
+- `useBoardEditor` validates empty board destinations, editable board tiles,
+  rack capacity, rack reordering, and board-to-rack returns;
+- desktop HTML5 `draggable`, `dragstart`, `dragover`, and `drop` handlers remain
+  available as a fallback path.
+
+The implementation still needs to align with this contract:
+
+- remove the blanket touch/coarse-pointer block while preserving source-based
+  gesture ownership;
+- prevent Manual Board pull-to-refresh from claiming tile-originated drags;
+- avoid applying `touch-action: none` to every board cell when only draggable
+  source tiles need gesture ownership;
+- wire the visible Manual Board mobile rack to the same source and drop path as
+  the desktop rack;
+- keep native HTML5 fallback behavior consistent for board-to-rack drops;
+- let hybrid devices use mouse, touch, and pen according to the actual pointer
+  event rather than only the primary pointer media query.
+
+## Move semantics
+
+The contract supports moving a tile to an available destination, not swapping
+two occupied board cells:
+
+- rack → empty board square;
+- editable board tile → empty board square;
+- editable board tile → available rack position;
+- rack → rack reorder.
+
+An occupied board square is invalid. A full rack is invalid for a board-to-rack
+return. Invalid releases never partially mutate board or rack state.
+
+## Acceptance checklist
+
+Test at mobile, tablet, hybrid, and desktop sizes with touch, pen, and mouse:
+
+1. Press a rack tile and move it; the preview animates to 110% of tile size
+   and follows the finger or pointer.
+2. Drag a new rack tile to an empty board coordinate; it commits without
+   triggering pull-to-refresh, including from the upper half of the screen.
+3. Drag an editable board tile to another empty square or the rack; it commits.
+4. Release over an occupied square, full rack, drawer, or page background; the
+   tile returns and no state changes.
+5. Pull from the upper half of Manual Board without starting on a draggable
+   tile; pull-to-refresh still works.
+6. Tap without crossing the movement threshold; the normal tap flow remains.
+7. Confirm no green/red board or rack target highlighting appears.
+8. Confirm read-only previews, saved board tiles, and completed games remain
+   non-draggable.

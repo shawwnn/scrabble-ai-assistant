@@ -4,6 +4,7 @@ import { getPremium } from "@shared/premiums";
 import { tilePoints } from "@shared/tiles";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import DragOverlay from "@/components/DragOverlay";
+import BoardZoomViewport from "@/components/BoardZoomViewport";
 import type { DragState } from "@/hooks/usePointerDragDrop";
 import { useHasCoarsePointer } from "@/hooks/use-mobile";
 
@@ -71,8 +72,9 @@ export default function ScrabbleBoard({
   const rows = Array.from({ length: 15 }, (_, index) => index + 1);
 
   return (
-    <div className="scrabble-board-shell scrabble-board-width board-shell mx-auto min-w-0">
-      <div className="relative min-w-0">
+    <div className="scrabble-board-width board-shell mx-auto min-w-0">
+      <BoardZoomViewport className="scrabble-board-shell">
+        <div className="relative min-w-0">
         <div
           className="scrabble-board-gap pointer-events-none absolute inset-x-[clamp(2px,0.4vw,4px)] -top-1 z-10 grid grid-cols-15 text-center text-[clamp(5px,1vw,8px)] font-bold leading-none text-slate-400 sm:-top-2"
           aria-label="Board columns A through O"
@@ -189,7 +191,8 @@ export default function ScrabbleBoard({
             );
           })}
         </div>
-      </div>
+        </div>
+      </BoardZoomViewport>
       <DragOverlay dragState={dragState} />
     </div>
   );

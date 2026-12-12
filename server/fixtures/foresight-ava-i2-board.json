@@ -1,0 +1,248 @@
+{
+  "board": {
+    "cols": "A-O",
+    "rows": "1-15"
+  },
+  "last_active_word": null,
+  "words": [],
+  "occupied_tiles": {
+    "H4": "F",
+    "H5": "O",
+    "H6": "O",
+    "H7": "T",
+    "H8": "E",
+    "H9": "R"
+  },
+  "rack": [
+    "A",
+    "A",
+    "A",
+    "C",
+    "E",
+    "N",
+    "V"
+  ],
+  "is_foresight": true,
+  "foresight": {
+    "question": "Why is AVA a good Foresight play?",
+    "board_coordinates": {
+      "H4": "F",
+      "H5": "O",
+      "H6": "O",
+      "H7": "T",
+      "H8": "E",
+      "H9": "R"
+    },
+    "current_rack": [
+      "A",
+      "A",
+      "A",
+      "C",
+      "E",
+      "N",
+      "V"
+    ],
+    "submitted_play": {
+      "word": "AVA",
+      "direction": "down",
+      "start_coord": "I2",
+      "score": 15,
+      "tiles": [
+        { "coord": "I2", "letter": "A", "placed": true },
+        { "coord": "I3", "letter": "V", "placed": true },
+        { "coord": "I4", "letter": "A", "placed": true }
+      ],
+      "formed_words": [
+        "AVA"
+      ]
+    },
+    "rack_before": [
+      "A",
+      "A",
+      "A",
+      "C",
+      "E",
+      "N",
+      "V"
+    ],
+    "rack_after": [
+      "A",
+      "C",
+      "E",
+      "N"
+    ],
+    "reason": "AVA leaves the guaranteed C in the rack, which can prefix the new AVA lane to form CAVA. A future draw of F, L, or K can similarly produce FAVA, LAVA, or KAVA. These extensions preserve access to the upper premium area for future scoring.",
+    "favorable_tile_draws": [
+      {
+        "tiles": [
+          "C"
+        ],
+        "draw_required": false,
+        "source": "current_leave",
+        "resulting_rack": [
+          "A",
+          "E",
+          "N"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "CAVA",
+          "direction": "down",
+          "start_coord": "I1",
+          "tiles": [
+            { "coord": "I1", "letter": "C", "placed": true },
+            { "coord": "I2", "letter": "A", "placed": false },
+            { "coord": "I3", "letter": "V", "placed": false },
+            { "coord": "I4", "letter": "A", "placed": false }
+          ],
+          "connected_to": {
+            "coords": [
+              "I2",
+              "I3",
+              "I4"
+            ],
+            "word": "AVA"
+          }
+        }
+      },
+      {
+        "tiles": [
+          "F"
+        ],
+        "draw_required": true,
+        "resulting_rack": [
+          "A",
+          "C",
+          "E",
+          "F",
+          "N"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "FAVA",
+          "direction": "down",
+          "start_coord": "I1",
+          "tiles": [
+            { "coord": "I1", "letter": "F", "placed": true },
+            { "coord": "I2", "letter": "A", "placed": false },
+            { "coord": "I3", "letter": "V", "placed": false },
+            { "coord": "I4", "letter": "A", "placed": false }
+          ],
+          "connected_to": {
+            "coords": [
+              "I2",
+              "I3",
+              "I4"
+            ],
+            "word": "AVA"
+          }
+        }
+      },
+      {
+        "tiles": [
+          "L"
+        ],
+        "draw_required": true,
+        "resulting_rack": [
+          "A",
+          "C",
+          "E",
+          "L",
+          "N"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "LAVA",
+          "direction": "down",
+          "start_coord": "I1",
+          "tiles": [
+            { "coord": "I1", "letter": "L", "placed": true },
+            { "coord": "I2", "letter": "A", "placed": false },
+            { "coord": "I3", "letter": "V", "placed": false },
+            { "coord": "I4", "letter": "A", "placed": false }
+          ],
+          "connected_to": {
+            "coords": [
+              "I2",
+              "I3",
+              "I4"
+            ],
+            "word": "AVA"
+          }
+        }
+      },
+      {
+        "tiles": [
+          "K"
+        ],
+        "draw_required": true,
+        "resulting_rack": [
+          "A",
+          "C",
+          "E",
+          "K",
+          "N"
+        ],
+        "play_from_favorable_tile_draw": {
+          "word": "KAVA",
+          "direction": "down",
+          "start_coord": "I1",
+          "tiles": [
+            { "coord": "I1", "letter": "K", "placed": true },
+            { "coord": "I2", "letter": "A", "placed": false },
+            { "coord": "I3", "letter": "V", "placed": false },
+            { "coord": "I4", "letter": "A", "placed": false }
+          ],
+          "connected_to": {
+            "coords": [
+              "I2",
+              "I3",
+              "I4"
+            ],
+            "word": "AVA"
+          }
+        }
+      }
+    ],
+    "after": {
+      "score_before": 0,
+      "score_delta": 15,
+      "score_after": 15,
+      "rack": [
+        "A",
+        "C",
+        "E",
+        "N"
+      ],
+      "occupied_tiles": {
+        "H4": "F",
+        "H5": "O",
+        "H6": "O",
+        "H7": "T",
+        "H8": "E",
+        "H9": "R",
+        "I2": "A",
+        "I3": "V",
+        "I4": "A"
+      }
+    }
+  },
+  "user_suggested_best_word": {
+    "word": "AVA",
+    "direction": "down",
+    "score": 15,
+    "reason": "Leaves C available for CAVA and creates the same AVA prefix lane for FAVA, LAVA, and KAVA.",
+    "tiles": [
+      { "coord": "I2", "letter": "A", "placed": true },
+      { "coord": "I3", "letter": "V", "placed": true },
+      { "coord": "I4", "letter": "A", "placed": true }
+    ]
+  },
+  "reviewed": false,
+  "source": {
+    "event": "2012 North American Championship",
+    "round": 3,
+    "player": "Randy Greenspan",
+    "screenshots": [
+      "board-after-AVA",
+      "board-before-AVA"
+    ]
+  }
+}

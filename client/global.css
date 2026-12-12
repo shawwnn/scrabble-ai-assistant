@@ -219,6 +219,16 @@
     padding: var(--scrabble-board-grid-padding);
   }
 
+  .board-zoom-stage {
+    transition: transform 160ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-zoom-stage {
+      transition: none;
+    }
+  }
+
   .scrabble-board-gap {
     gap: var(--scrabble-board-gap);
   }

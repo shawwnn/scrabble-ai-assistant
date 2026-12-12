@@ -194,7 +194,10 @@ export default function AppShell() {
         <main
           className={`app-shell-main mx-auto w-full min-w-0 max-w-[1500px] ${isManualAnalyzer ? "max-md:flex max-md:min-h-dvh max-md:flex-col" : ""}`}
         >
-          <header className="mb-2 flex items-center gap-3 md:mb-6">
+          <header
+            data-manual-pull-refresh-header={isManualAnalyzer ? "true" : undefined}
+            className="mb-2 flex items-center gap-3 md:mb-6"
+          >
             <button
               type="button"
               aria-label="Open navigation"
