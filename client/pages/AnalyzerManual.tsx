@@ -1224,21 +1224,43 @@ export default function AnalyzerManual() {
           </div>
         </div>
       </div>
-      <ForesightPanel
-        className="lg:hidden"
-        open={foresightOpen}
-        stage={foresightStage}
-        result={foresightResult}
-        disabled={!foresightEligible}
-        showTrigger={false}
-        blockedMessage={
-          foresightEligibility === "analyzing"
-            ? "Analyze is still running. Foresight will unlock when it finishes."
-            : "Run Analyze first to unlock Foresight for this exact position."
-        }
-        onRun={() => void calculateForesight()}
-        onToggle={() => setForesightOpen(false)}
-      />
+      <div className="lg:hidden">
+        <ForesightModeSelector
+          mode={foresightMode}
+          onChange={changeForesightMode}
+        />
+        {foresightMode === "offensive" ? (
+          <ForesightPanel
+            open={foresightOpen}
+            stage={foresightStage}
+            result={foresightResult}
+            disabled={!foresightEligible}
+            showTrigger={false}
+            blockedMessage={
+              foresightEligibility === "analyzing"
+                ? "Analyze is still running. Foresight will unlock when it finishes."
+                : "Run Analyze first to unlock Foresight for this exact position."
+            }
+            onRun={() => void calculateForesight()}
+            onToggle={() => setForesightOpen(false)}
+          />
+        ) : (
+          <DefensiveForesightPanel
+            open={foresightOpen}
+            stage={foresightStage}
+            result={defensiveForesightResult}
+            disabled={!defensiveForesightEligible}
+            showTrigger={false}
+            blockedMessage={
+              !foresightEligible
+                ? "Run Analyze first to unlock Defensive Foresight."
+                : "Select an analyzed play to check defensive exposure."
+            }
+            onRun={() => void calculateDefensiveForesight()}
+            onToggle={() => setForesightOpen(false)}
+          />
+        )}
+      </div>
       <MobileBoardActionBar
         mobileBreakpoint="lg"
         menuAsDrawer
@@ -1268,12 +1290,16 @@ export default function AnalyzerManual() {
         }}
         trailing={{
           id: "foresight",
-          label: "Foresight",
-          shortLabel: "Foresight",
+          label:
+            foresightMode === "defensive" ? "Defensive Foresight" : "Foresight",
+          shortLabel: foresightMode === "defensive" ? "Defensive" : "Foresight",
           showLabelOnDark: true,
-          icon: Sparkles,
-          onClick: () => void calculateForesight(),
-          disabled: !foresightEligible,
+          icon: foresightMode === "defensive" ? ShieldAlert : Sparkles,
+          onClick: runSelectedForesight,
+          disabled:
+            foresightMode === "defensive"
+              ? !defensiveForesightEligible
+              : !foresightEligible,
         }}
         trailingActions={[
           {
