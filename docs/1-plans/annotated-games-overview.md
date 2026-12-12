@@ -2,7 +2,7 @@
 
 ## Status
 
-Implementation complete locally on `feature/annotated-games-replay-plan`.
+Implementation complete locally on `feature/complete-game-scoring`.
 
 ## TL;DR
 
@@ -10,6 +10,8 @@ Implementation complete locally on `feature/annotated-games-replay-plan`.
 - `Ongoing Games` and `Game History` are private, authenticated user data.
 - New games open directly into a mobile-first board setup.
 - Play, pass, exchange, and resign actions are persisted as turns or terminal events.
+- Normal endings settle known unplayed tiles and resignation preserves current scores.
+- Completed games show the persisted winner, final scores, and known tile adjustments.
 - Ongoing and completed games support read-only turn replay with Previous/Next,
   arrow keys, and return-to-current/latest controls.
 - Automated verification passes: typecheck, 87 tests, build, and diff check.
@@ -72,7 +74,10 @@ The game ends when one of these conditions occurs:
 3. The tile bag is empty and the player who just played has an empty rack.
 
 The final pass that reaches the pass threshold must show a confirmation modal.
-The final score adjustment is out of scope until total-score annotation is built.
+The bag must be empty before the four-pass deadlock can complete. Normal
+settlement subtracts the known user rack and adds it to the opponent; an unknown
+opponent rack is not invented. Resignation keeps both scores unchanged and the
+non-resigning participant wins.
 
 ## Replay behavior
 
@@ -143,6 +148,8 @@ overlap for the new mobile-first annotated-game flow.
 07 Ongoing and History replay
   ↓
 08 Verification and rollout
+  ↓
+12–16 Endgame contract, settlement, persistence, Practice parity, and results
 ```
 
 ## Documentation rule

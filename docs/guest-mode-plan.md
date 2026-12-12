@@ -356,12 +356,14 @@ smallest next fix in the Markdown plan.
   locally. Replacement drawing remains the next action slice.
 - **Phase 6c2 complete:** Added local bag replacement drawing after a Practice
   play and focused coverage for a valid opening move.
-- **Phase 6d1 complete:** Added local pass turns, two-pass completion, and the
-  same confirmation warning used by the shared game page.
+- **Phase 6d1 complete:** Added local pass turns, empty-bag four-pass
+  completion, and the same confirmation warning used by the shared game page.
 - **Phase 6d2 complete:** Added known-rack Practice exchanges with a browser
   shuffle and focused exchange coverage.
 - **Phase 6d3 complete:** Added local Practice resignation and focused
   completion coverage; the full action family now stays browser-only.
+- **Phase 6d4 complete:** Added Practice endgame settlement, immediate score
+  updates for observed opponents, and final-result parity with owner games.
 - **Phase 6e complete:** Allowed the shared game page to record observed
   opponent plays locally without exposing or persisting a hidden opponent rack.
 - **Phase 7a complete:** Added a read-only public detail handler that reuses
