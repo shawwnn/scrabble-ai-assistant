@@ -587,6 +587,44 @@ function PersistedActionGameShell({
     [],
   );
 
+  const calculateForesight = async (): Promise<void> => {
+    if (!game || !currentPlayer || navigation.isHistorical || !foresightTileState)
+      return;
+    setForesightOpen(true);
+    const board = boardToAnalysisInput(game.board);
+    const rack = analysisRack.split("");
+    const analysisRequest: AnalyzeRequest = {
+      board,
+      rack,
+      dictionaries: ["CSW2024", "NWL2023"],
+      limitPerWordLength: 5,
+    };
+    setForesightStage("preparing");
+    try {
+      const position =
+        getSharedAnalysis(analysisRequest) ??
+        (await requestSharedAnalysis(analysisRequest));
+      setForesightStage("thinking");
+      const result = await requestForesight({
+        board,
+        rack,
+        dictionary: position.dictionary,
+        candidates: position.suggestions,
+        bag: foresightTileState.remainingTiles.map((tile) => tile.letter),
+        maxDrawTiles: 2,
+      });
+      setForesightResult(result);
+      setForesightStage(result.scenarios.length ? "ready" : "unavailable");
+    } catch (reason) {
+      setForesightStage("error");
+      setForesightResult({
+        status: "error",
+        scenarios: [],
+        message: reason instanceof Error ? reason.message : "Foresight failed.",
+      });
+    }
+  };
+
   useTileHotkeys({
     enabled: Boolean(
       game &&
