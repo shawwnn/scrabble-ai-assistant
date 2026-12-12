@@ -6,8 +6,14 @@ export function nextPassStreak(currentPassStreak: number): number {
   );
 }
 
-export function passWouldEndGame(currentPassStreak: number): boolean {
-  return nextPassStreak(currentPassStreak) >= TWO_PLAYER_PASS_THRESHOLD;
+export function passWouldEndGame(
+  currentPassStreak: number,
+  bagCount = 0,
+): boolean {
+  return (
+    bagCount === 0 &&
+    nextPassStreak(currentPassStreak) >= TWO_PLAYER_PASS_THRESHOLD
+  );
 }
 
 export function playEndsWithEmptyRack(
