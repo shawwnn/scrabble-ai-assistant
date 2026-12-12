@@ -12,6 +12,11 @@ is stricter:
 No Foresight request should be sent while that prerequisite is missing,
 running, invalid, stale, or failed.
 
+The deterministic completed-result lookup is maintained in the [Offensive
+Foresight Result Catalog](foresight-offensive-result-catalog.md). The phased
+code reorganization is in the [Offensive Foresight Implementation
+Revamp](foresight-offensive-revamp.md).
+
 ## Canonical eligibility rule
 
 Foresight eligibility is determined by the exact current-position key:
