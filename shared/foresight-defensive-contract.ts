@@ -45,6 +45,7 @@ export type DefensiveForesightResponse = {
   status: DefensiveForesightStatus;
   coverage: DefensiveForesightCoverage;
   warnings: DefensiveForesightWarning[];
+  recommendedMove?: Move;
   message?: string;
   durationMs?: number;
 };
