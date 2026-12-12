@@ -15,6 +15,21 @@ const storage = {
   setItem: (key: string, value: string) => values.set(key, value),
   removeItem: (key: string) => values.delete(key),
 };
+const gamesKey = "scrabble-analyzer:guest-games:v1";
+function updateStoredGame(
+  id: string,
+  update: (
+    game: ReturnType<typeof createGuestPracticeGame>,
+  ) => ReturnType<typeof createGuestPracticeGame>,
+) {
+  const games = JSON.parse(values.get(gamesKey) ?? "[]") as ReturnType<
+    typeof createGuestPracticeGame
+  >[];
+  values.set(
+    gamesKey,
+    JSON.stringify(games.map((game) => (game.id === id ? update(game) : game))),
+  );
+}
 
 describe("guest practice games", () => {
   it("creates and loads a browser game", () => {
@@ -49,7 +64,9 @@ describe("guest practice games", () => {
   it("moves selected bag tiles into the practice rack", () => {
     const game = createGuestPracticeGame({ opponentName: "Rack test" });
     const tileId = game.bag[0].id;
-    const nextGame = setGuestPracticeGameRack(game.id, game.players[0].id, [tileId]);
+    const nextGame = setGuestPracticeGameRack(game.id, game.players[0].id, [
+      tileId,
+    ]);
     expect(nextGame.players[0].rack?.map(({ id }) => id)).toContain(tileId);
     expect(nextGame.bag.some(({ id }) => id === tileId)).toBe(false);
   });
@@ -79,11 +96,24 @@ describe("guest practice games", () => {
 
   it("passes twice only after confirming the deadlock", () => {
     const game = createGuestPracticeGame({ opponentName: "Pass test" });
+    updateStoredGame(game.id, (current) => ({
+      ...current,
+      bag: [],
+      bagCount: 0,
+    }));
     const first = submitGuestPracticeAction(game.id, {
       type: "pass",
       playerId: game.players[0].id,
     });
     expect(first.passStreak).toBe(1);
+    submitGuestPracticeAction(game.id, {
+      type: "pass",
+      playerId: game.players[1].id,
+    });
+    submitGuestPracticeAction(game.id, {
+      type: "pass",
+      playerId: game.players[0].id,
+    });
     expect(() =>
       submitGuestPracticeAction(game.id, {
         type: "pass",
@@ -97,6 +127,7 @@ describe("guest practice games", () => {
     });
     expect(ended.status).toBe("completed");
     expect(ended.endedReason).toBe("pass_deadlock");
+    expect(ended.finalResult?.kind).toBe("normal");
   });
 
   it("exchanges known rack tiles locally", () => {
@@ -126,6 +157,7 @@ describe("guest practice games", () => {
     expect(nextGame.status).toBe("completed");
     expect(nextGame.endedReason).toBe("resigned");
     expect(nextGame.currentPlayerId).toBeNull();
+    expect(nextGame.finalResult?.winnerPlayerId).toBe(game.players[1].id);
   });
 
   it("records an observed opponent play without drawing", () => {
@@ -151,10 +183,43 @@ describe("guest practice games", () => {
     const nextGame = submitGuestPracticeAction(game.id, {
       type: "play",
       playerId: opponent.id,
-      placements: [{ row: 6, col: 7, tileId: observed.id, letter: observed.letter }],
+      placements: [
+        { row: 6, col: 7, tileId: observed.id, letter: observed.letter },
+      ],
     });
     expect(nextGame.turns).toHaveLength(2);
     expect(nextGame.bagCount).toBe(opening.bag.length - 1);
     expect(nextGame.currentPlayerId).toBe(game.players[0].id);
+    expect(nextGame.players[1].score).toBe(nextGame.turns[0].score);
+  });
+
+  it("settles the known rack when the empty bag ends a play", () => {
+    const game = createGuestPracticeGame({ opponentName: "Final play test" });
+    const tiles = [
+      { id: "final-tile-a", letter: "A", points: 1 },
+      { id: "final-tile-t", letter: "T", points: 1 },
+    ];
+    updateStoredGame(game.id, (current) => ({
+      ...current,
+      bag: [],
+      bagCount: 0,
+      players: current.players.map((player) =>
+        player.role === "user" ? { ...player, rack: tiles } : player,
+      ),
+    }));
+    const ended = submitGuestPracticeAction(game.id, {
+      type: "play",
+      playerId: game.players[0].id,
+      placements: tiles.map((tile, index) => ({
+        row: 7,
+        col: 7 + index,
+        tileId: tile.id,
+        letter: tile.letter,
+      })),
+    });
+    expect(ended.status).toBe("completed");
+    expect(ended.endedReason).toBe("empty_bag_and_rack");
+    expect(ended.finalResult?.userScore).toBe(4);
+    expect(ended.finalResult?.winnerPlayerId).toBe(game.players[0].id);
   });
 });

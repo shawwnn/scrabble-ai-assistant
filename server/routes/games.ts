@@ -80,6 +80,7 @@ function createFinalResult(
   game: Awaited<ReturnType<typeof loadGame>> & object,
   kind: "normal" | "resignation",
   override?: { playerId: string; score: number; rack: RackTile[] | null },
+  resigningPlayerId?: string,
 ) {
   const user = game.players.find((player) => player.role === "user");
   const opponent = game.players.find((player) => player.role === "opponent");
@@ -87,6 +88,7 @@ function createFinalResult(
 
   return settleGameEnd({
     kind,
+    resigningPlayerId,
     user: {
       id: user.id,
       score: override?.playerId === user.id ? override.score : user.score,
@@ -846,7 +848,12 @@ router.post("/:gameId/actions", async (req, res) => {
         endedReason: "resigned",
         now,
         turnNumber: 0,
-        finalResult: createFinalResult(game, "resignation"),
+        finalResult: createFinalResult(
+          game,
+          "resignation",
+          undefined,
+          player.id,
+        ),
       });
       return res.json(await loadGame(game.id, currentOwnerId));
     }
@@ -1177,7 +1184,10 @@ router.post("/:gameId/actions", async (req, res) => {
         ? createFinalResult(game, "normal", {
             playerId: player.id,
             score: player.score + validation.score,
-            rack: rackAfter,
+            rack:
+              player.role === "opponent" && input.observedRackEmpty
+                ? []
+                : rackAfter,
           })
         : null,
     });
