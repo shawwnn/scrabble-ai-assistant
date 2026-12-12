@@ -167,7 +167,7 @@ Gate: the feature is understandable, repeatable, and acceptably responsive.
 
 ## Current next task
 
-Complete the remaining Offensive slices in order: richer scenario evidence,
-transparent ranking, Ongoing Game integration, fixture-backed validation, and
-performance checks. Defensive Foresight is intentionally not a dependency of
-any of these tasks.
+The next Offensive slices are deeper draw support, explicit intervening
+response modeling where a response source exists, full fixture replay,
+cache-invalidation coverage, and UI/performance checks. Defensive Foresight is
+intentionally not a dependency of any of these tasks.
