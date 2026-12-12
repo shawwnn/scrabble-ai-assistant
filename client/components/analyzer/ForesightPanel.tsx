@@ -1,0 +1,50 @@
+import { ChevronDown, Sparkles } from "lucide-react";
+import {
+  foresightStageCopy,
+  isForesightBusy,
+  type ForesightPanelStage,
+} from "./foresight-panel-model";
+
+type Props = {
+  open: boolean;
+  stage: ForesightPanelStage;
+  onRun: () => void;
+  onToggle: () => void;
+};
+export default function ForesightPanel({ open, stage, onRun, onToggle }: Props) {
+  const busy = isForesightBusy(stage);
+  return (
+    <section className="rounded-xl border border-premium-tl/40 bg-premium-tl/5 p-3">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          data-action-id="foresight"
+          onClick={onRun}
+          disabled={busy}
+          className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-premium-tl px-3 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60"
+        >
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          <span>{busy ? foresightStageCopy[stage] : "Foresight"}</span>
+        </button>
+        {open && (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label="Collapse Foresight"
+            className="rounded-lg border border-border bg-background p-2 text-muted-foreground"
+          >
+            <ChevronDown className="h-4 w-4 rotate-180" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {open && (
+        <div className="mt-3 space-y-1 text-sm" aria-live="polite">
+          <p className="font-semibold text-foreground">{foresightStageCopy[stage]}</p>
+          <p className="text-muted-foreground">
+            Current move, leave, draw, and future-play evidence will appear here.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
