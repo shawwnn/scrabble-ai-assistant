@@ -379,6 +379,23 @@ afterAll(() => {
 });
 
 describe("private annotated game routes", () => {
+  it("creates a game with both memberships and the selected first player", async () => {
+    const response = await request("/api/games", {
+      opponentName: "Riley",
+      firstPlayer: "opponent",
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(body.opponentName).toBe("Riley");
+    expect(body.players).toHaveLength(2);
+    expect(body.players.find((player: any) => player.role === "opponent")).toMatchObject({
+      name: "Riley",
+    });
+    expect(state.games).toHaveLength(2);
+    expect(state.gamePlayers).toHaveLength(4);
+  });
+
   it("scopes the game list to the authenticated owner", async () => {
     state.games.push({
       ...state.games[0],
