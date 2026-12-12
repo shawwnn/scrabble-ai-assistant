@@ -1400,7 +1400,15 @@ async function recordActionWithRpc({
       "record_annotated_game_action",
       legacyRpcArgs,
     );
-    if (legacyResult.error) throw legacyResult.error;
+    if (!legacyResult.error) return;
+    if (!isMissingHookRpcError(legacyResult.error) || finalResult)
+      throw legacyResult.error;
+    const { p_hook: _hook, ...oldRpcArgs } = legacyRpcArgs;
+    const compatibilityResult = await supabase.rpc(
+      "record_annotated_game_action",
+      oldRpcArgs,
+    );
+    if (compatibilityResult.error) throw compatibilityResult.error;
     return;
   }
   if (!isMissingHookRpcError(result.error)) throw result.error;
