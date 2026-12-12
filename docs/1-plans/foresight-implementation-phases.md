@@ -18,8 +18,11 @@ Analyze    Foresight
 This plan covers Offensive Foresight only. Defensive Foresight is intentionally
 outside this implementation plan.
 
-Foresight should be usable even when Analyze has not been clicked. It reuses a
-complete cached or in-flight Analyze result, or prepares that result first.
+The current prototype can prepare Analyze automatically, but the proposed
+gating revision changes the target behavior: Foresight requires a completed,
+matching Analyze result before it becomes enabled. It still reuses the shared
+cache and never repeats the current-position search. See [Foresight Gating and
+Deterministic Outcomes](foresight-gating-and-outcomes.md).
 
 ## Recommended result surface
 

@@ -490,9 +490,12 @@ The current working formula is:
 
 ## Shared Analyze dependency and cache contract
 
-Foresight must be accessible even when the user has not manually run Analyze.
-The Foresight action owns the dependency on Normal Analyze, but both abilities
-must share one canonical current-position analysis result.
+Foresight and Analyze must share one canonical current-position analysis
+result. The current prototype can prepare Analyze from a Foresight click, but
+the proposed gating revision supersedes that behavior: Foresight is enabled
+only after Analyze has successfully completed or a matching completed result
+has been retrieved from the shared cache. See the [gating and deterministic
+outcomes plan](1-plans/foresight-gating-and-outcomes.md).
 
 The required behavior is:
 
@@ -502,8 +505,9 @@ The required behavior is:
 2. If a complete cached Analyze result exists, reuse it immediately.
 3. If Analyze is already running for the same key, await that in-flight
    computation instead of starting a second one.
-4. If no result exists, run Normal Analyze internally, cache the complete
-   result, and then continue into Foresight.
+4. Under the revised policy, if no matching completed result exists, do not
+   start Foresight; show `Analyze first` and wait for the user to complete
+   Normal Analyze.
 5. Use the cached Analyze move set as Foresight’s current-turn candidate source;
    do not rerun the same current-board search.
 6. Spend the additional Foresight computation only on projected boards,
@@ -519,11 +523,10 @@ rack leaves, projected board changes, crosswords, and legality metadata. This
 keeps Analyze and Foresight on one source of truth while allowing Foresight to
 take longer for its genuinely additional work.
 
-The interface should expose the stages clearly: `Preparing Analyze` when
-Foresight has to create the prerequisite result, followed by `Computing
-Foresight` for future-state evaluation. If Analyze is already available, skip
-the first stage. A user should never need to click Analyze manually before
-using Foresight.
+The revised interface should expose `Analyze first` before the prerequisite,
+then `Computing Foresight` after Analyze is ready. The existing
+`Preparing Analyze` stage belongs to the current prototype and should be
+removed or retained only for compatibility during the gating migration.
 
 This review strengthens the Offensive plan but does not validate Defensive
 Foresight. The detailed turn evidence remains in
