@@ -19,6 +19,7 @@ export function searchDefensiveForesight(
   if (!hasDefensiveEvidence(input)) {
     return {
       status: "unavailable",
+      coverage: "unavailable",
       warnings: [
         defensiveWarning(
           "DATA_UNAVAILABLE",
@@ -32,6 +33,9 @@ export function searchDefensiveForesight(
     };
   }
   const context = normalizeDefensiveInput(input);
+  const coverage = context.opponentRack?.length
+    ? "known-opponent-rack"
+    : "pending-play-only";
   const replyEvidence = findOpponentReplyEvidence(context, dictionary);
   const warnings = [
     ...detectSmallPlaySignals(context),
@@ -40,9 +44,10 @@ export function searchDefensiveForesight(
     ...createReplyWarnings(replyEvidence),
   ];
   return warnings.length
-    ? { status: "ready", warnings }
+    ? { status: "ready", coverage, warnings }
     : {
         status: "no-warning",
+        coverage,
         warnings: [],
         message: "No actionable defensive threat was found.",
       };

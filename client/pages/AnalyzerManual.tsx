@@ -621,6 +621,7 @@ export default function AnalyzerManual() {
       setForesightStage("idle");
       setDefensiveForesightResult({
         status: "unavailable",
+        coverage: "unavailable",
         warnings: [],
         message: data
           ? "Select an analyzed play before running Defensive Foresight."
@@ -649,6 +650,7 @@ export default function AnalyzerManual() {
       setForesightStage("error");
       setDefensiveForesightResult({
         status: "error",
+        coverage: "unavailable",
         warnings: [],
         message:
           reason instanceof Error

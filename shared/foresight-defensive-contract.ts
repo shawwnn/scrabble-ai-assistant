@@ -1,6 +1,7 @@
 import type { BoardTileInput, DictionaryName, Move } from "./api";
 import type {
   DefensiveForesightConfidence,
+  DefensiveForesightCoverage,
   DefensiveForesightEvidenceSource,
   DefensiveForesightSeverity,
   DefensiveForesightStatus,
@@ -42,6 +43,7 @@ export type DefensiveForesightRequest = {
 
 export type DefensiveForesightResponse = {
   status: DefensiveForesightStatus;
+  coverage: DefensiveForesightCoverage;
   warnings: DefensiveForesightWarning[];
   message?: string;
   durationMs?: number;

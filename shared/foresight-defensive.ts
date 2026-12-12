@@ -4,6 +4,11 @@ export type DefensiveForesightStatus =
   | "unavailable"
   | "error";
 
+export type DefensiveForesightCoverage =
+  | "known-opponent-rack"
+  | "pending-play-only"
+  | "unavailable";
+
 export type DefensiveForesightTriggerCode =
   | "LOW_SCORE_SMALL_PLAY"
   | "MULTIPLE_S_SIGNAL"
