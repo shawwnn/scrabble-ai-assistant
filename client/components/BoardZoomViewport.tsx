@@ -11,11 +11,19 @@ export default function BoardZoomViewport({ children, className = "", mode = "fu
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     const stage = stageRef.current;
-    if (mode !== "focused" || !focus) return setOffset({ x: 0, y: 0 });
-    if (!viewport || !stage) return;
-    setOffset(
-      getBoardZoomOffset(viewport.clientWidth, viewport.clientHeight, stage.offsetWidth, stage.offsetHeight, focus),
-    );
+    const updateOffset = () => {
+      if (mode !== "focused" || !focus) return setOffset({ x: 0, y: 0 });
+      if (!viewport || !stage) return;
+      setOffset(
+        getBoardZoomOffset(viewport.clientWidth, viewport.clientHeight, stage.offsetWidth, stage.offsetHeight, focus),
+      );
+    };
+    updateOffset();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateOffset);
+    if (viewport) observer.observe(viewport);
+    if (stage) observer.observe(stage);
+    return () => observer.disconnect();
   }, [focus, mode]);
 
   const transform =
@@ -25,7 +33,11 @@ export default function BoardZoomViewport({ children, className = "", mode = "fu
 
   return (
     <div ref={viewportRef} className={`relative min-w-0 overflow-hidden ${className}`} data-board-zoom-mode={mode}>
-      <div ref={stageRef} className="origin-top-left" style={{ transform, transformOrigin: "top left" }}>
+      <div
+        ref={stageRef}
+        className="origin-top-left"
+        style={{ transform, transformOrigin: "top left", transition: "transform 160ms ease" }}
+      >
         {children}
       </div>
     </div>
