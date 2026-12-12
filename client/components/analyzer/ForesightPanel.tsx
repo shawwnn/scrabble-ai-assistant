@@ -16,6 +16,7 @@ type Props = {
   result?: ForesightResponse | null;
   disabled?: boolean;
   blockedMessage?: string;
+  showTrigger?: boolean;
 };
 export default function ForesightPanel({
   open,
@@ -26,6 +27,7 @@ export default function ForesightPanel({
   result = null,
   disabled = false,
   blockedMessage,
+  showTrigger = true,
 }: Props) {
   const busy = isForesightBusy(stage);
   return (
@@ -36,16 +38,22 @@ export default function ForesightPanel({
       ].join(" ")}
     >
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          data-action-id="foresight"
-          onClick={onRun}
-          disabled={busy || disabled}
-          className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-premium-tl px-3 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60"
-        >
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
-          <span>{busy ? foresightStageCopy[stage] : "Foresight"}</span>
-        </button>
+        {showTrigger ? (
+          <button
+            type="button"
+            data-action-id="foresight"
+            onClick={onRun}
+            disabled={busy || disabled}
+            className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-premium-tl px-3 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60"
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <span>{busy ? foresightStageCopy[stage] : "Foresight"}</span>
+          </button>
+        ) : (
+          <p className="min-w-0 flex-1 text-sm font-bold text-foreground">
+            Foresight
+          </p>
+        )}
         {open && (
           <button
             type="button"
@@ -57,14 +65,14 @@ export default function ForesightPanel({
           </button>
         )}
       </div>
+      {disabled && !busy && blockedMessage && (
+        <p className="mt-2 text-xs text-muted-foreground">{blockedMessage}</p>
+      )}
       {open && (
         <div className="mt-3 space-y-1 text-sm" aria-live="polite">
           <p className="font-semibold text-foreground">
             {foresightStageCopy[stage]}
           </p>
-          {disabled && !busy && blockedMessage && (
-            <p className="text-muted-foreground">{blockedMessage}</p>
-          )}
           {result?.scenarios.length ? (
             <div className="space-y-2">
               {result.durationMs !== undefined && (

@@ -1138,6 +1138,7 @@ export default function AnalyzerManual() {
         stage={foresightStage}
         result={foresightResult}
         disabled={!foresightEligible}
+        showTrigger={false}
         blockedMessage={
           foresightEligibility === "analyzing"
             ? "Analyze is still running. Foresight will unlock when it finishes."
