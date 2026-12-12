@@ -3,7 +3,7 @@ import type { Dictionary } from "./dictionary.js";
 import { enumerateTileDraws } from "./foresight-combinations.js";
 import { projectForesightBoard } from "./foresight-board.js";
 import { exactDrawProbability } from "./foresight-probability.js";
-import { findBestFutureMove, monitorFutureBingos } from "./foresight-future.js";
+import { findFutureEvidence } from "./foresight-future-evidence.js";
 
 const MAX_CANDIDATES = 10;
 const MAX_SCENARIOS = 24;
@@ -41,17 +41,13 @@ export function searchForesightScenarios(
     }
     const board = projectForesightBoard(input.board, currentMove);
     for (const favorableTiles of enumerateTileDraws(input.bag, drawCount)) {
-      const futureMove = findBestFutureMove(
+      const future = findFutureEvidence(
         board,
         [...currentMove.leftoverRack, ...favorableTiles],
         dictionary,
       );
+      const futureMove = future.futureMove;
       if (!futureMove) continue;
-      const bingoMonitoring = monitorFutureBingos(
-        board,
-        [...currentMove.leftoverRack, ...favorableTiles],
-        dictionary,
-      );
       const probability = exactDrawProbability(input.bag, favorableTiles);
       const expectedFutureScore =
         probability === null ? null : futureMove.score * probability;
@@ -66,7 +62,7 @@ export function searchForesightScenarios(
           expectedFutureScore === null
             ? null
             : currentMove.score + expectedFutureScore,
-        bingoMonitoring,
+        bingoMonitoring: future.bingoMonitoring,
         reason: `Score ${currentMove.score} now; draw ${favorableTiles.join(", ")} for ${futureMove.word} next.`,
       });
     }
