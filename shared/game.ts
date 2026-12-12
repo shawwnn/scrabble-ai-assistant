@@ -30,6 +30,22 @@ export type GameStatus = "setup" | "ongoing" | "completed";
 
 export type GameEndReason = "resigned" | "pass_deadlock" | "empty_bag_and_rack";
 
+export type GameSettlementKind = "normal" | "resignation";
+
+export type GameFinalResult = {
+  kind: GameSettlementKind;
+  userPlayerId: string;
+  opponentPlayerId: string;
+  userScore: number;
+  opponentScore: number;
+  winnerPlayerId: string | null;
+  isTie: boolean;
+  userUnplayedPoints: number;
+  opponentUnplayedPoints: number | null;
+  userScoreAdjustment: number;
+  opponentScoreAdjustment: number;
+};
+
 export type ReplayMode = "reference" | "ongoing" | "completed";
 
 export type FirstPlayerRole = GameParticipantRole;

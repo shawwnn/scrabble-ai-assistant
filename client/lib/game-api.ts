@@ -11,6 +11,7 @@ import type { BoardTile } from "@/lib/game-data";
 import type {
   CreateGameInput,
   GameActionInput,
+  GameFinalResult,
   GameParticipantRole,
   GameStatus,
   UserGameSummary,
@@ -31,7 +32,8 @@ export function getGameCapabilities(mode: GameMode): GameCapabilities {
   };
 }
 
-export const isPracticeGameId = (gameId: string) => gameId.startsWith("practice_");
+export const isPracticeGameId = (gameId: string) =>
+  gameId.startsWith("practice_");
 
 export type PersistedGame = {
   id: string;
@@ -43,6 +45,7 @@ export type PersistedGame = {
   endedReason: string | null;
   endedBy: string | null;
   endedAt: string | null;
+  finalResult: GameFinalResult | null;
   board: Record<string, BoardTile>;
   bag: Array<{
     id: string;

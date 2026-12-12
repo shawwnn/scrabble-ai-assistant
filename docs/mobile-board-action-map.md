@@ -360,8 +360,10 @@ These actions are part of the board/rack interaction rather than the grouped men
 - View or replenish the rack.
 - Review saved turns with the turn pager.
   Entering history returns draft tiles to the current rack.
-- The turn pager stays directly visible below the board flow on phones,
-  tablets, and desktop. Its 44 px **Previous turn** and **Next turn** buttons
+- On phone-sized ongoing-game views, the 44 px **Previous turn**, current-turn,
+  and **Next turn** controls sit in one row beside the **Your Turn** or
+  opponent-turn title. On tablets and desktop, and throughout completed Game
+  History, the full pager remains directly below the board flow. The controls
   move through saved board snapshots; keyboard ArrowLeft/ArrowRight follows
   the same rules. On the live ongoing turn, both controls are disabled while a
   word placement selected from cached analysis is staged. Historical ongoing
