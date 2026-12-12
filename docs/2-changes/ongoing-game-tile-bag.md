@@ -1,6 +1,6 @@
 # Ongoing Game Tile Bag Viewer
 
-Last updated: 2026-12-07
+Last updated: 2026-12-13
 
 ## Goal
 
@@ -55,18 +55,25 @@ physical bag is empty, unseen tiles remain visible for observed opponent-play
 validation but are no longer offered as user replacements or counted for
 empty-bag endgame rules.
 
+The Tile Bag control uses the shared `TileBagIcon` SVG. Its front tile contains
+the live turn-aware count instead of showing a separate numeric badge. On the
+user's turn, the candidate inventory count remains visible. On the opponent's
+turn, the hidden current rack reserve is deducted from that preview while its
+tile identities remain private.
+
 ## UI surfaces
 
-- Desktop: `Tile Bag` button in the ongoing-game Turn actions panel during the
-  user's turn.
-- Mobile/tablet: `Tile Bag` in the fixed secondary action row during the user's
+- Desktop: `Tile Bag` button in the ongoing-game Turn actions panel during an
+  active turn.
+- Mobile/tablet: `Tile Bag` in the fixed secondary action row during an active
   turn.
 - Desktop opens a right-side sheet; narrow mobile opens a bottom sheet.
 - The sheet reuses `BagTilePicker` with the current board and user's rack, no
   selected IDs, a zero selection limit, and disabled controls.
-- During the opponent's turn, the direct `Tile Bag` viewer action is hidden.
-  The separate `Pick Tiles` action remains available for recording an observed
-  opponent rack.
+- During the opponent's turn, the direct `Tile Bag` viewer remains beside
+  `Type tiles`; its count reserves the hidden opponent rack without exposing
+  the rack letters. The separate `Pick Tiles` flow remains available for
+  recording an observed opponent rack.
 
 ## State and lifecycle
 
@@ -114,3 +121,12 @@ pnpm build
   one copy is on the board and the other is in the user's rack.
 - Hid the direct `Tile Bag` viewer action during the opponent's turn while
   preserving the separate observed-rack `Pick Tiles` flow.
+
+### 2026-12-13 — Turn-aware Tile Bag mark
+
+- Added the shared two-tile `TileBagIcon` SVG with the live count centered in
+  the front tile.
+- Reused the same mark across ongoing-game desktop/mobile actions, Manual
+  Analyzer actions, and the legacy prototype control.
+- Centralized the turn-aware count calculation and added coverage for normal,
+  opponent, partial-rack, and zero-count states.

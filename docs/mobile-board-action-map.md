@@ -338,13 +338,14 @@ Menu → Rack actions:
   the tiles or the analysis query. It is available on the desktop Turn actions
   panel and under the mobile/tablet `Rack actions` menu when at least two rack
   tiles are available; it returns immediately to the board.
-- `Tile Bag` (`tile-bag`, `PackageOpen`) shows the complete known inventory:
+- `Tile Bag` (`tile-bag`, `TileBagIcon`) shows the complete known inventory:
   full-color unseen `game.bag` tiles plus muted board and current-user-rack
-  copies. Under 768px it opens a bottom drawer with a scrollable list and the
-  device safe-area inset. At 768px and above it opens a right-side sheet. The
-  action is available in the desktop Turn actions panel, on every active
-  user-turn row, and beside **Type tiles** on the opponent row. The inventory
-  is read-only.
+  copies. The live turn-aware count is centered inside the front tile of the
+  two-tile SVG; it is not a separate badge. Under 768px it opens a bottom
+  drawer with a scrollable list and the device safe-area inset. At 768px and
+  above it opens a right-side sheet. The action is available in the desktop
+  Turn actions panel, on every active user-turn row, and beside **Type tiles**
+  on the opponent row. The inventory is read-only.
 - `physical-bag-state` (`PackageOpen`, Menu → Tiles & bag and the Tile Bag
   viewer) records whether the user has confirmed that the real physical bag is
   empty. Marking empty opens an explicit confirmation. When confirmed, hidden
