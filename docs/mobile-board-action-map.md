@@ -360,6 +360,12 @@ These actions are part of the board/rack interaction rather than the grouped men
 - View or replenish the rack.
 - Review saved turns with the turn pager.
   Entering history returns draft tiles to the current rack.
+- The turn pager stays directly visible below the board flow on phones,
+  tablets, and desktop. Its 44 px **Previous turn** and **Next turn** buttons
+  move through saved board snapshots; keyboard ArrowLeft/ArrowRight follows
+  the same rules. On the live ongoing turn, both controls are disabled while a
+  word placement selected from cached analysis is staged. Historical ongoing
+  turns and completed Game History remain read-only but fully navigable.
 - Shuffle is adjacent to Exchange in desktop Turn actions and appears under
   **Rack actions** on mobile and tablet.
 

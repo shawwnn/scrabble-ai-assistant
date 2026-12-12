@@ -46,4 +46,34 @@ describe("turn navigation state", () => {
       canNext: false,
     });
   });
+
+  it("blocks previous and next while the live turn has a selected preview", () => {
+    expect(
+      getTurnNavigationState({
+        itemCount: 3,
+        position: 3,
+        mode: "ongoing",
+        canNavigate: false,
+      }),
+    ).toMatchObject({
+      isCurrent: true,
+      canPrevious: false,
+      canNext: false,
+    });
+  });
+
+  it("keeps historical ongoing turns navigable", () => {
+    expect(
+      getTurnNavigationState({
+        itemCount: 3,
+        position: 1,
+        mode: "ongoing",
+        canNavigate: true,
+      }),
+    ).toMatchObject({
+      isHistorical: true,
+      canPrevious: true,
+      canNext: true,
+    });
+  });
 });

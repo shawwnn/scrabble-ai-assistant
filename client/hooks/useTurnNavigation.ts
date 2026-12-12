@@ -5,6 +5,7 @@ type NavigationInput = {
   itemCount: number;
   position: number;
   mode: ReplayMode;
+  canNavigate?: boolean;
 };
 
 export type TurnNavigationState = {
@@ -26,6 +27,7 @@ export function getTurnNavigationState({
   itemCount,
   position,
   mode,
+  canNavigate = true,
 }: NavigationInput): TurnNavigationState {
   const count = Math.max(0, itemCount);
   const lastPosition = mode === "ongoing" ? count : Math.max(0, count - 1);
@@ -34,8 +36,8 @@ export function getTurnNavigationState({
   return {
     position: safePosition,
     totalPositions: mode === "ongoing" ? count + 1 : count,
-    canPrevious: safePosition > 0,
-    canNext: safePosition < lastPosition,
+    canPrevious: canNavigate && safePosition > 0,
+    canNext: canNavigate && safePosition < lastPosition,
     isCurrent: mode === "ongoing" && safePosition === count,
     isLatest: safePosition === lastPosition,
     isHistorical: safePosition < lastPosition,
@@ -47,6 +49,7 @@ export function useTurnNavigation({
   itemCount,
   position,
   mode,
+  canNavigate,
   onPositionChange,
 }: UseTurnNavigationOptions): TurnNavigationState & {
   goPrevious: () => void;
@@ -54,8 +57,8 @@ export function useTurnNavigation({
   goToCurrent: () => void;
 } {
   const state = useMemo(
-    () => getTurnNavigationState({ itemCount, position, mode }),
-    [itemCount, mode, position],
+    () => getTurnNavigationState({ itemCount, position, mode, canNavigate }),
+    [canNavigate, itemCount, mode, position],
   );
 
   const goTo = useCallback(
@@ -64,6 +67,7 @@ export function useTurnNavigation({
         itemCount,
         position: nextPosition,
         mode,
+        canNavigate,
       });
       if (
         nextState.position === state.position &&
@@ -73,7 +77,7 @@ export function useTurnNavigation({
       if (nextState.position !== state.position)
         onPositionChange(nextState.position);
     },
-    [itemCount, mode, onPositionChange, state.position],
+    [canNavigate, itemCount, mode, onPositionChange, state.position],
   );
 
   const goPrevious = useCallback(() => {
