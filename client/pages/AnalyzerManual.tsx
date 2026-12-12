@@ -45,12 +45,15 @@ import { useBoardEditor } from "@/hooks/useBoardEditor";
 import { useAnalyzerWarmup } from "@/hooks/useAnalyzerWarmup";
 import { AnalysisRequestError } from "@/lib/analyze-api";
 import { requestSharedAnalysis } from "@/lib/shared-analysis-cache";
+import { requestForesight } from "@/lib/foresight-api";
+import { createManualForesightTileState } from "@/lib/foresight-tile-state";
 import { waitForAnalyzerWarmup } from "@/lib/analyzer-warmup";
 import { fixtureToBoard, type AnalyzerFixture } from "@/lib/analyzer-fixture";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
 import { normalizeRack } from "@/lib/rack";
 import { buildManualTileInventory } from "@/lib/manual-tile-inventory";
 import { tilePoints } from "@shared/tiles";
+import type { ForesightResponse } from "@shared/foresight";
 import JsonBoardLoader from "@/components/analyzer/JsonBoardLoader";
 import AnalyzerActionButtons from "@/components/analyzer/AnalyzerActionButtons";
 import RackTileRow from "@/components/RackTileRow";
@@ -127,6 +130,8 @@ export default function AnalyzerManual() {
   const [foresightOpen, setForesightOpen] = useState(false);
   const [foresightStage, setForesightStage] =
     useState<ForesightPanelStage>("idle");
+  const [foresightResult, setForesightResult] =
+    useState<ForesightResponse | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const returnToPreview = useRef(false);
   const { data, preview } = analysis;
@@ -137,6 +142,10 @@ export default function AnalyzerManual() {
   const rackValue = projected?.rack ?? editor.rack;
   const manualInventory = useMemo(
     () => buildManualTileInventory(editor.board, editor.rack),
+    [editor.board, editor.rack],
+  );
+  const foresightTileState = useMemo(
+    () => createManualForesightTileState(editor.board, editor.rack),
     [editor.board, editor.rack],
   );
   const hasRack = Boolean(normalizeRack(editor.rack));
@@ -772,6 +781,7 @@ export default function AnalyzerManual() {
               className="hidden lg:block"
               open={foresightOpen}
               stage={foresightStage}
+              result={foresightResult}
               onRun={() => setForesightOpen(true)}
               onToggle={() => setForesightOpen(false)}
             />
@@ -1063,6 +1073,7 @@ export default function AnalyzerManual() {
         className="lg:hidden"
         open={foresightOpen}
         stage={foresightStage}
+        result={foresightResult}
         onRun={() => setForesightOpen(true)}
         onToggle={() => setForesightOpen(false)}
       />
