@@ -1,6 +1,11 @@
 # Foresight Implementation Phases
 
-Status: planning
+Status: in progress — Offensive Foresight only
+
+Current implementation is a thin vertical slice: the Manual Board exposes the
+button and panel, reuses/prepares Analyze, projects candidate moves, searches
+exact tile draws up to two tiles, and displays a scored future continuation.
+Ranking, response modeling, and broader fixture validation remain incomplete.
 
 ## Product shape
 
@@ -67,6 +72,8 @@ Status: started
 
 ### Phase 1 — one-button UI shell
 
+Status: substantially implemented on Manual Board; Ongoing Game remains.
+
 Build the smallest visible flow without changing ranking logic:
 
 - Add one `Foresight` action beside the existing Analyze action.
@@ -83,6 +90,8 @@ state.
 
 ### Phase 2 — shared Analyze dependency
 
+Status: implemented for the current Manual Board flow.
+
 - Reuse the complete Analyze cache entry when available.
 - Await an identical in-flight Analyze request instead of duplicating it.
 - Run Analyze internally when no cache entry exists.
@@ -92,6 +101,8 @@ Gate: Analyze and Foresight show the same current-position move data and do
 not perform duplicate current-board searches.
 
 ### Phase 3 — projected board and future-play generation
+
+Status: initial bounded implementation.
 
 - Apply a current candidate to a projected board.
 - Calculate its rack leave.
@@ -103,7 +114,14 @@ not perform duplicate current-board searches.
 Gate: every displayed favorable draw has a concrete connected future play, or
 the UI says that no supported continuation was found.
 
+The first engine slice supports exact refills of one or two tiles. Candidates
+whose leave requires deeper search are reported as partial coverage; this is
+an explicit limit, not a claim that no deeper continuation exists. Opponent
+response modeling is not implemented yet.
+
 ### Phase 4 — probability and scenario evidence
+
+Status: initial probability evidence is implemented for returned scenarios.
 
 - Connect the existing exact favorable-draw probability primitive to each
   generated scenario.
@@ -140,6 +158,7 @@ Gate: the feature is understandable, repeatable, and acceptably responsive.
 
 ## Current next task
 
-The immediate implementation target is **Phase 1 — one-button UI shell**.
-It can be built around the existing scenario evaluator without pretending
-that full future-play generation or ranking is complete.
+Complete the remaining Offensive slices in order: richer scenario evidence,
+transparent ranking, Ongoing Game integration, fixture-backed validation, and
+performance checks. Defensive Foresight is intentionally not a dependency of
+any of these tasks.
