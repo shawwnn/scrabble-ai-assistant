@@ -15,6 +15,7 @@ type Props = {
   className?: string;
   result?: ForesightResponse | null;
   disabled?: boolean;
+  blockedMessage?: string;
 };
 export default function ForesightPanel({
   open,
@@ -24,10 +25,16 @@ export default function ForesightPanel({
   className = "",
   result = null,
   disabled = false,
+  blockedMessage,
 }: Props) {
   const busy = isForesightBusy(stage);
   return (
-    <section className={["rounded-xl border border-premium-tl/40 bg-premium-tl/5 p-3", className].join(" ")}>
+    <section
+      className={[
+        "rounded-xl border border-premium-tl/40 bg-premium-tl/5 p-3",
+        className,
+      ].join(" ")}
+    >
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -52,21 +59,41 @@ export default function ForesightPanel({
       </div>
       {open && (
         <div className="mt-3 space-y-1 text-sm" aria-live="polite">
-          <p className="font-semibold text-foreground">{foresightStageCopy[stage]}</p>
+          <p className="font-semibold text-foreground">
+            {foresightStageCopy[stage]}
+          </p>
+          {disabled && !busy && blockedMessage && (
+            <p className="text-muted-foreground">{blockedMessage}</p>
+          )}
           {result?.scenarios.length ? (
             <div className="space-y-2">
-              {result.durationMs !== undefined && <p className="text-xs text-muted-foreground">Calculated in {(result.durationMs / 1000).toFixed(1)}s.</p>}
+              {result.durationMs !== undefined && (
+                <p className="text-xs text-muted-foreground">
+                  Calculated in {(result.durationMs / 1000).toFixed(1)}s.
+                </p>
+              )}
               {result.scenarios.slice(0, 3).map((scenario, index) => (
-                <div key={`${scenario.currentMove.word}-${scenario.favorableTiles.join("")}-${index}`}>
-                  {index > 0 && <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Alternative {index}</p>}
+                <div
+                  key={`${scenario.currentMove.word}-${scenario.favorableTiles.join("")}-${index}`}
+                >
+                  {index > 0 && (
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Alternative {index}
+                    </p>
+                  )}
                   <ForesightScenarioSummary scenario={scenario} />
                 </div>
               ))}
-              {result.message && <p className="text-xs text-muted-foreground">{result.message}</p>}
+              {result.message && (
+                <p className="text-xs text-muted-foreground">
+                  {result.message}
+                </p>
+              )}
             </div>
           ) : (
             <p className="text-muted-foreground">
-              {result?.message ?? "Current move, leave, draw, and future-play evidence will appear here."}
+              {result?.message ??
+                "Current move, leave, draw, and future-play evidence will appear here."}
             </p>
           )}
         </div>

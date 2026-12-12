@@ -47,6 +47,10 @@ import { AnalysisRequestError } from "@/lib/analyze-api";
 import { requestSharedAnalysis } from "@/lib/shared-analysis-cache";
 import { requestForesight } from "@/lib/foresight-api";
 import { createManualForesightTileState } from "@/lib/foresight-tile-state";
+import {
+  getForesightEligibility,
+  isForesightEligible,
+} from "@/lib/foresight-eligibility";
 import { waitForAnalyzerWarmup } from "@/lib/analyzer-warmup";
 import { fixtureToBoard, type AnalyzerFixture } from "@/lib/analyzer-fixture";
 import { setAnalysisResult } from "@/lib/analyzer-upload-store";
@@ -125,6 +129,7 @@ export default function AnalyzerManual() {
   const navigate = useNavigate();
   const editor = useBoardEditor();
   const analysis = useManualAnalysis(editor.board, editor.rack);
+  const foresightPositionRef = useRef(analysis.position);
   const isCompact = useIsMobile(1024);
   const hasCoarsePointer = useHasCoarsePointer();
   const [analysisOpen, setAnalysisOpen] = useState(false);
@@ -164,6 +169,14 @@ export default function AnalyzerManual() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
+  const foresightEligibility = getForesightEligibility({
+    hasAnalyzeResult: Boolean(data),
+    analyzing,
+  });
+  const foresightEligible = isForesightEligible({
+    hasAnalyzeResult: Boolean(data),
+    analyzing,
+  });
   const [fixtureNames, setFixtureNames] = useState<string[]>([]);
   const [fixtureReviewStatus, setFixtureReviewStatus] = useState<
     Record<string, boolean>
@@ -202,7 +215,6 @@ export default function AnalyzerManual() {
 
   const pullRefreshBlocked =
     analysisOpen ||
-    foresightOpen ||
     tileBagOpen ||
     tilePickerOpen ||
     keyboardOpen ||
@@ -291,10 +303,7 @@ export default function AnalyzerManual() {
 
       // Cancel native scrolling only after recognizing a downward pull.
       event.preventDefault();
-      distance = Math.min(
-        MANUAL_PULL_REFRESH_MAX,
-        Math.round(deltaY * 0.55),
-      );
+      distance = Math.min(MANUAL_PULL_REFRESH_MAX, Math.round(deltaY * 0.55));
       setPullDistance(distance);
       setPullRefreshState(
         distance >= MANUAL_PULL_REFRESH_THRESHOLD ? "ready" : "pulling",
@@ -361,6 +370,14 @@ export default function AnalyzerManual() {
     setAnalysisOpen(false);
     editor.load(board, rack);
   }
+
+  useEffect(() => {
+    if (foresightPositionRef.current === analysis.position) return;
+    foresightPositionRef.current = analysis.position;
+    setForesightOpen(false);
+    setForesightStage("idle");
+    setForesightResult(null);
+  }, [analysis.position]);
 
   useEffect(() => {
     if (!data) setAnalysisOpen(false);
@@ -506,6 +523,9 @@ export default function AnalyzerManual() {
     setStatus("");
     if (!allowInvalidBoardWords) setDictionaryOverrideIssues([]);
     setAnalyzing(true);
+    setForesightOpen(false);
+    setForesightStage("idle");
+    setForesightResult(null);
     analysis.reset();
     const stillCurrent = analysis.capture();
     try {
@@ -547,16 +567,13 @@ export default function AnalyzerManual() {
 
   async function calculateForesight(): Promise<void> {
     setForesightOpen(true);
-    let position: AnalyzeResponse | null = data;
-    if (!position) {
-      setForesightStage("preparing");
-      position = await analyzeCurrentBoard();
-    }
-    if (!position) {
-      setForesightStage("error");
-      setForesightResult({ status: "error", scenarios: [], message: "Analyze could not be prepared." });
+    if (!foresightEligible || !data) {
+      setForesightStage("idle");
+      setForesightResult(null);
       return;
     }
+    const position: AnalyzeResponse = data;
+    const stillCurrent = analysis.capture();
     setForesightStage("thinking");
     setForesightResult(null);
     try {
@@ -568,9 +585,11 @@ export default function AnalyzerManual() {
         bag: foresightTileState.remainingTiles.map((tile) => tile.letter),
         maxDrawTiles: 7,
       });
+      if (!stillCurrent()) return;
       setForesightResult(result);
       setForesightStage(result.scenarios.length ? "ready" : "unavailable");
     } catch (reason) {
+      if (!stillCurrent()) return;
       setForesightStage("error");
       setForesightResult({
         status: "error",
@@ -820,7 +839,12 @@ export default function AnalyzerManual() {
               open={foresightOpen}
               stage={foresightStage}
               result={foresightResult}
-              disabled={analyzing}
+              disabled={!foresightEligible}
+              blockedMessage={
+                foresightEligibility === "analyzing"
+                  ? "Analyze is still running. Foresight will unlock when it finishes."
+                  : "Run Analyze first to unlock Foresight for this exact position."
+              }
               onRun={() => void calculateForesight()}
               onToggle={() => setForesightOpen(false)}
             />
@@ -1113,7 +1137,12 @@ export default function AnalyzerManual() {
         open={foresightOpen}
         stage={foresightStage}
         result={foresightResult}
-        disabled={analyzing}
+        disabled={!foresightEligible}
+        blockedMessage={
+          foresightEligibility === "analyzing"
+            ? "Analyze is still running. Foresight will unlock when it finishes."
+            : "Run Analyze first to unlock Foresight for this exact position."
+        }
         onRun={() => void calculateForesight()}
         onToggle={() => setForesightOpen(false)}
       />
@@ -1145,11 +1174,22 @@ export default function AnalyzerManual() {
           onClick: () => setJsonOpen(true),
         }}
         trailing={{
-          id: "tile-bag",
-          label: "Tile Bag",
-          icon: PackageOpen,
-          onClick: () => setTileBagOpen(true),
+          id: "foresight",
+          label: "Foresight",
+          shortLabel: "Foresight",
+          showLabelOnDark: true,
+          icon: Sparkles,
+          onClick: () => void calculateForesight(),
+          disabled: !foresightEligible,
         }}
+        trailingActions={[
+          {
+            id: "tile-bag",
+            label: "Tile Bag",
+            icon: PackageOpen,
+            onClick: () => setTileBagOpen(true),
+          },
+        ]}
         groups={mobileActionGroups}
         status={
           error ? (
