@@ -39,4 +39,25 @@ describe("searchForesightScenarios", () => {
       rankingScore: 3,
     });
   });
+
+  it("keeps a full-rack discovery candidate without a future draw", () => {
+    const result = searchForesightScenarios(
+      {
+        board: [],
+        rack: ["H", "I", "E", "R", "O", "D", "U"],
+        dictionary: "CSW2024",
+        candidates: [{ ...candidate, word: "HIERODULE", score: 64, bingo: true, leftoverRack: [] }],
+        bag: [],
+        maxDrawTiles: 2,
+      },
+      createDictionary(["RE"]),
+    );
+
+    expect(result.scenarios[0]).toMatchObject({
+      futureMove: null,
+      favorableTiles: [],
+      drawProbability: 1,
+      rankingScore: 64,
+    });
+  });
 });
