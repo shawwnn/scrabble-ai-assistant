@@ -10,11 +10,18 @@ type Props = {
   stage: ForesightPanelStage;
   onRun: () => void;
   onToggle: () => void;
+  className?: string;
 };
-export default function ForesightPanel({ open, stage, onRun, onToggle }: Props) {
+export default function ForesightPanel({
+  open,
+  stage,
+  onRun,
+  onToggle,
+  className = "",
+}: Props) {
   const busy = isForesightBusy(stage);
   return (
-    <section className="rounded-xl border border-premium-tl/40 bg-premium-tl/5 p-3">
+    <section className={["rounded-xl border border-premium-tl/40 bg-premium-tl/5 p-3", className].join(" ")}>
       <div className="flex items-center gap-2">
         <button
           type="button"
