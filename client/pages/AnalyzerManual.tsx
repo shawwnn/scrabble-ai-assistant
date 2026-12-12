@@ -53,6 +53,7 @@ import {
   requestForesight,
 } from "@/lib/foresight-api";
 import { createManualForesightTileState } from "@/lib/foresight-tile-state";
+import { createDefensiveForesightRequest } from "@/lib/defensive-foresight-request";
 import {
   getForesightEligibility,
   isForesightEligible,
@@ -540,6 +541,7 @@ export default function AnalyzerManual() {
     setForesightOpen(false);
     setForesightStage("idle");
     setForesightResult(null);
+    setDefensiveForesightResult(null);
     analysis.reset();
     const stillCurrent = analysis.capture();
     try {
