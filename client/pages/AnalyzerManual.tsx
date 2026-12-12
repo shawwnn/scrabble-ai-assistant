@@ -24,6 +24,8 @@ import AnalysisSuggestions, {
   getAnalysisComparisons,
   getAnalysisWarnings,
 } from "@/components/analyzer/AnalysisSuggestions";
+import ForesightPanel from "@/components/analyzer/ForesightPanel";
+import type { ForesightPanelStage } from "@/components/analyzer/foresight-panel-model";
 import { useManualAnalysis } from "@/hooks/useManualAnalysis";
 import { useHasCoarsePointer, useIsMobile } from "@/hooks/use-mobile";
 import { loadWordPlacements } from "@/lib/analyzer-analysis";
@@ -121,6 +123,9 @@ export default function AnalyzerManual() {
   const isCompact = useIsMobile(1024);
   const hasCoarsePointer = useHasCoarsePointer();
   const [analysisOpen, setAnalysisOpen] = useState(false);
+  const [foresightOpen, setForesightOpen] = useState(false);
+  const [foresightStage, setForesightStage] =
+    useState<ForesightPanelStage>("idle");
   const previewRef = useRef<HTMLDivElement>(null);
   const returnToPreview = useRef(false);
   const { data, preview } = analysis;
@@ -186,6 +191,7 @@ export default function AnalyzerManual() {
 
   const pullRefreshBlocked =
     analysisOpen ||
+    foresightOpen ||
     tileBagOpen ||
     tilePickerOpen ||
     keyboardOpen ||
